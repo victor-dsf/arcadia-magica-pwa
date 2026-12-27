@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#2c0f4f" />
-  <title>Arcadia Pinball — Ação, Captura & Parry</title>
-  <meta name="description" content="Pinball de Ação mágico para Android: Barra de Defesa (Parry), Dash Cometa por arraste, captura e evolução de 12 bichos, 4 biomas e chefes!" />
+  <title>Arcadia Pinball — 4 Mundos, Fases & 3 Estrelas</title>
+  <meta name="description" content="Pinball de Ação mágico com 4 Mundos, 12 Fases com mecânicas próprias, 3 Estrelas por fase, Barra de Defesa, Dash Cometa e Captura de Bichos!" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./assets/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -15,24 +15,24 @@
 </head>
 <body>
   <div class="game-shell">
-    <!-- Top Bar: Sound, Album, Shop, Biome & Score -->
+    <!-- Top Bar: Map, Sound, Album, Shop & Score -->
     <header class="top-bar">
       <div class="top-left">
+        <button class="mini-pill-btn map-pill" id="btn-map" title="Mapa de Fases">🗺️ <span id="hud-stage-code">1-1</span></button>
         <button class="icon-btn" id="btn-sound" aria-label="Som">🔊</button>
-        <button class="icon-btn" id="btn-help" aria-label="Como jogar" title="Como jogar">?</button>
         <button class="mini-pill-btn" id="btn-album" title="Álbum de Bichos">📖 <span id="album-count">0/12</span></button>
         <button class="mini-pill-btn gold-pill" id="btn-shop" title="Oficina Mágica">🪙 <span id="coins-val">0</span></button>
       </div>
 
       <div class="top-right">
         <div class="score-pill">
-          <span class="score-lbl" id="hud-biome-mini">🌿 BOSQUE</span>
+          <span class="score-lbl" id="hud-stars-live">☆☆☆</span>
           <strong id="score-val">0</strong>
         </div>
       </div>
     </header>
 
-    <!-- Mission, Hero, Hearts, Balls & Dash Meter -->
+    <!-- Stage Objective, Hero, Hearts, Balls & Dash Meter -->
     <section class="status-banner" id="status-banner">
       <button class="hero-avatar-btn" id="btn-hero-quick" title="Trocar Herói">
         <img src="./assets/plink-mascot.jpg" alt="Herói" id="hud-hero-img" />
@@ -41,8 +41,8 @@
 
       <div class="status-body">
         <div class="mission-row">
-          <span class="mission-tag" id="mission-tag">EXPLORAR</span>
-          <span class="mission-text" id="mission-text">Acerte os Bumpers para achar um Bicho!</span>
+          <span class="mission-tag" id="mission-tag">FASE 1-1</span>
+          <span class="mission-text" id="mission-text">Derrote os inimigos do Bosque!</span>
           <span class="mult-badge hidden" id="mult-badge">×2</span>
         </div>
 
@@ -50,11 +50,11 @@
           <div class="hearts-group" id="hearts-bar" aria-label="Escudo"></div>
           <div class="balls-group" id="balls-bar" aria-label="Bolas"></div>
 
-          <div class="mission-prog-wrap" title="Progresso da Missão">
+          <div class="mission-prog-wrap" title="Progresso da Fase">
             <div class="prog-bar">
               <div class="prog-fill mission-fill" id="mission-fill"></div>
             </div>
-            <span class="prog-txt" id="mission-pct">0/3</span>
+            <span class="prog-txt" id="mission-pct">Onda 1/2</span>
           </div>
 
           <div class="dash-prog-wrap" title="Cargas de Dash Cometa (Arraste na mesa)">
@@ -95,56 +95,94 @@
     </footer>
   </div>
 
-  <!-- Start / Briefing Modal -->
-  <div class="modal-backdrop" id="modal-start">
-    <div class="modal-card">
-      <div class="title-pill">PINBALL DE AÇÃO • OFFLINE</div>
-      <h1>Arcadia Pinball</h1>
-      <p class="modal-subtitle">Defenda golpes, mire com Dash Cometa, capture 12 bichos e derrote os Chefes dos 4 Biomas!</p>
+  <!-- Stage Map & Main Entry Modal -->
+  <div class="modal-backdrop" id="modal-map">
+    <div class="modal-card modal-map-card">
+      <div class="map-top-row">
+        <div class="title-pill">4 MUNDOS • 12 FASES</div>
+        <div class="total-stars-pill" id="map-total-stars">⭐ 0/36</div>
+      </div>
 
-      <!-- Playable Mascot Heroes -->
+      <h1>Arcadia Pinball</h1>
+      <p class="modal-subtitle">Cada mundo tem uma mecânica única na mesa! Conquiste 3 estrelas em cada fase.</p>
+
+      <!-- Hero Picker -->
       <div class="hero-picker">
         <button class="hero-opt active" data-hero="rabbit" id="pick-rabbit">
           <img src="./assets/plink-mascot.jpg" alt="Coelho Mágico" />
           <div class="hero-opt-txt">
             <strong>🎩 Coelho Mágico</strong>
-            <span>Super: Cartola Multiball ×3 • Dash ×2 dano</span>
+            <span>Super Multiball ×3 • Dash ×2</span>
           </div>
         </button>
         <button class="hero-opt" data-hero="cat" id="pick-cat">
           <img src="./assets/miau-mascot.jpg" alt="Gato Bruxo" />
           <div class="hero-opt-txt">
             <strong>🐱 Gato Bruxo</strong>
-            <span>Super: Tempestade Astral • Barra +25%</span>
+            <span>Tempestade Astral • Barra +25%</span>
           </div>
         </button>
       </div>
 
+      <!-- World Tabs -->
+      <div class="world-tabs" id="world-tabs" role="tablist">
+        <button class="world-tab active" data-world="0">🌿 Bosque</button>
+        <button class="world-tab" data-world="1">🌊 Lagoa</button>
+        <button class="world-tab" data-world="2">🔥 Vulcão</button>
+        <button class="world-tab" data-world="3">✨ Astral</button>
+      </div>
+
+      <!-- Selected World Gimmick Banner -->
+      <div class="world-gimmick-box" id="world-gimmick-box">
+        <strong id="world-gimmick-title">🌿 Mecânica: Cipós Elásticos</strong>
+        <span id="world-gimmick-desc">Paredes elásticas nas laterais impulsionam a bola de volta ao topo!</span>
+      </div>
+
+      <!-- 3 Stage Cards for Selected World -->
+      <div class="stage-list" id="stage-list"></div>
+
+      <!-- Bottom Quick Actions -->
+      <div class="map-footer-actions">
+        <div class="btn-row-2">
+          <button class="btn-secondary" id="btn-open-album-map">📖 Álbum (<span id="map-album-count">0/12</span>)</button>
+          <button class="btn-secondary gold-sec" id="btn-open-shop-map">🛒 Oficina (<span id="map-coins-count">0</span>🪙)</button>
+        </div>
+        <div class="map-util-row">
+          <button class="link-btn" id="btn-open-howto">❓ Controles & Regras</button>
+          <button class="link-btn" id="btn-unlock-all">🔓 Liberar Tudo (Teste)</button>
+        </div>
+        <button class="btn-install hidden" id="btn-install">📲 Instalar como App no Android</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Controls & Rules Modal -->
+  <div class="modal-backdrop hidden stack-top" id="modal-howto">
+    <div class="modal-card">
+      <div class="modal-header-row">
+        <h2>❓ Como Jogar</h2>
+        <button class="close-x" id="btn-close-howto" aria-label="Fechar">✕</button>
+      </div>
       <ul class="howto-list">
         <li>
           <span class="howto-ico">🛡️</span>
           <span><strong>Barra de Defesa (toque nela inteira!):</strong><br/>
-          🔴 <b>Vermelho</b> = Rebate e atordoa • 🟣 <b>Roxo</b> = Destrói golpe • 🟡 <b>Dourado</b> = Coleta bônus!</span>
+          🔴 <b>Vermelho</b> = Rebate e atordoa • 🟣 <b>Roxo</b> = Destrói • 🟡 <b>Dourado</b> = Coleta bônus!</span>
         </li>
         <li>
           <span class="howto-ico">☄️</span>
-          <span><strong>Dash Cometa por Arraste:</strong> arraste o dedo na mesa (em câmera lenta!) para disparar a bola onde mirar!</span>
+          <span><strong>Dash Cometa:</strong> arraste o dedo na mesa (em câmera lenta!) para lançar a bola na direção desejada.</span>
         </li>
         <li>
           <span class="howto-ico">✨</span>
-          <span><strong>Capturar + Super Multiball:</strong> siga as <strong>Setas LED</strong> (Bumpers → 3 Gemas → Portal) para evoluir o Álbum e encher o botão <strong>🌟 SUPER</strong>!</span>
+          <span><strong>Captura Rápida:</strong> ao derrotar o guardião da fase, acerte a <strong>Bolha de Captura</strong> com a bola ou Dash para evoluir o bicho no Álbum!</span>
+        </li>
+        <li>
+          <span class="howto-ico">⭐</span>
+          <span><strong>3 Estrelas por Fase:</strong> ★ Vencer • ★★ Terminar com ≥2 bolas • ★★★ Capturar o bicho ou fazer 3+ Defesas!</span>
         </li>
       </ul>
-
-      <div class="modal-btn-stack">
-        <button class="btn-primary" id="btn-play">🎩 Iniciar Aventura</button>
-        <div class="btn-row-2">
-          <button class="btn-secondary" id="btn-open-album-start">📖 Álbum (<span id="start-album-count">0/12</span>)</button>
-          <button class="btn-secondary gold-sec" id="btn-open-shop-start">🛒 Oficina (<span id="start-coins-count">0</span>🪙)</button>
-        </div>
-        <button class="btn-install hidden" id="btn-install">📲 Instalar como App no Android</button>
-      </div>
-      <div class="best-footnote" id="start-best-note"></div>
+      <button class="btn-primary" id="btn-howto-ok">Entendi! ⚡</button>
     </div>
   </div>
 
@@ -172,37 +210,50 @@
     </div>
   </div>
 
-  <!-- Biome Travel Choice Modal (after defeating Biome Boss) -->
-  <div class="modal-backdrop hidden" id="modal-biome">
+  <!-- Stage Victory (3-Star Celebration!) Modal -->
+  <div class="modal-backdrop hidden" id="modal-victory">
     <div class="modal-card">
-      <div class="badge-ribbon">CHEFE DERROTADO! 🏆</div>
-      <h2>Viajar para Novo Bioma</h2>
-      <p class="modal-subtitle">Você ganhou +1 Bola Extra, Escudo cheio e captura rara! Escolha o destino:</p>
-      <div class="biome-choice-list" id="biome-choice-list"></div>
+      <div class="badge-ribbon" id="vic-stage-badge">FASE 1-1 CONCLUÍDA! 🏆</div>
+      <div class="victory-stars" id="vic-stars">⭐⭐⭐</div>
+      <h2 id="vic-title">Vitória Mágica!</h2>
+      <p class="modal-subtitle" id="vic-subtitle">Você ganhou moedas e desbloqueou a próxima fase!</p>
+
+      <ul class="star-checklist" id="vic-star-list"></ul>
+
+      <div class="summary-grid">
+        <div class="summary-box gold">
+          <span>PONTOS</span>
+          <strong id="vic-score">0</strong>
+        </div>
+        <div class="summary-box">
+          <span>RECOMPENSA</span>
+          <strong id="vic-coins">+10 🪙</strong>
+        </div>
+      </div>
+
+      <div class="modal-btn-stack">
+        <button class="btn-primary" id="btn-next-stage">▶ Próxima Fase</button>
+        <div class="btn-row-2">
+          <button class="btn-secondary" id="btn-vic-replay">🔄 Repetir</button>
+          <button class="btn-secondary gold-sec" id="btn-vic-map">🗺️ Mapa</button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- Game Over Modal -->
+  <!-- Stage Defeat / Game Over Modal -->
   <div class="modal-backdrop hidden" id="modal-gameover">
     <div class="modal-card">
       <div class="go-mascot-ring">
         <img src="./assets/plink-mascot.jpg" alt="Mascote" id="go-hero-img" />
       </div>
-      <h2 id="go-title">Aventura Encerrada!</h2>
-      <p class="modal-subtitle" id="go-subtitle">Seu Álbum e moedas foram salvos automaticamente!</p>
+      <h2 id="go-title">Quase lá!</h2>
+      <p class="modal-subtitle" id="go-subtitle">Suas moedas e progresso foram salvos!</p>
 
       <div class="summary-grid">
         <div class="summary-box gold">
           <span>PONTOS</span>
           <strong id="go-score">0</strong>
-        </div>
-        <div class="summary-box">
-          <span>RECORDE</span>
-          <strong id="go-best">0</strong>
-        </div>
-        <div class="summary-box">
-          <span>CAPTURAS ✨</span>
-          <strong id="go-catches">0</strong>
         </div>
         <div class="summary-box">
           <span>DEFESAS 🛡️</span>
@@ -211,14 +262,12 @@
       </div>
 
       <div class="modal-btn-stack">
-        <button class="btn-primary" id="btn-restart">🎩 Jogar de Novo</button>
+        <button class="btn-primary" id="btn-restart">🔄 Tentar Fase de Novo</button>
         <div class="btn-row-2">
           <button class="btn-secondary gold-sec" id="btn-go-shop">🛒 Oficina</button>
-          <button class="btn-secondary" id="btn-go-album">📖 Álbum</button>
+          <button class="btn-secondary" id="btn-go-map">🗺️ Mapa de Fases</button>
         </div>
-        <button class="btn-secondary" id="btn-share">📲 Compartilhar Recorde</button>
       </div>
-      <p class="share-feedback" id="share-feedback"></p>
     </div>
   </div>
 

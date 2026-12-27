@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arcadia-magica-v6';
+const CACHE_NAME = 'arcadia-magica-v7';
 const ASSETS = [
   './',
   './index.html',
