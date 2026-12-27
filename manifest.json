@@ -1,13 +1,13 @@
 {
-  "name": "Arcadia Mágica — Protótipos v4",
-  "short_name": "Arcadia Mágica",
-  "description": "Pinball Encantado (com Dash por arraste + 4 biomas) e Parry Mágico (duelo de esfera teleguiada)!",
+  "name": "Arcadia Pinball — Ação, Captura & Parry",
+  "short_name": "Arcadia Pinball",
+  "description": "Pinball de Ação mágico para Android com Barra de Defesa, Dash Cometa por arraste, captura de 12 bichos, 4 biomas e chefes!",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#381661",
-  "theme_color": "#381661",
+  "background_color": "#2c0f4f",
+  "theme_color": "#2c0f4f",
   "icons": [
     {
       "src": "./assets/icon-192.png",

@@ -1,17 +1,16 @@
-const CACHE_NAME = 'arcadia-magica-v5';
+const CACHE_NAME = 'arcadia-magica-v6';
 const ASSETS = [
   './',
   './index.html',
+  './style.css',
+  './game.js',
   './manifest.json',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/miau-mascot.jpg',
   './assets/plink-mascot.jpg',
   './shared/audio.js',
-  './shared/daily.js',
-  './pinball-acao/index.html',
-  './pinball-acao/style.css',
-  './pinball-acao/game.js'
+  './shared/daily.js'
 ];
 
 self.addEventListener('install', (event) => {

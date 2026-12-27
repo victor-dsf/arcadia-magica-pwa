@@ -3,325 +3,227 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#321459" />
-  <title>Arcadia Mágica v5 — Lab Pinball de Ação (Modelos A, B e C)</title>
-  <meta name="description" content="Teste na prática os 3 modelos de Pinball de Ação com Parry contra golpes inimigos e Dash Cometa!" />
+  <meta name="theme-color" content="#2c0f4f" />
+  <title>Arcadia Pinball — Ação, Captura & Parry</title>
+  <meta name="description" content="Pinball de Ação mágico para Android: Barra de Defesa (Parry), Dash Cometa por arraste, captura e evolução de 12 bichos, 4 biomas e chefes!" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./assets/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg-top: #2c1052;
-      --bg-mid: #5d2180;
-      --bg-warm: #c24f76;
-      --bg-glow: #f2a154;
-      --gold: #ffd24c;
-      --gold-deep: #c47200;
-      --ink: #321349;
-      --ink-soft: #684483;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-
-    html, body {
-      min-height: 100%;
-      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
-      background: linear-gradient(168deg, var(--bg-top) 0%, var(--bg-mid) 44%, var(--bg-warm) 80%, var(--bg-glow) 100%);
-      color: var(--ink);
-    }
-
-    .hub-wrap {
-      width: 100%;
-      max-width: 460px;
-      min-height: 100dvh;
-      margin: 0 auto;
-      padding: max(16px, env(safe-area-inset-top)) 14px max(22px, env(safe-area-inset-bottom));
-      display: flex;
-      flex-direction: column;
-      gap: 13px;
-    }
-
-    .hub-header { text-align: center; color: #fff; }
-    .hub-pill {
-      display: inline-block;
-      background: rgba(255, 210, 76, 0.22);
-      border: 1.5px solid var(--gold);
-      color: #ffe899;
-      font-family: 'Fredoka', sans-serif;
-      font-size: 11.5px;
-      font-weight: 700;
-      padding: 3px 11px;
-      border-radius: 99px;
-      margin-bottom: 6px;
-    }
-    .hub-header h1 {
-      font-family: 'Fredoka', sans-serif;
-      font-size: 29px;
-      line-height: 1.08;
-      text-shadow: 0 4px 0 rgba(48, 12, 82, 0.65), 0 8px 20px rgba(32, 6, 56, 0.45);
-      margin-bottom: 5px;
-    }
-    .hub-header p {
-      font-size: 13px;
-      font-weight: 700;
-      color: #fff2dc;
-      line-height: 1.32;
-      max-width: 360px;
-      margin: 0 auto;
-    }
-
-    .shared-bar {
-      display: flex;
-      justify-content: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .shared-chip {
-      background: rgba(255, 250, 240, 0.94);
-      border: 2px solid var(--gold);
-      border-radius: 99px;
-      padding: 4px 12px;
-      font-family: 'Fredoka', sans-serif;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--ink);
-      box-shadow: 0 3px 0 rgba(130, 68, 0, 0.45);
-    }
-
-    .cards-stack { display: flex; flex-direction: column; gap: 12px; }
-
-    .game-card {
-      display: flex;
-      flex-direction: column;
-      background: linear-gradient(180deg, #fffdf8 0%, #f8eeff 100%);
-      border: 3px solid var(--gold);
-      border-radius: 22px;
-      padding: 12px 13px;
-      text-decoration: none;
-      color: inherit;
-      box-shadow: 0 6px 0 var(--gold-deep), 0 12px 24px rgba(26, 6, 48, 0.4);
-      transition: transform 0.12s ease;
-    }
-    .game-card:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--gold-deep); }
-
-    .card-top { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; }
-    .card-icon {
-      width: 68px; height: 68px; border-radius: 18px; border: 2.5px solid var(--gold);
-      overflow: hidden; flex-shrink: 0; position: relative; background: #471c72;
-      box-shadow: 0 4px 10px rgba(52, 18, 88, 0.35);
-    }
-    .card-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .icon-letter {
-      position: absolute;
-      left: 3px;
-      top: 3px;
-      width: 22px;
-      height: 22px;
-      border-radius: 7px;
-      display: grid;
-      place-items: center;
-      font-family: 'Fredoka', sans-serif;
-      font-size: 13px;
-      font-weight: 700;
-      color: #fff;
-      border: 1.5px solid #fff3be;
-    }
-    .letter-a { background: #0d82b5; }
-    .letter-b { background: #c81052; }
-    .letter-c { background: #7320d1; }
-
-    .card-meta { flex: 1; min-width: 0; }
-    .card-tag {
-      display: inline-block;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.35px;
-      text-transform: uppercase;
-      padding: 2px 8px;
-      border-radius: 99px;
-      margin-bottom: 4px;
-    }
-    .tag-a { background: #daf8ff; color: #0a638c; }
-    .tag-b { background: #ffe0ec; color: #a80d45; }
-    .tag-c { background: #efe0ff; color: #5f18b0; }
-
-    .card-meta h2 {
-      font-family: 'Fredoka', sans-serif;
-      font-size: 19px;
-      line-height: 1.1;
-      color: var(--ink);
-      margin-bottom: 3px;
-    }
-    .card-meta p {
-      font-size: 12.2px;
-      font-weight: 700;
-      color: var(--ink-soft);
-      line-height: 1.28;
-    }
-
-    .card-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-top: 8px;
-      border-top: 2px dashed #e5cef7;
-    }
-    .record-line { font-size: 11.5px; font-weight: 800; color: var(--ink-soft); }
-
-    .play-cta {
-      font-family: 'Fredoka', sans-serif;
-      font-size: 13.5px;
-      font-weight: 700;
-      color: #fff;
-      padding: 7px 14px;
-      border-radius: 12px;
-      border: 2px solid #fff3bd;
-      white-space: nowrap;
-    }
-    .cta-a { background: linear-gradient(180deg, #2be3f0 0%, #0d82b5 100%); box-shadow: 0 3px 0 #074c70; }
-    .cta-b { background: linear-gradient(180deg, #ff5688 0%, #c81052 100%); box-shadow: 0 3px 0 #780730; }
-    .cta-c { background: linear-gradient(180deg, #b855ff 0%, #6b1cc4 100%); box-shadow: 0 3px 0 #3f0c7a; }
-
-    .install-box {
-      margin-top: auto;
-      background: rgba(255, 250, 240, 0.92);
-      border: 2px solid var(--gold);
-      border-radius: 16px;
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      box-shadow: 0 5px 14px rgba(24, 6, 46, 0.3);
-    }
-    .install-text strong { display: block; font-family: 'Fredoka', sans-serif; font-size: 14px; color: var(--ink); }
-    .install-text span { font-size: 11.5px; font-weight: 700; color: var(--ink-soft); line-height: 1.25; display: block; }
-    .install-btn {
-      padding: 8px 13px; border-radius: 11px; border: 2px solid #fff1b5;
-      background: linear-gradient(180deg, #ffae24 0%, #e06100 100%); color: #fff;
-      font-family: 'Fredoka', sans-serif; font-size: 13px; font-weight: 700;
-      box-shadow: 0 3px 0 #8c3800; cursor: pointer; white-space: nowrap;
-    }
-    .install-btn.hidden { display: none; }
-  </style>
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <main class="hub-wrap">
-    <header class="hub-header">
-      <div class="hub-pill">LAB v5 • PINBALL DE AÇÃO UNIFICADO</div>
-      <h1>Arcadia Mágica</h1>
-      <p>Teste os 3 modelos de Parry + Dash na prática (você também pode alternar A / B / C direto dentro do jogo!)</p>
+  <div class="game-shell">
+    <!-- Top Bar: Sound, Album, Shop, Biome & Score -->
+    <header class="top-bar">
+      <div class="top-left">
+        <button class="icon-btn" id="btn-sound" aria-label="Som">🔊</button>
+        <button class="icon-btn" id="btn-help" aria-label="Como jogar" title="Como jogar">?</button>
+        <button class="mini-pill-btn" id="btn-album" title="Álbum de Bichos">📖 <span id="album-count">0/12</span></button>
+        <button class="mini-pill-btn gold-pill" id="btn-shop" title="Oficina Mágica">🪙 <span id="coins-val">0</span></button>
+      </div>
+
+      <div class="top-right">
+        <div class="score-pill">
+          <span class="score-lbl" id="hud-biome-mini">🌿 BOSQUE</span>
+          <strong id="score-val">0</strong>
+        </div>
+      </div>
     </header>
 
-    <div class="shared-bar">
-      <span class="shared-chip" id="hub-album">📖 0/12 Bichos</span>
-      <span class="shared-chip" id="hub-coins">🪙 0 Moedas</span>
-    </div>
+    <!-- Mission, Hero, Hearts, Balls & Dash Meter -->
+    <section class="status-banner" id="status-banner">
+      <button class="hero-avatar-btn" id="btn-hero-quick" title="Trocar Herói">
+        <img src="./assets/plink-mascot.jpg" alt="Herói" id="hud-hero-img" />
+        <span class="hero-badge" id="hud-hero-badge">🎩</span>
+      </button>
 
-    <section class="cards-stack">
-      <!-- Modelo A -->
-      <a href="./pinball-acao/index.html?mode=a" class="game-card" id="card-mode-a">
-        <div class="card-top">
-          <div class="card-icon">
-            <img src="./assets/plink-mascot.jpg" alt="Modelo A" />
-            <span class="icon-letter letter-a">A</span>
-          </div>
-          <div class="card-meta">
-            <span class="card-tag tag-a">Escudo Central + Toque no Alvo</span>
-            <h2>Modelo A — Parry + Mira Tátil</h2>
-            <p>Botão <strong>🛡️ PARRY</strong> rebate golpes inimigos e carrega Dash; <strong>toque no inimigo</strong> para lançar Dash Cometa!</p>
-          </div>
+      <div class="status-body">
+        <div class="mission-row">
+          <span class="mission-tag" id="mission-tag">EXPLORAR</span>
+          <span class="mission-text" id="mission-text">Acerte os Bumpers para achar um Bicho!</span>
+          <span class="mult-badge hidden" id="mult-badge">×2</span>
         </div>
-        <div class="card-footer">
-          <span class="record-line" id="rec-a">🏆 Recorde: 0 pts</span>
-          <span class="play-cta cta-a">Testar A 🛡️</span>
-        </div>
-      </a>
 
-      <!-- Modelo B -->
-      <a href="./pinball-acao/index.html?mode=b" class="game-card" id="card-mode-b">
-        <div class="card-top">
-          <div class="card-icon">
-            <img src="./assets/miau-mascot.jpg" alt="Modelo B" />
-            <span class="icon-letter letter-b">B</span>
-          </div>
-          <div class="card-meta">
-            <span class="card-tag tag-b">Arco na Tela + Botão Dash</span>
-            <h2>Modelo B — Arco Tátil + Dash Auto</h2>
-            <p><strong>Toque direto no arco/tiro</strong> para rebater golpes; botão <strong>☄️ DASH</strong> dispara ataque automático no chefe!</p>
-          </div>
-        </div>
-        <div class="card-footer">
-          <span class="record-line" id="rec-b">🏆 Recorde: 0 pts</span>
-          <span class="play-cta cta-b">Testar B ☄️</span>
-        </div>
-      </a>
+        <div class="bars-row">
+          <div class="hearts-group" id="hearts-bar" aria-label="Escudo"></div>
+          <div class="balls-group" id="balls-bar" aria-label="Bolas"></div>
 
-      <!-- Modelo C -->
-      <a href="./pinball-acao/index.html?mode=c" class="game-card" id="card-mode-c">
-        <div class="card-top">
-          <div class="card-icon">
-            <img src="./assets/plink-mascot.jpg" alt="Modelo C" />
-            <span class="icon-letter letter-c">C</span>
+          <div class="mission-prog-wrap" title="Progresso da Missão">
+            <div class="prog-bar">
+              <div class="prog-fill mission-fill" id="mission-fill"></div>
+            </div>
+            <span class="prog-txt" id="mission-pct">0/3</span>
           </div>
-          <div class="card-meta">
-            <span class="card-tag tag-c">Pulso Conversor Multiball</span>
-            <h2>Modelo C — Parry vira Multiball!</h2>
-            <p>Clique em <strong>✨ REFLETIR</strong> para transformar rajadas inimigas em <strong>mini-bolinhas douradas</strong> + Super Dash!</p>
+
+          <div class="dash-prog-wrap" title="Cargas de Dash Cometa (Arraste na mesa)">
+            <span class="dash-ico">☄️</span>
+            <div class="prog-bar dash-bar">
+              <div class="prog-fill dash-fill" id="dash-fill"></div>
+            </div>
+            <span class="prog-txt" id="dash-txt">2/2</span>
           </div>
         </div>
-        <div class="card-footer">
-          <span class="record-line" id="rec-c">🏆 Recorde: 0 pts</span>
-          <span class="play-cta cta-c">Testar C ✨</span>
-        </div>
-      </a>
+      </div>
     </section>
 
-    <aside class="install-box">
-      <div class="install-text">
-        <strong>📲 Jogue em tela cheia no Android</strong>
-        <span>No Chrome: ⋮ → "Adicionar à tela inicial". Seu Álbum e Oficina são compartilhados entre A, B e C!</span>
+    <!-- Main Action Pinball Playfield -->
+    <main class="board-stage">
+      <canvas id="game-canvas"></canvas>
+      <div class="event-banner" id="event-banner" aria-live="polite"></div>
+    </main>
+
+    <!-- Bottom Controls: 2 Flippers + Center Super Power / Multiball Button -->
+    <footer class="control-dock">
+      <button class="flipper-btn left" id="btn-left" aria-label="Flipper Esquerdo">
+        <span class="flip-arrow">◀</span>
+        <span class="flip-txt">ESQ</span>
+      </button>
+
+      <button class="super-btn" id="btn-super" aria-label="Super Poder Multiball">
+        <div class="super-fill-bg" id="super-fill-bg"></div>
+        <span class="super-ico" id="super-ico">🌟</span>
+        <span class="super-title" id="super-title">SUPER</span>
+        <span class="super-sub" id="super-sub">0%</span>
+      </button>
+
+      <button class="flipper-btn right" id="btn-right" aria-label="Flipper Direito">
+        <span class="flip-txt">DIR</span>
+        <span class="flip-arrow">▶</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Start / Briefing Modal -->
+  <div class="modal-backdrop" id="modal-start">
+    <div class="modal-card">
+      <div class="title-pill">PINBALL DE AÇÃO • OFFLINE</div>
+      <h1>Arcadia Pinball</h1>
+      <p class="modal-subtitle">Defenda golpes, mire com Dash Cometa, capture 12 bichos e derrote os Chefes dos 4 Biomas!</p>
+
+      <!-- Playable Mascot Heroes -->
+      <div class="hero-picker">
+        <button class="hero-opt active" data-hero="rabbit" id="pick-rabbit">
+          <img src="./assets/plink-mascot.jpg" alt="Coelho Mágico" />
+          <div class="hero-opt-txt">
+            <strong>🎩 Coelho Mágico</strong>
+            <span>Super: Cartola Multiball ×3 • Dash ×2 dano</span>
+          </div>
+        </button>
+        <button class="hero-opt" data-hero="cat" id="pick-cat">
+          <img src="./assets/miau-mascot.jpg" alt="Gato Bruxo" />
+          <div class="hero-opt-txt">
+            <strong>🐱 Gato Bruxo</strong>
+            <span>Super: Tempestade Astral • Barra +25%</span>
+          </div>
+        </button>
       </div>
-      <button class="install-btn hidden" id="btn-install">Instalar</button>
-    </aside>
-  </main>
 
-  <script>
-    try {
-      const album = JSON.parse(localStorage.getItem('pinball_encantado_album_v1') || '{}');
-      const caught = Object.keys(album).filter((k) => album[k] > 0).length;
-      document.getElementById('hub-album').textContent = `📖 ${caught}/12 Bichos`;
-    } catch (_) {}
+      <ul class="howto-list">
+        <li>
+          <span class="howto-ico">🛡️</span>
+          <span><strong>Barra de Defesa (toque nela inteira!):</strong><br/>
+          🔴 <b>Vermelho</b> = Rebate e atordoa • 🟣 <b>Roxo</b> = Destrói golpe • 🟡 <b>Dourado</b> = Coleta bônus!</span>
+        </li>
+        <li>
+          <span class="howto-ico">☄️</span>
+          <span><strong>Dash Cometa por Arraste:</strong> arraste o dedo na mesa (em câmera lenta!) para disparar a bola onde mirar!</span>
+        </li>
+        <li>
+          <span class="howto-ico">✨</span>
+          <span><strong>Capturar + Super Multiball:</strong> siga as <strong>Setas LED</strong> (Bumpers → 3 Gemas → Portal) para evoluir o Álbum e encher o botão <strong>🌟 SUPER</strong>!</span>
+        </li>
+      </ul>
 
-    try {
-      const meta = JSON.parse(localStorage.getItem('arcadia_pinball_acao_meta_v1') || '{}');
-      document.getElementById('hub-coins').textContent = `🪙 ${meta.coins || 0} Moedas`;
-      document.getElementById('rec-a').textContent = `🏆 Recorde: ${meta.best?.a || 0} pts`;
-      document.getElementById('rec-b').textContent = `🏆 Recorde: ${meta.best?.b || 0} pts`;
-      document.getElementById('rec-c').textContent = `🏆 Recorde: ${meta.best?.c || 0} pts`;
-    } catch (_) {}
+      <div class="modal-btn-stack">
+        <button class="btn-primary" id="btn-play">🎩 Iniciar Aventura</button>
+        <div class="btn-row-2">
+          <button class="btn-secondary" id="btn-open-album-start">📖 Álbum (<span id="start-album-count">0/12</span>)</button>
+          <button class="btn-secondary gold-sec" id="btn-open-shop-start">🛒 Oficina (<span id="start-coins-count">0</span>🪙)</button>
+        </div>
+        <button class="btn-install hidden" id="btn-install">📲 Instalar como App no Android</button>
+      </div>
+      <div class="best-footnote" id="start-best-note"></div>
+    </div>
+  </div>
 
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    }
+  <!-- Persistent Collection Album Modal -->
+  <div class="modal-backdrop hidden stack-top" id="modal-album">
+    <div class="modal-card modal-scroll-card">
+      <div class="modal-header-row">
+        <h2>📖 Álbum Mágico</h2>
+        <button class="close-x" id="btn-close-album" aria-label="Fechar">✕</button>
+      </div>
+      <p class="modal-subtitle" id="album-bonus-summary">Cada bicho capturado dá bônus permanente de pontos!</p>
+      <div class="album-grid" id="album-grid"></div>
+    </div>
+  </div>
 
-    let deferredPrompt = null;
-    const btnInstall = document.getElementById('btn-install');
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      btnInstall.classList.remove('hidden');
-    });
-    btnInstall.addEventListener('click', async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      btnInstall.classList.add('hidden');
-    });
-  </script>
+  <!-- Permanent Upgrade Shop Modal -->
+  <div class="modal-backdrop hidden stack-top" id="modal-shop">
+    <div class="modal-card modal-scroll-card">
+      <div class="modal-header-row">
+        <h2>🛒 Oficina Mágica</h2>
+        <button class="close-x" id="btn-close-shop" aria-label="Fechar">✕</button>
+      </div>
+      <div class="shop-balance">Suas moedas: <strong id="shop-coins">0 🪙</strong></div>
+      <div class="shop-list" id="shop-list"></div>
+    </div>
+  </div>
+
+  <!-- Biome Travel Choice Modal (after defeating Biome Boss) -->
+  <div class="modal-backdrop hidden" id="modal-biome">
+    <div class="modal-card">
+      <div class="badge-ribbon">CHEFE DERROTADO! 🏆</div>
+      <h2>Viajar para Novo Bioma</h2>
+      <p class="modal-subtitle">Você ganhou +1 Bola Extra, Escudo cheio e captura rara! Escolha o destino:</p>
+      <div class="biome-choice-list" id="biome-choice-list"></div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="modal-backdrop hidden" id="modal-gameover">
+    <div class="modal-card">
+      <div class="go-mascot-ring">
+        <img src="./assets/plink-mascot.jpg" alt="Mascote" id="go-hero-img" />
+      </div>
+      <h2 id="go-title">Aventura Encerrada!</h2>
+      <p class="modal-subtitle" id="go-subtitle">Seu Álbum e moedas foram salvos automaticamente!</p>
+
+      <div class="summary-grid">
+        <div class="summary-box gold">
+          <span>PONTOS</span>
+          <strong id="go-score">0</strong>
+        </div>
+        <div class="summary-box">
+          <span>RECORDE</span>
+          <strong id="go-best">0</strong>
+        </div>
+        <div class="summary-box">
+          <span>CAPTURAS ✨</span>
+          <strong id="go-catches">0</strong>
+        </div>
+        <div class="summary-box">
+          <span>DEFESAS 🛡️</span>
+          <strong id="go-parries">0</strong>
+        </div>
+      </div>
+
+      <div class="modal-btn-stack">
+        <button class="btn-primary" id="btn-restart">🎩 Jogar de Novo</button>
+        <div class="btn-row-2">
+          <button class="btn-secondary gold-sec" id="btn-go-shop">🛒 Oficina</button>
+          <button class="btn-secondary" id="btn-go-album">📖 Álbum</button>
+        </div>
+        <button class="btn-secondary" id="btn-share">📲 Compartilhar Recorde</button>
+      </div>
+      <p class="share-feedback" id="share-feedback"></p>
+    </div>
+  </div>
+
+  <script src="./shared/audio.js"></script>
+  <script src="./shared/daily.js"></script>
+  <script src="./game.js"></script>
 </body>
 </html>
