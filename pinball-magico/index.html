@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#310e4e" />
-  <title>Pinball Mágico — Coelho Mágico</title>
-  <meta name="description" content="Pinball roguelite com 2 flippers, bumpers musicais, multiball e poderes mágicos!" />
+  <meta name="theme-color" content="#2c0d49" />
+  <title>Pinball Encantado — Caça aos Bichos Mágicos</title>
+  <meta name="description" content="Pinball com 4 biomas, captura e evolução de 12 bichos mágicos, setas LED de missão, Balão Chefe com ímã e Multiball!" />
   <link rel="manifest" href="../manifest.json" />
   <link rel="icon" href="../assets/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -20,47 +20,61 @@
       <div class="top-actions">
         <a href="../index.html" class="icon-btn" id="btn-home" aria-label="Voltar ao Hub">←</a>
         <button class="icon-btn" id="btn-sound" aria-label="Som">🔊</button>
-        <button class="mode-pill" id="btn-mode" title="Alternar Modo">🎩 Show</button>
+        <button class="album-btn" id="btn-album" title="Ver Coleção">📖 <span id="album-count">0/12</span></button>
       </div>
       <div class="stats-row">
-        <div class="stat-pill">
-          <span class="stat-label">FASE</span>
-          <strong id="stage-val">1</strong>
+        <div class="stat-pill biome-pill" id="biome-pill">
+          <span class="stat-label">BIOMA</span>
+          <strong id="biome-name">🌿 Bosque</strong>
         </div>
         <div class="stat-pill stat-score">
-          <span class="stat-label">MOEDAS</span>
+          <span class="stat-label">PONTOS</span>
           <strong id="score-val">0</strong>
         </div>
       </div>
     </header>
 
-    <!-- Rabbit Mascot Status Banner -->
-    <section class="mascot-banner">
+    <!-- Mission & Rabbit Mascot Status Banner -->
+    <section class="mission-banner" id="mission-banner">
       <div class="mascot-avatar-wrap" id="mascot-wrap">
         <img src="../assets/plink-mascot.jpg" alt="Coelho Mágico" class="mascot-img" />
       </div>
-      <div class="mascot-info">
-        <div class="speech-bubble" id="mascot-speech">Estoure todas as Gemas Douradas e ative o Multiball! 🎩</div>
+      <div class="mission-info">
+        <div class="mission-title-row">
+          <span class="mission-tag" id="mission-tag">EXPLORAR</span>
+          <span class="mission-text" id="mission-text">Bata nos Bumpers para achar um Bicho!</span>
+        </div>
         <div class="status-meta">
-          <div class="orbs-bar" id="orbs-bar" aria-label="Orbes restantes"></div>
-          <div class="gems-left-pill" id="gems-left-pill">💎 0/10</div>
+          <div class="orbs-bar" id="orbs-bar" aria-label="Bolas restantes"></div>
+          <div class="mission-progress-wrap">
+            <div class="mission-bar">
+              <div class="mission-fill" id="mission-fill"></div>
+            </div>
+            <span class="mission-pct" id="mission-pct">0/3</span>
+          </div>
+          <div class="mult-badge hidden" id="mult-badge">×2</div>
         </div>
       </div>
     </section>
 
-    <!-- Pinball Table Canvas -->
+    <!-- Pinball Playfield Canvas -->
     <main class="board-stage">
       <canvas id="game-canvas"></canvas>
       <div class="event-banner" id="event-banner" aria-live="polite"></div>
     </main>
 
-    <!-- Dedicated 2-Flipper Arcade Buttons (Multitouch Ready!) -->
+    <!-- Dedicated 2-Flipper Buttons + Center Action/Assist Button (Stern 2026 style!) -->
     <footer class="flipper-dock">
       <button class="flipper-btn left" id="btn-left" aria-label="Flipper Esquerdo">
         <span class="flip-arrow">◀</span>
         <span class="flip-txt">ESQ</span>
       </button>
-      <button class="launch-mini-btn hidden" id="btn-launch" aria-label="Lançar Orbe">✨ LANÇAR</button>
+
+      <button class="center-action-btn" id="btn-center" aria-label="Ação Mágica">
+        <span class="center-ico" id="center-ico">⚡</span>
+        <span class="center-lbl" id="center-lbl">0%</span>
+      </button>
+
       <button class="flipper-btn right" id="btn-right" aria-label="Flipper Direito">
         <span class="flip-txt">DIR</span>
         <span class="flip-arrow">▶</span>
@@ -74,28 +88,40 @@
       <div class="modal-mascot-ring">
         <img src="../assets/plink-mascot.jpg" alt="Coelho Mágico" />
       </div>
-      <h1>Pinball Mágico</h1>
-      <p class="modal-subtitle">Rebata, estoure gemas douradas e libere o Multiball!</p>
+      <h1>Pinball Encantado</h1>
+      <p class="modal-subtitle">Explore 4 biomas, capture bichos e derrote o Balão Chefe!</p>
       <ul class="howto-list">
-        <li><span class="howto-ico">🕹️</span><span><strong>1 botão para cada flipper</strong> (ESQ e DIR) — pode apertar os dois juntos ou segurar para mirar!</span></li>
-        <li><span class="howto-ico">💎</span><span>Estoure todas as <strong>Gemas Douradas</strong> para avançar de fase e escolher um <strong>Poder Mágico</strong>.</span></li>
-        <li><span class="howto-ico">🔔</span><span>Acerte o <strong>Sino no topo 3×</strong> para disparar <strong>MULTIBALL (3 orbes ao mesmo tempo!)</strong>.</span></li>
+        <li><span class="howto-ico">🌿</span><span><strong>Siga as Setas LED:</strong> bata nos 3 Bumpers do topo para descobrir um <strong>Bicho Selvagem</strong>.</span></li>
+        <li><span class="howto-ico">✨</span><span><strong>Capture &amp; Evolua:</strong> acerte o <strong>Portal Esquerdo</strong> piscando para capturar e salvar no seu <strong>Álbum (12 bichos)</strong> — repetidos evoluem para ★2 e ★3!</span></li>
+        <li><span class="howto-ico">🎈</span><span><strong>Balão Chefe + Multiball:</strong> após 2 capturas, o Balão desce no centro com ímã — estoure-o para <strong>Multiball</strong> e viaje para o próximo bioma!</span></li>
       </ul>
       <div class="modal-btn-stack">
-        <button class="btn-primary" id="btn-play-show">🎩 Jogar Pinball</button>
-        <button class="btn-secondary" id="btn-play-daily">📅 Mesa Diária</button>
+        <button class="btn-primary" id="btn-play">🎩 Iniciar Aventura</button>
+        <button class="btn-secondary" id="btn-open-album-start">📖 Ver Álbum (<span id="start-album-count">0/12</span>)</button>
       </div>
       <div class="best-footnote" id="start-best-note"></div>
     </div>
   </div>
 
-  <!-- Stage Clear Upgrade Modal -->
-  <div class="modal-backdrop hidden" id="modal-upgrade">
+  <!-- Persistent Collection Album Modal ("Pokédex Mágica") -->
+  <div class="modal-backdrop hidden" id="modal-album">
+    <div class="modal-card modal-album-card">
+      <div class="album-header">
+        <h2>📖 Álbum Mágico</h2>
+        <button class="close-x" id="btn-close-album" aria-label="Fechar">✕</button>
+      </div>
+      <p class="modal-subtitle" id="album-bonus-summary">Cada bicho capturado dá bônus permanente na mesa!</p>
+      <div class="album-grid" id="album-grid"></div>
+    </div>
+  </div>
+
+  <!-- Biome Travel Choice Modal (after defeating Boss Balloon!) -->
+  <div class="modal-backdrop hidden" id="modal-biome">
     <div class="modal-card">
-      <div class="badge-ribbon" id="upgrade-badge">FASE 1 LIMPA! 🏆</div>
-      <h2>Poderes do Coelho</h2>
-      <p class="modal-subtitle">Escolha 1 melhoria para a próxima mesa:</p>
-      <div class="upgrade-list" id="upgrade-list"></div>
+      <div class="badge-ribbon">BALÃO CHEFE DERROTADO! 🏆</div>
+      <h2>Viajar para Novo Bioma</h2>
+      <p class="modal-subtitle">Você ganhou +1 Bola Extra! Escolha o próximo destino:</p>
+      <div class="biome-choice-list" id="biome-choice-list"></div>
     </div>
   </div>
 
@@ -105,11 +131,11 @@
       <div class="modal-mascot-ring small">
         <img src="../assets/plink-mascot.jpg" alt="Coelho Mágico" />
       </div>
-      <h2 id="go-title">Fim de Jogo!</h2>
-      <p class="modal-subtitle" id="go-subtitle">Que espetáculo de ricochetes!</p>
+      <h2 id="go-title">Aventura Encerrada!</h2>
+      <p class="modal-subtitle" id="go-subtitle">Sua coleção foi salva automaticamente!</p>
       <div class="summary-grid">
         <div class="summary-box gold">
-          <span>MOEDAS 🪙</span>
+          <span>PONTOS</span>
           <strong id="go-score">0</strong>
         </div>
         <div class="summary-box">
@@ -117,17 +143,17 @@
           <strong id="go-best">0</strong>
         </div>
         <div class="summary-box">
-          <span>FASES</span>
-          <strong id="go-stage">1</strong>
+          <span>CAPTURAS</span>
+          <strong id="go-catches">0</strong>
         </div>
         <div class="summary-box">
-          <span>MAX COMBO</span>
-          <strong id="go-combo">0</strong>
+          <span>ÁLBUM 📖</span>
+          <strong id="go-album">0/12</strong>
         </div>
       </div>
       <div class="modal-btn-stack">
         <button class="btn-primary" id="btn-restart">🎩 Jogar de Novo</button>
-        <button class="btn-secondary" id="btn-share">📲 Compartilhar Recorde</button>
+        <button class="btn-secondary" id="btn-share">📲 Compartilhar Coleção</button>
       </div>
       <p class="share-feedback" id="share-feedback"></p>
     </div>

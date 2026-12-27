@@ -1,7 +1,7 @@
 {
-  "name": "Arcadia Mágica — Protótipos v2",
+  "name": "Arcadia Mágica — Protótipos v3",
   "short_name": "Arcadia Mágica",
-  "description": "Dois jogos de física 2D offline para Android: Pinball Mágico e Máquina de Moedas!",
+  "description": "Pinball Encantado (4 biomas + álbum de bichos) e Bolha Guardiã (Filler Mágico)!",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

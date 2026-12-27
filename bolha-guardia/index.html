@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2c1350" />
+  <title>Bolha Guardiã — Gato Bruxo</title>
+  <meta name="description" content="Segure o dedo para inflar bolhas mágicas, preencha o caldeirão sem deixar os slimes estourarem e encurralhe inimigos por ouro!" />
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="icon" href="../assets/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="top-actions">
+        <a href="../index.html" class="icon-btn" id="btn-home" aria-label="Voltar ao Hub">←</a>
+        <button class="icon-btn" id="btn-sound" aria-label="Som">🔊</button>
+        <button class="shop-pill" id="btn-shop" title="Loja Permanente">🛍️ Loja</button>
+      </div>
+      <div class="stats-row">
+        <div class="stat-pill">
+          <span class="stat-label">FASE</span>
+          <strong id="level-val">1</strong>
+        </div>
+        <div class="stat-pill stat-score">
+          <span class="stat-label">MOEDAS 🪙</span>
+          <strong id="coins-val">0</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- Wizard Cat Status & Fill Percentage Banner -->
+    <section class="mascot-banner">
+      <div class="mascot-avatar-wrap" id="mascot-wrap">
+        <img src="../assets/miau-mascot.jpg" alt="Gato Bruxo" class="mascot-img" />
+      </div>
+      <div class="mascot-info">
+        <div class="speech-bubble" id="mascot-speech">Segure para inflar bolhas e feche 65% sem ser tocado! 🫧</div>
+        <div class="status-meta">
+          <div class="fill-wrap">
+            <div class="fill-bar">
+              <div class="fill-inner" id="fill-inner"></div>
+            </div>
+            <strong class="fill-text" id="fill-text">0% / 65%</strong>
+          </div>
+          <div class="hearts-bar" id="hearts-bar">❤️❤️❤️</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Arena Canvas -->
+    <main class="board-stage">
+      <canvas id="game-canvas"></canvas>
+      <div class="event-banner" id="event-banner" aria-live="polite"></div>
+    </main>
+
+    <!-- Bottom 1-Hand Bubble Selector Dock -->
+    <footer class="bubble-dock">
+      <button class="bubble-type-btn active" id="type-normal" data-type="normal">
+        <span class="bt-ico">🫧</span>
+        <span class="bt-name">Normal</span>
+        <small id="cnt-normal">15</small>
+      </button>
+      <button class="bubble-type-btn" id="type-turbo" data-type="turbo">
+        <span class="bt-ico">⚡</span>
+        <span class="bt-name">Turbo 2×</span>
+        <small id="cnt-turbo">2</small>
+      </button>
+      <button class="bubble-type-btn" id="type-shield" data-type="shield">
+        <span class="bt-ico">🛡️</span>
+        <span class="bt-name">Escudo</span>
+        <small id="cnt-shield">1</small>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Start Modal -->
+  <div class="modal-backdrop" id="modal-start">
+    <div class="modal-card">
+      <div class="modal-mascot-ring">
+        <img src="../assets/miau-mascot.jpg" alt="Gato Bruxo" />
+      </div>
+      <h1>Bolha Guardiã</h1>
+      <p class="modal-subtitle">Infle bolhas mágicas e sele o caldeirão encantado!</p>
+      <ul class="howto-list">
+        <li><span class="howto-ico">🫧</span><span><strong>Segure o dedo</strong> em qualquer espaço vazio para inflar uma bolha — <strong>solte</strong> antes de um slime encostar!</span></li>
+        <li><span class="howto-ico">✨</span><span>Preencha a <strong>meta de %</strong> da tela antes que suas bolhas acabem!</span></li>
+        <li><span class="howto-ico">👑</span><span><strong>Captura Premiada:</strong> encurralar um slime sem espaço cristaliza ele em uma <strong>Esfera Dourada</strong> de bônus!</span></li>
+      </ul>
+      <div class="modal-btn-stack">
+        <button class="btn-primary" id="btn-play">🫧 Começar Fase 1</button>
+        <button class="btn-secondary" id="btn-open-shop-start">🛍️ Loja de Evoluções</button>
+      </div>
+      <div class="best-footnote" id="start-best-note"></div>
+    </div>
+  </div>
+
+  <!-- Stage Clear Modal -->
+  <div class="modal-backdrop hidden" id="modal-clear">
+    <div class="modal-card">
+      <div class="badge-ribbon" id="clear-badge">FASE 1 SELADA! 🏆</div>
+      <h2>Caldeirão Protegido!</h2>
+      <p class="modal-subtitle" id="clear-subtitle">Você ganhou moedas para evoluir suas bolhas!</p>
+      <div class="summary-grid">
+        <div class="summary-box gold">
+          <span>ÁREA SELADA</span>
+          <strong id="clear-pct">70%</strong>
+        </div>
+        <div class="summary-box">
+          <span>PRÊMIO 🪙</span>
+          <strong id="clear-reward">+120</strong>
+        </div>
+      </div>
+      <div class="modal-btn-stack">
+        <button class="btn-primary" id="btn-next-level">✨ Próxima Fase</button>
+        <button class="btn-secondary" id="btn-shop-after-clear">🛍️ Evoluir Bolhas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Permanent Upgrade Shop Modal -->
+  <div class="modal-backdrop hidden" id="modal-shop">
+    <div class="modal-card">
+      <div class="shop-header">
+        <h2>🛍️ Loja do Gato</h2>
+        <button class="close-x" id="btn-close-shop" aria-label="Fechar">✕</button>
+      </div>
+      <p class="modal-subtitle">Saldo: <strong id="shop-balance">0 🪙</strong> — melhorias permanentes!</p>
+      <div class="upgrade-list" id="shop-list"></div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="modal-backdrop hidden" id="modal-gameover">
+    <div class="modal-card">
+      <div class="modal-mascot-ring small">
+        <img src="../assets/miau-mascot.jpg" alt="Gato Bruxo" />
+      </div>
+      <h2>Bolhas Esgotadas! 😿</h2>
+      <p class="modal-subtitle" id="go-subtitle">Suas moedas foram guardadas — evolua na Loja e volte mais forte!</p>
+      <div class="summary-grid">
+        <div class="summary-box">
+          <span>FASE</span>
+          <strong id="go-level">1</strong>
+        </div>
+        <div class="summary-box gold">
+          <span>RECORDE FASE</span>
+          <strong id="go-best">1</strong>
+        </div>
+      </div>
+      <div class="modal-btn-stack">
+        <button class="btn-primary" id="btn-retry">🫧 Tentar Fase Novamente</button>
+        <button class="btn-secondary" id="btn-shop-go">🛍️ Evoluir na Loja</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../shared/audio.js"></script>
+  <script src="../shared/daily.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>

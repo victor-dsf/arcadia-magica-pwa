@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arcadia-magica-v2';
+const CACHE_NAME = 'arcadia-magica-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -12,9 +12,9 @@ const ASSETS = [
   './pinball-magico/index.html',
   './pinball-magico/style.css',
   './pinball-magico/game.js',
-  './maquina-moedas/index.html',
-  './maquina-moedas/style.css',
-  './maquina-moedas/game.js'
+  './bolha-guardia/index.html',
+  './bolha-guardia/style.css',
+  './bolha-guardia/game.js'
 ];
 
 self.addEventListener('install', (event) => {

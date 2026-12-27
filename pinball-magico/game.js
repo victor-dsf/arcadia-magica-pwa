@@ -1,76 +1,167 @@
 (() => {
+  const STORAGE_ALBUM_KEY = 'pinball_encantado_album_v1';
+
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
 
   // DOM refs
   const btnSound = document.getElementById('btn-sound');
-  const btnMode = document.getElementById('btn-mode');
-  const stageVal = document.getElementById('stage-val');
+  const btnAlbum = document.getElementById('btn-album');
+  const albumCountEl = document.getElementById('album-count');
+  const startAlbumCountEl = document.getElementById('start-album-count');
+  const biomeNameEl = document.getElementById('biome-name');
   const scoreVal = document.getElementById('score-val');
   const mascotWrap = document.getElementById('mascot-wrap');
-  const mascotSpeech = document.getElementById('mascot-speech');
+  const missionBanner = document.getElementById('mission-banner');
+  const missionTag = document.getElementById('mission-tag');
+  const missionText = document.getElementById('mission-text');
   const orbsBar = document.getElementById('orbs-bar');
-  const gemsLeftPill = document.getElementById('gems-left-pill');
+  const missionFill = document.getElementById('mission-fill');
+  const missionPct = document.getElementById('mission-pct');
+  const multBadge = document.getElementById('mult-badge');
   const eventBanner = document.getElementById('event-banner');
+
   const btnLeft = document.getElementById('btn-left');
   const btnRight = document.getElementById('btn-right');
-  const btnLaunch = document.getElementById('btn-launch');
+  const btnCenter = document.getElementById('btn-center');
+  const centerIco = document.getElementById('center-ico');
+  const centerLbl = document.getElementById('center-lbl');
 
   const modalStart = document.getElementById('modal-start');
-  const modalUpgrade = document.getElementById('modal-upgrade');
+  const modalAlbum = document.getElementById('modal-album');
+  const modalBiome = document.getElementById('modal-biome');
   const modalGameOver = document.getElementById('modal-gameover');
-  const upgradeListEl = document.getElementById('upgrade-list');
-  const upgradeBadge = document.getElementById('upgrade-badge');
+  const albumGridEl = document.getElementById('album-grid');
+  const albumBonusSummary = document.getElementById('album-bonus-summary');
+  const biomeChoiceList = document.getElementById('biome-choice-list');
   const startBestNote = document.getElementById('start-best-note');
 
-  const UPGRADES = [
+  // 4 Distinct Biomes + 12 Collectible Magical Creatures (Stern 2026 Pokémon Pinball inspired!)
+  const BIOMES = [
     {
-      id: 'multiball_easy',
-      icon: '🔔',
-      title: 'Sino Turbo (Multiball)',
-      desc: 'Sino ativa Multiball com só 2 batidas e solta 3 orbes de uma vez!',
-      apply: (s) => { s.mods.bellHitsNeeded = 2; s.mods.multiballExtra = 2; }
+      id: 'bosque',
+      name: '🌿 Bosque',
+      fullName: 'Bosque Brilhante',
+      desc: 'Bichos da floresta • Bumpers de Mato Mágico',
+      bg1: '#1d5c4c',
+      bg2: '#123836',
+      bg3: '#091f24',
+      accent: '#2fd67b',
+      creatures: [
+        { id: 'sapo', emoji: '🐸', name: 'Sapo Cristal' },
+        { id: 'raposa', emoji: '🦊', name: 'Raposa Folha' },
+        { id: 'coruja', emoji: '🦉', name: 'Coruja Estrela' }
+      ]
     },
     {
-      id: 'fire_orb',
-      icon: '🔥',
-      title: 'Orbe Flamejante',
-      desc: 'Atravessa gemas normais sem desviar e paga +50% moedas!',
-      apply: (s) => { s.mods.fireOrb = true; s.mods.coinMult += 0.5; }
+      id: 'lagoa',
+      name: '🌊 Lagoa',
+      fullName: 'Lagoa Safira',
+      desc: 'Criaturas aquáticas • Redemoinho de combos',
+      bg1: '#174f8a',
+      bg2: '#102e5e',
+      bg3: '#091938',
+      accent: '#32d2db',
+      creatures: [
+        { id: 'lontra', emoji: '🦦', name: 'Lontra Bolha' },
+        { id: 'peixe', emoji: '🐠', name: 'Peixe-Lua' },
+        { id: 'polvo', emoji: '🐙', name: 'Polvo Pérola' }
+      ]
     },
     {
-      id: 'magic_bridge',
-      icon: '🌉',
-      title: 'Ponte Protetora',
-      desc: 'Escudo dourado fecha o vão entre os flippers nos primeiros 12s de cada mesa!',
-      apply: (s) => { s.mods.bridgeDuration = 12; }
+      id: 'vulcao',
+      name: '🔥 Vulcão',
+      fullName: 'Vulcão Caramelo',
+      desc: 'Feras flamejantes • Alto bônus de pontos',
+      bg1: '#7d2044',
+      bg2: '#4d1130',
+      bg3: '#29071a',
+      accent: '#ff7b29',
+      creatures: [
+        { id: 'dragao', emoji: '🐲', name: 'Dragãozinho' },
+        { id: 'leao', emoji: '🦁', name: 'Leão Brasa' },
+        { id: 'fenix', emoji: '🦜', name: 'Fênix Doce' }
+      ]
     },
     {
-      id: 'giant_orb',
-      icon: '🌟',
-      title: 'Orbe Gigante',
-      desc: 'Sua orbe fica 25% maior — muito mais fácil acertar e rebater!',
-      apply: (s) => { s.mods.orbScale = Math.min(1.45, s.mods.orbScale + 0.25); }
-    },
-    {
-      id: 'spark_bumpers',
-      icon: '⚡',
-      title: 'Bumpers Relâmpago',
-      desc: 'Bater nos bumpers do topo solta raios que acertam gemas próximas!',
-      apply: (s) => { s.mods.sparkBumpers = true; }
-    },
-    {
-      id: 'extra_orb',
-      icon: '🟡',
-      title: 'Orbe Extra + Bônus',
-      desc: 'Ganha +1 Orbe reserva imediatamente e +250 moedas!',
-      apply: (s) => { s.orbsLeft = Math.min(5, s.orbsLeft + 1); s.score += 250; }
+      id: 'astral',
+      name: '✨ Astral',
+      fullName: 'Castelo Astral',
+      desc: 'Lendários raros • Jackpot Máximo',
+      bg1: '#59208c',
+      bg2: '#35105e',
+      bg3: '#1d0738',
+      accent: '#ffd24c',
+      creatures: [
+        { id: 'unicornio', emoji: '🦄', name: 'Unicórnio Luz' },
+        { id: 'gato', emoji: '🐱', name: 'Gato Cósmico' },
+        { id: 'borboleta', emoji: '🦋', name: 'Fada Solar' }
+      ]
     }
   ];
 
-  // State
-  let mode = 'show'; // 'show' | 'daily'
-  let rng = Math.random;
+  const ALL_CREATURES = BIOMES.flatMap((b) => b.creatures.map((c) => ({ ...c, biome: b.name })));
+
+  // Persistent Album (localStorage) — catching duplicates evolves ★1 → ★2 → ★3!
+  function loadAlbum() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_ALBUM_KEY) || '{}');
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveAlbum(album) {
+    localStorage.setItem(STORAGE_ALBUM_KEY, JSON.stringify(album));
+  }
+
+  let album = loadAlbum();
+
+  function getAlbumStats() {
+    const caughtIds = Object.keys(album).filter((k) => album[k] > 0);
+    const totalStars = caughtIds.reduce((sum, k) => sum + Math.min(3, album[k]), 0);
+    return {
+      uniqueCount: caughtIds.length,
+      totalStars,
+      scoreBonusMult: 1 + totalStars * 0.08 // Permanent progression from your collection!
+    };
+  }
+
+  function recordCatch(creature) {
+    const prev = album[creature.id] || 0;
+    const next = Math.min(3, prev + 1);
+    album[creature.id] = next;
+    saveAlbum(album);
+    updateAlbumBadges();
+    return { isNew: prev === 0, evolved: prev > 0 && next > prev, stars: next };
+  }
+
+  function updateAlbumBadges() {
+    const { uniqueCount } = getAlbumStats();
+    const label = `${uniqueCount}/${ALL_CREATURES.length}`;
+    albumCountEl.textContent = label;
+    startAlbumCountEl.textContent = label;
+  }
+
+  function renderAlbumModal() {
+    const { uniqueCount, totalStars, scoreBonusMult } = getAlbumStats();
+    const pctBonus = Math.round((scoreBonusMult - 1) * 100);
+    albumBonusSummary.textContent = `${uniqueCount}/12 descobertos • ${totalStars}★ totais • Bônus permanente: +${pctBonus}% pontos!`;
+    albumGridEl.innerHTML = '';
+    ALL_CREATURES.forEach((cr) => {
+      const lvl = album[cr.id] || 0;
+      const card = document.createElement('div');
+      card.className = 'creature-card ' + (lvl > 0 ? 'caught' : 'locked');
+      card.innerHTML = `
+        <div class="creature-emoji">${lvl > 0 ? cr.emoji : '❓'}</div>
+        <div class="creature-name">${lvl > 0 ? cr.name : '???'}</div>
+        <div class="creature-stars">${lvl > 0 ? '★'.repeat(lvl) + '☆'.repeat(3 - lvl) : cr.biome}</div>
+      `;
+      albumGridEl.appendChild(card);
+    });
+  }
+
+  // --- Game State ---
   let state = null;
   let tbl = { x: 8, y: 8, w: 320, h: 480, cw: 340, ch: 500 };
   let animTime = 0;
@@ -80,9 +171,8 @@
   let particles = [];
   let coins = [];
   let floatingTexts = [];
-  let lightningArcs = [];
+  let beams = [];
 
-  // Multi-pointer flipper controls
   const input = { left: false, right: false };
   const activeLeftPointers = new Set();
   const activeRightPointers = new Set();
@@ -94,7 +184,7 @@
     canvas.height = Math.max(1, Math.floor(rect.height * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const pad = 8;
+    const pad = 7;
     tbl = {
       x: pad,
       y: pad,
@@ -103,369 +193,346 @@
       cw: rect.width,
       ch: rect.height
     };
-    if (state) rebuildGeometryForSize();
+    if (state) layoutTableElements();
   }
 
-  function buildFlippersAndRails() {
+  function layoutTableElements() {
     const { x, y, w, h } = tbl;
-    const fy = y + h - 56;
-    const flen = w * 0.235;
-    const pivotOffset = w * 0.215;
-
+    const fy = y + h - 52;
+    const flen = w * 0.24;
+    const pivotOffset = w * 0.21;
     const restDeg = 27 * (Math.PI / 180);
     const upDeg = -31 * (Math.PI / 180);
 
     state.flippers = [
-      {
-        side: 'left',
-        px: x + pivotOffset,
-        py: fy,
-        len: flen,
-        r: 9,
-        restAngle: restDeg,
-        upAngle: upDeg,
-        angle: restDeg,
-        prevAngle: restDeg,
-        omega: 0
-      },
-      {
-        side: 'right',
-        px: x + w - pivotOffset,
-        py: fy,
-        len: flen,
-        r: 9,
-        restAngle: Math.PI - restDeg,
-        upAngle: Math.PI - upDeg,
-        angle: Math.PI - restDeg,
-        prevAngle: Math.PI - restDeg,
-        omega: 0
-      }
+      { side: 'left', px: x + pivotOffset, py: fy, len: flen, r: 9, restAngle: restDeg, upAngle: upDeg, angle: restDeg, omega: 0 },
+      { side: 'right', px: x + w - pivotOffset, py: fy, len: flen, r: 9, restAngle: Math.PI - restDeg, upAngle: Math.PI - upDeg, angle: Math.PI - restDeg, omega: 0 }
     ];
 
-    // Smooth angled golden inlane rails funneling balls cleanly onto flippers
-    const railTopY = fy - h * 0.13;
-    const railTopInset = 10;
+    const railTopY = fy - h * 0.135;
     state.rails = [
-      { ax: x + railTopInset, ay: railTopY, bx: state.flippers[0].px - 2, by: fy - 2 },
-      { ax: x + w - railTopInset, ay: railTopY, bx: state.flippers[1].px + 2, by: fy - 2 },
-      // Top corner deflectors so ball curves smoothly around the top arch
+      { ax: x + 10, ay: railTopY, bx: state.flippers[0].px - 2, by: fy - 2 },
+      { ax: x + w - 10, ay: railTopY, bx: state.flippers[1].px + 2, by: fy - 2 },
       { ax: x + 8, ay: y + 48, bx: x + 48, ay: y + 8 },
       { ax: x + w - 8, ay: y + 48, bx: x + w - 48, ay: y + 8 }
     ];
-  }
 
-  function rebuildGeometryForSize() {
-    buildFlippersAndRails();
-    const { x, y, w, h } = tbl;
-    for (const b of state.bumpers) {
-      b.x = x + b.nx * w;
-      b.y = y + b.ny * h;
-      b.r = Math.max(19, Math.min(25, w * 0.068));
-    }
-    for (const g of state.gems) {
-      g.x = x + g.nx * w;
-      g.y = y + g.ny * h;
-      g.r = Math.max(12, Math.min(16, w * 0.043));
-    }
-    if (state.bell) {
-      state.bell.x = x + 0.5 * w;
-      state.bell.y = y + 0.13 * h;
-      state.bell.r = Math.max(19, Math.min(23, w * 0.062));
-    }
-  }
-
-  function generateStageLayout(stageNum) {
-    const { x, y, w, h } = tbl;
-
-    // 3 Musical Bumpers in upper playfield
-    const bumperLayouts = [
-      [{ nx: 0.28, ny: 0.25 }, { nx: 0.72, ny: 0.25 }, { nx: 0.50, ny: 0.36 }],
-      [{ nx: 0.24, ny: 0.31 }, { nx: 0.76, ny: 0.31 }, { nx: 0.50, ny: 0.24 }],
-      [{ nx: 0.32, ny: 0.23 }, { nx: 0.68, ny: 0.23 }, { nx: 0.50, ny: 0.39 }]
+    // 3 Tall Grass Pop Bumpers (top center-right cluster like Stern Pokémon Pinball!)
+    state.bumpers = [
+      { id: 0, x: x + w * 0.36, y: y + h * 0.20, r: Math.max(18, w * 0.058), flash: 0 },
+      { id: 1, x: x + w * 0.64, y: y + h * 0.20, r: Math.max(18, w * 0.058), flash: 0 },
+      { id: 2, x: x + w * 0.50, y: y + h * 0.30, r: Math.max(18, w * 0.058), flash: 0 }
     ];
-    const bSet = bumperLayouts[(stageNum - 1) % bumperLayouts.length];
-    const bColors = [
-      ['#ff8ab4', '#d81b60'],
-      ['#7ce8ff', '#0077c2'],
-      ['#ffe57f', '#e68a00']
-    ];
-    state.bumpers = bSet.map((p, i) => ({
-      nx: p.nx,
-      ny: p.ny,
-      x: x + p.nx * w,
-      y: y + p.ny * h,
-      r: Math.max(19, Math.min(25, w * 0.068)),
-      c1: bColors[i][0],
-      c2: bColors[i][1],
+
+    // Left Capture Scoop / Portal (Squirtle/Pokéball Left Ramp equivalent!)
+    state.catchPortal = {
+      x: x + w * 0.16,
+      y: y + h * 0.33,
+      r: Math.max(20, w * 0.064),
       flash: 0
-    }));
+    };
 
-    // Top Multiball Bell
-    state.bell = {
-      x: x + 0.5 * w,
-      y: y + 0.13 * h,
-      r: Math.max(19, Math.min(23, w * 0.062)),
+    // Right Berry / Assist Target (charges Action Button & 2× Playfield!)
+    state.berryTarget = {
+      x: x + w * 0.84,
+      y: y + h * 0.33,
+      r: Math.max(19, w * 0.06),
       hits: 0,
       flash: 0
     };
 
-    // Golden Target Gems (distinct satisfying patterns per stage!)
-    const gems = [];
-    const pattern = (stageNum - 1) % 4;
-    if (pattern === 0) {
-      // Rainbow Arch
-      const count = 9;
-      for (let i = 0; i < count; i++) {
-        const t = i / (count - 1);
-        const nx = 0.16 + t * 0.68;
-        const ny = 0.57 - Math.sin(t * Math.PI) * 0.13;
-        gems.push({ nx, ny, gold: true });
-      }
-      gems.push({ nx: 0.5, ny: 0.56, gold: true });
-    } else if (pattern === 1) {
-      // Royal Diamond
-      const pts = [
-        [0.5, 0.44], [0.36, 0.50], [0.64, 0.50],
-        [0.22, 0.56], [0.50, 0.56], [0.78, 0.56],
-        [0.36, 0.62], [0.64, 0.62], [0.50, 0.68],
-        [0.20, 0.44], [0.80, 0.44]
-      ];
-      pts.forEach(([nx, ny]) => gems.push({ nx, ny, gold: true }));
-    } else if (pattern === 2) {
-      // Twin Wings + Center Star
-      const pts = [
-        [0.18, 0.43], [0.28, 0.49], [0.38, 0.55], [0.22, 0.60],
-        [0.82, 0.43], [0.72, 0.49], [0.62, 0.55], [0.78, 0.60],
-        [0.50, 0.51], [0.50, 0.63], [0.40, 0.66], [0.60, 0.66]
-      ];
-      pts.forEach(([nx, ny]) => gems.push({ nx, ny, gold: true }));
-    } else {
-      // Procedural Symmetric Constellation
-      const rows = 3;
-      for (let r = 0; r < rows; r++) {
-        const ny = 0.46 + r * 0.095;
-        const pairs = 2;
-        for (let p = 0; p < pairs; p++) {
-          const offset = 0.12 + p * 0.17 + (rng() - 0.5) * 0.05;
-          gems.push({ nx: 0.5 - offset, ny, gold: true });
-          gems.push({ nx: 0.5 + offset, ny, gold: true });
-        }
-      }
+    // 3 Catch / Weakening Targets (flank + center-lower gems lit during CATCH! hurry-up)
+    const oldLit = state.scanTargets ? state.scanTargets.map((t) => t.hit) : [false, false, false];
+    state.scanTargets = [
+      { x: x + w * 0.20, y: y + h * 0.56, r: 15, hit: oldLit[0] || false, flash: 0 },
+      { x: x + w * 0.50, y: y + h * 0.50, r: 16, hit: oldLit[1] || false, flash: 0 },
+      { x: x + w * 0.80, y: y + h * 0.56, r: 15, hit: oldLit[2] || false, flash: 0 }
+    ];
+
+    // Interactive Center Boss Balloon (Stern 2026 Meowth Balloon + Electromagnet!)
+    if (state.boss) {
+      state.boss.baseX = x + w * 0.5;
+      state.boss.y = y + h * 0.44;
+      state.boss.r = Math.max(26, w * 0.082);
     }
-
-    // Add 3 bonus Emerald/Pink jewel pegs on the flanks for extra ricochets
-    gems.push({ nx: 0.14, ny: 0.34, gold: false });
-    gems.push({ nx: 0.86, ny: 0.34, gold: false });
-
-    state.gems = gems.map((g, idx) => ({
-      id: idx,
-      nx: g.nx,
-      ny: g.ny,
-      x: x + g.nx * w,
-      y: y + g.ny * h,
-      r: Math.max(12, Math.min(16, w * 0.043)),
-      gold: g.gold,
-      alive: true,
-      respawn: 0
-    }));
-
-    state.goldTotal = state.gems.filter((g) => g.gold).length;
-    state.goldCleared = 0;
-    state.bridgeTimer = state.mods.bridgeDuration;
   }
 
-  function spawnOrb(isMultiball = false) {
-    const baseR = Math.max(11, Math.min(13.5, tbl.w * 0.036));
-    const r = baseR * state.mods.orbScale;
-    const fromRight = rng() < 0.5;
-    const startX = isMultiball
-      ? tbl.x + tbl.w * (0.35 + rng() * 0.3)
-      : tbl.x + tbl.w * (fromRight ? 0.84 : 0.16);
-    const startY = isMultiball ? tbl.y + tbl.h * 0.22 : tbl.y + tbl.h * 0.45;
-    const vx = isMultiball
-      ? (rng() - 0.5) * 260
-      : (fromRight ? -1 : 1) * (120 + rng() * 80);
-    const vy = isMultiball ? -140 - rng() * 100 : -460 - rng() * 70;
-
-    state.balls.push({
-      x: startX,
-      y: startY,
-      vx,
-      vy,
-      r,
-      trail: [],
-      fire: state.mods.fireOrb
-    });
-  }
-
-  function startNewGame(selectedMode = mode) {
-    mode = selectedMode;
-    rng = mode === 'daily'
-      ? MagicDaily.createRng('pinball-magico-' + MagicDaily.getTodayKey())
-      : Math.random;
-
+  function startNewGame() {
     state = {
-      stage: 1,
+      biomeIdx: 0,
       score: 0,
       orbsLeft: 3,
-      combo: 0,
-      maxCombo: 0,
+      runCatches: 0,
+      biomeCatches: 0,
+      phase: 'playing', // 'playing' | 'ready_launch' | 'travel' | 'over'
+      // Mission Loop: 'explore' -> 'catch_scan' -> 'catch_portal' -> (after 2 catches) 'boss' -> travel!
+      mission: 'explore',
+      exploreHits: 0,
+      exploreNeed: 3,
+      wildCreature: null,
+      catchTimer: 0,
+      boss: null,
+      assistCharge: 50, // 0..100 (center Action Button!)
+      doubleTimer: 0,   // 2× Playfield (Berries!)
+      bridgeTimer: 7,   // Ball saver at start of each orb
       balls: [],
-      bumpers: [],
-      gems: [],
-      bell: null,
       flippers: [],
       rails: [],
-      goldTotal: 0,
-      goldCleared: 0,
-      bridgeTimer: 6,
-      phase: 'playing', // 'playing' | 'ready_launch' | 'upgrade' | 'over'
-      mods: {
-        bellHitsNeeded: 3,
-        multiballExtra: 2,
-        fireOrb: false,
-        coinMult: 1,
-        bridgeDuration: 6,
-        orbScale: 1,
-        sparkBumpers: false
-      }
+      bumpers: [],
+      catchPortal: null,
+      berryTarget: null,
+      scanTargets: [],
+      combo: 0
     };
 
     particles = [];
     coins = [];
     floatingTexts = [];
-    lightningArcs = [];
+    beams = [];
 
-    buildFlippersAndRails();
-    generateStageLayout(1);
+    layoutTableElements();
     spawnOrb(false);
 
     modalStart.classList.add('hidden');
-    modalUpgrade.classList.add('hidden');
+    modalAlbum.classList.add('hidden');
+    modalBiome.classList.add('hidden');
     modalGameOver.classList.add('hidden');
-    btnLaunch.classList.add('hidden');
 
-    setMascotMessage('Estoure todas as Gemas Douradas! Use ESQ e DIR! 🎩');
     updateHud();
     MagicAudio.place();
   }
 
-  function triggerMultiball() {
-    state.bell.hits = 0;
-    const extra = state.mods.multiballExtra;
-    for (let i = 0; i < extra; i++) {
-      if (state.balls.length < 5) spawnOrb(true);
-    }
-    state.bridgeTimer = Math.max(state.bridgeTimer, 6);
-    spawnCoinFountain(state.bell.x, state.bell.y, 24);
-    showEventBanner('FEBRE MULTIBALL!! 🔔✨');
-    setMascotMessage('3 ORBES NA MESA!! CHUVA DE MOEDAS!! 🐰🪙');
-    bounceMascot(false);
-    shakeTimer = 0.35;
-    shakeAmp = 7;
-    MagicAudio.jackpot();
+  function spawnOrb(isMultiball = false) {
+    const r = Math.max(11, Math.min(13.5, tbl.w * 0.036));
+    const fromRight = Math.random() < 0.5;
+    const x = isMultiball
+      ? tbl.x + tbl.w * (0.35 + Math.random() * 0.3)
+      : tbl.x + tbl.w * (fromRight ? 0.84 : 0.16);
+    const y = isMultiball ? tbl.y + tbl.h * 0.24 : tbl.y + tbl.h * 0.48;
+    const vx = isMultiball ? (Math.random() - 0.5) * 280 : (fromRight ? -1 : 1) * (130 + Math.random() * 65);
+    const vy = isMultiball ? -180 : -490;
+    state.balls.push({ x, y, vx, vy, r, trail: [] });
   }
 
-  function onGemDestroyed(g) {
-    g.alive = false;
-    state.combo++;
-    state.maxCombo = Math.max(state.maxCombo, state.combo);
-    const pts = Math.round((g.gold ? 60 : 35) * (1 + Math.min(2, state.combo * 0.12)) * state.mods.coinMult);
+  function addScore(base, x, y, color = '#ffe066') {
+    const albumMult = getAlbumStats().scoreBonusMult;
+    const doubleMult = state.doubleTimer > 0 ? 2 : 1;
+    const pts = Math.round(base * albumMult * doubleMult);
     state.score += pts;
+    addFloatingText(x, y, `+${pts}`, color, pts >= 300 ? 20 : 16);
+    updateHud();
+  }
 
-    spawnSparkles(g.x, g.y, g.gold ? '#ffd24c' : '#ff5ca8', 14);
-    spawnCoinFountain(g.x, g.y, g.gold ? 4 : 2);
-    addFloatingText(g.x, g.y - 12, `+${pts}`, g.gold ? '#ffe066' : '#ffb3da', 17);
-    MagicAudio.pegHit(Math.min(9, state.combo - 1));
+  // --- Mission State Machine (Crystal Clear Objectives!) ---
+  function startWildEncounter() {
+    const biome = BIOMES[state.biomeIdx];
+    // Prefer uncaught creatures first so collection feels rewarding!
+    const uncaught = biome.creatures.filter((c) => !album[c.id]);
+    const pool = uncaught.length > 0 ? uncaught : biome.creatures;
+    state.wildCreature = pool[Math.floor(Math.random() * pool.length)];
+    state.mission = 'catch_scan';
+    state.catchTimer = 26;
+    state.scanTargets.forEach((t) => { t.hit = false; });
 
-    if (g.gold) {
-      state.goldCleared++;
-      if (state.goldCleared >= state.goldTotal) {
-        onStageClear();
-      }
+    showEventBanner(`${state.wildCreature.emoji} ${state.wildCreature.name} APARECEU!`);
+    bounceMascot(false);
+    MagicAudio.seal(3);
+    updateHud();
+  }
+
+  function unlockCatchPortal() {
+    state.mission = 'catch_portal';
+    state.catchTimer = Math.max(state.catchTimer, 18);
+    showEventBanner(`PORTAL DE CAPTURA ABERTO! ✨`);
+    MagicAudio.upgrade();
+    updateHud();
+  }
+
+  function completeCatch() {
+    const cr = state.wildCreature;
+    const res = recordCatch(cr);
+    state.runCatches++;
+    state.biomeCatches++;
+    state.assistCharge = Math.min(100, state.assistCharge + 35);
+    addScore(res.isNew ? 600 : 450, state.catchPortal.x + 25, state.catchPortal.y, '#7cffb2');
+    spawnCoinFountain(state.catchPortal.x, state.catchPortal.y, 20);
+    spawnSparkles(state.catchPortal.x, state.catchPortal.y, '#2fd67b', 22);
+    MagicAudio.jackpot();
+    bounceMascot(false);
+
+    const starTxt = '★'.repeat(res.stars);
+    showEventBanner(
+      res.isNew
+        ? `CAPTURADO! ${cr.emoji} NOVO!`
+        : res.evolved
+          ? `EVOLUIU! ${cr.emoji} ${starTxt}`
+          : `CAPTURADO! ${cr.emoji} ${starTxt}`
+    );
+
+    state.wildCreature = null;
+    if (state.biomeCatches >= 2) {
+      startBossBattle();
     } else {
-      g.respawn = 8; // Flank bonus gems respawn after 8s!
+      state.mission = 'explore';
+      state.exploreHits = 0;
+      state.exploreNeed = 3;
     }
     updateHud();
   }
 
-  function onStageClear() {
-    state.phase = 'upgrade';
-    const clearBonus = 300 + state.stage * 100;
-    state.score += clearBonus;
+  function startBossBattle() {
+    state.mission = 'boss';
+    state.boss = {
+      baseX: tbl.x + tbl.w * 0.5,
+      x: tbl.x + tbl.w * 0.5,
+      y: tbl.y + tbl.h * 0.44,
+      r: Math.max(26, tbl.w * 0.082),
+      hp: 5 + state.biomeIdx * 2,
+      maxHp: 5 + state.biomeIdx * 2,
+      flash: 0,
+      magnetPhase: 0
+    };
+    state.bridgeTimer = Math.max(state.bridgeTimer, 8);
+    // Launch 2-Ball Boss Multiball right away for hype!!
+    if (state.balls.length < 2) spawnOrb(true);
+    showEventBanner('🎈 BALÃO CHEFE! MULTIBALL! 🎈');
+    shakeTimer = 0.35;
+    shakeAmp = 6;
+    MagicAudio.seal(5);
+    updateHud();
+  }
+
+  function damageBoss(amount, hitX, hitY) {
+    if (!state.boss || state.mission !== 'boss') return;
+    state.boss.hp = Math.max(0, state.boss.hp - amount);
+    state.boss.flash = 1.0;
+    addScore(180 * amount, hitX, hitY - 22, '#ff8ab4');
+    spawnSparkles(hitX, hitY, '#ff477e', 16);
+    shakeTimer = 0.18;
+    shakeAmp = 5;
+    MagicAudio.burst();
+
+    if (state.boss.hp <= 0) {
+      defeatBoss();
+    }
+    updateHud();
+  }
+
+  function defeatBoss() {
+    const bx = state.boss.x, by = state.boss.y;
+    state.boss = null;
+    state.biomeCatches = 0;
     state.orbsLeft = Math.min(5, state.orbsLeft + 1);
-    spawnCoinFountain(tbl.x + tbl.w / 2, tbl.y + tbl.h * 0.4, 30);
-    showEventBanner(`FASE ${state.stage} LIMPA! +${clearBonus} 🪙`);
+    addScore(1200, bx, by, '#ffe066');
+    spawnCoinFountain(bx, by, 32);
+    spawnSparkles(bx, by, '#ffd24c', 30);
+    showEventBanner('BALÃO ESTOURADO! +1 BOLA! 🏆');
     MagicAudio.jackpot();
     bounceMascot(false);
-    updateHud();
+    state.phase = 'travel';
 
     setTimeout(() => {
-      openUpgradeModal();
-    }, 850);
+      openBiomeTravelModal();
+    }, 950);
   }
 
-  function openUpgradeModal() {
-    upgradeBadge.textContent = `FASE ${state.stage} CONCLUÍDA! (+1 ORBE 🟡)`;
-    const pool = UPGRADES.slice().sort(() => Math.random() - 0.5).slice(0, 3);
-    upgradeListEl.innerHTML = '';
-    pool.forEach((u) => {
+  function openBiomeTravelModal() {
+    biomeChoiceList.innerHTML = '';
+    BIOMES.forEach((b, idx) => {
+      const caughtInBiome = b.creatures.filter((c) => album[c.id] > 0).length;
       const btn = document.createElement('button');
-      btn.className = 'upgrade-option';
+      btn.className = 'biome-choice-btn';
       btn.innerHTML = `
-        <div class="upgrade-ico">${u.icon}</div>
-        <div class="upgrade-body">
-          <strong>${u.title}</strong>
-          <span>${u.desc}</span>
+        <div class="biome-ico" style="background:linear-gradient(135deg,${b.bg1},${b.accent})">${b.name.split(' ')[0]}</div>
+        <div>
+          <strong>${b.fullName} (${caughtInBiome}/3 📖)</strong>
+          <span>${b.desc}</span>
         </div>
       `;
       btn.addEventListener('click', () => {
-        u.apply(state);
-        state.stage++;
+        state.biomeIdx = idx;
+        state.mission = 'explore';
+        state.exploreHits = 0;
+        state.biomeCatches = 0;
         state.balls = [];
-        state.combo = 0;
-        generateStageLayout(state.stage);
+        state.bridgeTimer = 8;
         spawnOrb(false);
         state.phase = 'playing';
-        modalUpgrade.classList.add('hidden');
+        modalBiome.classList.add('hidden');
         MagicAudio.upgrade();
-        setMascotMessage(`Fase ${state.stage} com ${u.title}! Vamos lá! ✨`);
+        showEventBanner(`BEM-VINDO: ${b.name.toUpperCase()}!`);
         updateHud();
       });
-      upgradeListEl.appendChild(btn);
+      biomeChoiceList.appendChild(btn);
     });
-    modalUpgrade.classList.remove('hidden');
+    modalBiome.classList.remove('hidden');
+  }
+
+  // --- Center Action Button (Launch Orb OR Stern-Style Magic Assist Bolt!) ---
+  function onCenterActionPress() {
+    if (!state) return;
+    if (state.phase === 'ready_launch') {
+      state.phase = 'playing';
+      state.bridgeTimer = 6;
+      spawnOrb(false);
+      MagicAudio.place();
+      updateHud();
+      return;
+    }
+    if (state.phase !== 'playing' || state.assistCharge < 100) return;
+
+    // Fire Magic Assist directly at the current active objective!
+    state.assistCharge = 0;
+    const origin = { x: tbl.x + tbl.w / 2, y: tbl.y + tbl.h - 56 };
+    if (state.mission === 'boss' && state.boss) {
+      beams.push({ ax: origin.x, ay: origin.y, bx: state.boss.x, by: state.boss.y, life: 1, color: '#ff477e' });
+      damageBoss(2, state.boss.x, state.boss.y);
+      showEventBanner('⚡ RAIO ASSISTÊNCIA (−2 HP)!');
+    } else if (state.mission === 'catch_portal') {
+      beams.push({ ax: origin.x, ay: origin.y, bx: state.catchPortal.x, by: state.catchPortal.y, life: 1, color: '#2fd67b' });
+      completeCatch();
+    } else if (state.mission === 'catch_scan') {
+      const target = state.scanTargets.find((t) => !t.hit);
+      if (target) {
+        target.hit = true;
+        target.flash = 1;
+        beams.push({ ax: origin.x, ay: origin.y, bx: target.x, by: target.y, life: 1, color: '#ffd24c' });
+        spawnSparkles(target.x, target.y, '#ffd24c', 16);
+        MagicAudio.seal(3);
+        if (state.scanTargets.every((t) => t.hit)) unlockCatchPortal();
+      }
+    } else {
+      // Explore mode: trigger instant wild encounter + 2× score!
+      state.doubleTimer = Math.max(state.doubleTimer, 15);
+      beams.push({ ax: origin.x, ay: origin.y, bx: state.bumpers[2].x, by: state.bumpers[2].y, life: 1, color: '#32d2db' });
+      startWildEncounter();
+    }
+    updateHud();
   }
 
   function endGame() {
     state.phase = 'over';
-    const key = mode === 'daily' ? 'pinball_daily' : 'pinball_show';
-    let isRecord = false;
-    if (mode === 'daily') {
-      isRecord = MagicDaily.saveDailyScore('pinball', state.score);
-    } else {
-      isRecord = MagicDaily.saveBest(key, state.score);
-    }
-    const best = mode === 'daily' ? MagicDaily.getDailyScore('pinball') : MagicDaily.getBest(key);
+    const isRecord = MagicDaily.saveBest('pinball_v3', state.score);
+    const best = MagicDaily.getBest('pinball_v3');
+    const { uniqueCount } = getAlbumStats();
 
-    document.getElementById('go-title').textContent = isRecord ? 'NOVO RECORDE! 🏆🎩' : 'Show Encerrado! 🐰';
+    document.getElementById('go-title').textContent = isRecord ? 'NOVO RECORDE! 🏆🎩' : 'Aventura Encerrada!';
     document.getElementById('go-subtitle').textContent = isRecord
-      ? 'O Coelho Mágico aplaudiu de pé!'
-      : `Você chegou à Fase ${state.stage} com combo máximo ×${state.maxCombo}!`;
+      ? 'Sua coleção permanente aumentou ainda mais seu poder!'
+      : 'Todos os bichos capturados ficam salvos no seu Álbum!';
     document.getElementById('go-score').textContent = state.score;
     document.getElementById('go-best').textContent = best;
-    document.getElementById('go-stage').textContent = state.stage;
-    document.getElementById('go-combo').textContent = '×' + state.maxCombo;
+    document.getElementById('go-catches').textContent = state.runCatches;
+    document.getElementById('go-album').textContent = `${uniqueCount}/${ALL_CREATURES.length}`;
     document.getElementById('share-feedback').textContent = '';
 
     modalGameOver.classList.remove('hidden');
     MagicAudio.gameover();
   }
 
-  // --- Physics Helpers ---
+  // --- Physics ---
   function closestPointOnSegment(px, py, ax, ay, bx, by) {
-    const dx = bx - ax;
-    const dy = by - ay;
+    const dx = bx - ax, dy = by - ay;
     const len2 = dx * dx + dy * dy;
     let t = len2 > 0 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0;
     t = Math.max(0, Math.min(1, t));
@@ -476,17 +543,32 @@
     if (!state || state.phase !== 'playing') return;
 
     if (state.bridgeTimer > 0) state.bridgeTimer = Math.max(0, state.bridgeTimer - dt);
-    for (const b of state.bumpers) b.flash = Math.max(0, b.flash - dt * 3.5);
-    if (state.bell) state.bell.flash = Math.max(0, state.bell.flash - dt * 3.5);
-    for (const g of state.gems) {
-      if (!g.alive && !g.gold && g.respawn > 0) {
-        g.respawn -= dt;
-        if (g.respawn <= 0) {
-          g.alive = true;
-          spawnSparkles(g.x, g.y, '#7ce8ff', 8);
-        }
+    if (state.doubleTimer > 0) state.doubleTimer = Math.max(0, state.doubleTimer - dt);
+
+    // Catch hurry-up timer
+    if (state.mission === 'catch_scan' || state.mission === 'catch_portal') {
+      state.catchTimer -= dt;
+      if (state.catchTimer <= 0) {
+        showEventBanner(`${state.wildCreature.emoji} FUGIU! Tente de novo!`);
+        state.wildCreature = null;
+        state.mission = 'explore';
+        state.exploreHits = 0;
+        MagicAudio.hurt();
+        updateHud();
       }
     }
+
+    // Animate Boss Balloon bobbing + pulsing electromagnet
+    if (state.boss && state.mission === 'boss') {
+      state.boss.x = state.boss.baseX + Math.sin(animTime * 1.8) * (tbl.w * 0.16);
+      state.boss.flash = Math.max(0, state.boss.flash - dt * 3.5);
+      state.boss.magnetPhase += dt * 2.2;
+    }
+
+    for (const b of state.bumpers) b.flash = Math.max(0, b.flash - dt * 3.5);
+    state.catchPortal.flash = Math.max(0, state.catchPortal.flash - dt * 3);
+    state.berryTarget.flash = Math.max(0, state.berryTarget.flash - dt * 3);
+    for (const t of state.scanTargets) t.flash = Math.max(0, t.flash - dt * 3);
 
     const subSteps = 6;
     const sdt = dt / subSteps;
@@ -496,61 +578,57 @@
     const drainY = tbl.y + tbl.h + 26;
 
     for (let s = 0; s < subSteps; s++) {
-      // Update flippers smoothly with crisp angular velocity
       for (const f of state.flippers) {
         const pressed = f.side === 'left' ? input.left : input.right;
         const target = pressed ? f.upAngle : f.restAngle;
         const diff = target - f.angle;
         const maxRate = pressed ? 24 : 14;
         const step = Math.sign(diff) * Math.min(Math.abs(diff), maxRate * sdt);
-        f.prevAngle = f.angle;
         f.angle += step;
         f.omega = step / sdt;
       }
 
-      // Step every active ball
       for (let bi = state.balls.length - 1; bi >= 0; bi--) {
         const ball = state.balls[bi];
-        ball.vy += 680 * sdt; // Crisp arcade pinball gravity
-        const spd = Math.hypot(ball.vx, ball.vy);
-        if (spd > 820) {
-          ball.vx = (ball.vx / spd) * 820;
-          ball.vy = (ball.vy / spd) * 820;
+        ball.vy += 670 * sdt;
+
+        // Subtle Boss Electromagnet pull when pulsing (Stern Premium feature!)
+        if (state.boss && state.mission === 'boss' && Math.sin(state.boss.magnetPhase) > 0.35) {
+          const mdx = state.boss.x - ball.x;
+          const mdy = state.boss.y - ball.y;
+          const md = Math.hypot(mdx, mdy);
+          if (md < 120 && md > state.boss.r + ball.r) {
+            ball.vx += (mdx / md) * 190 * sdt;
+            ball.vy += (mdy / md) * 190 * sdt;
+          }
         }
+
+        const spd = Math.hypot(ball.vx, ball.vy);
+        if (spd > 820) { ball.vx = (ball.vx / spd) * 820; ball.vy = (ball.vy / spd) * 820; }
         ball.x += ball.vx * sdt;
         ball.y += ball.vy * sdt;
 
-        // Outer walls
-        if (ball.x - ball.r < leftW) {
-          ball.x = leftW + ball.r;
-          ball.vx = Math.abs(ball.vx) * 0.82;
-        } else if (ball.x + ball.r > rightW) {
-          ball.x = rightW - ball.r;
-          ball.vx = -Math.abs(ball.vx) * 0.82;
-        }
-        if (ball.y - ball.r < topW) {
-          ball.y = topW + ball.r;
-          ball.vy = Math.abs(ball.vy) * 0.82;
-        }
+        if (ball.x - ball.r < leftW) { ball.x = leftW + ball.r; ball.vx = Math.abs(ball.vx) * 0.82; }
+        else if (ball.x + ball.r > rightW) { ball.x = rightW - ball.r; ball.vx = -Math.abs(ball.vx) * 0.82; }
+        if (ball.y - ball.r < topW) { ball.y = topW + ball.r; ball.vy = Math.abs(ball.vy) * 0.82; }
 
-        // Protective Magic Bridge between flippers!
+        // Ball Saver Bridge
         if (state.bridgeTimer > 0) {
           const fl = state.flippers[0], fr = state.flippers[1];
           const by = fl.py + 22;
           if (ball.y + ball.r > by && ball.y < by + 18 && ball.x > fl.px && ball.x < fr.px && ball.vy > 0) {
             ball.y = by - ball.r;
-            ball.vy = -Math.max(460, Math.abs(ball.vy) * 1.05);
-            ball.vx += (Math.random() - 0.5) * 120;
-            spawnSparkles(ball.x, by, '#ffd24c', 12);
+            ball.vy = -Math.max(470, Math.abs(ball.vy) * 1.05);
+            ball.vx += (Math.random() - 0.5) * 130;
+            spawnSparkles(ball.x, by, '#ffd24c', 10);
             MagicAudio.burst();
           }
         }
 
-        // Angled Guide Rails
+        // Guide rails
         for (const rail of state.rails) {
           const cp = closestPointOnSegment(ball.x, ball.y, rail.ax, rail.ay, rail.bx, rail.by);
-          const dx = ball.x - cp.x;
-          const dy = ball.y - cp.y;
+          const dx = ball.x - cp.x, dy = ball.y - cp.y;
           const dist = Math.hypot(dx, dy);
           const minD = ball.r + 5;
           if (dist < minD && dist > 0.0001) {
@@ -558,149 +636,165 @@
             ball.x = cp.x + nx * minD;
             ball.y = cp.y + ny * minD;
             const vn = ball.vx * nx + ball.vy * ny;
-            if (vn < 0) {
-              ball.vx -= 1.65 * vn * nx;
-              ball.vy -= 1.65 * vn * ny;
-            }
+            if (vn < 0) { ball.vx -= 1.65 * vn * nx; ball.vy -= 1.65 * vn * ny; }
           }
         }
 
-        // Flippers (Real angular-velocity swept capsule collision!)
+        // Flippers
         for (const f of state.flippers) {
           const bx = f.px + Math.cos(f.angle) * f.len;
           const by = f.py + Math.sin(f.angle) * f.len;
           const cp = closestPointOnSegment(ball.x, ball.y, f.px, f.py, bx, by);
-          const dx = ball.x - cp.x;
-          const dy = ball.y - cp.y;
+          const dx = ball.x - cp.x, dy = ball.y - cp.y;
           const dist = Math.hypot(dx, dy);
           const minD = ball.r + f.r;
           if (dist < minD && dist > 0.0001) {
             const nx = dx / dist, ny = dy / dist;
             ball.x = cp.x + nx * (minD + 0.5);
             ball.y = cp.y + ny * (minD + 0.5);
-
-            // Surface velocity of flipper at contact point
-            const rx = cp.x - f.px;
-            const ry = cp.y - f.py;
-            const fvx = -f.omega * ry;
-            const fvy = f.omega * rx;
-
-            const rvx = ball.vx - fvx;
-            const rvy = ball.vy - fvy;
+            const rx = cp.x - f.px, ry = cp.y - f.py;
+            const fvx = -f.omega * ry, fvy = f.omega * rx;
+            const rvx = ball.vx - fvx, rvy = ball.vy - fvy;
             const vn = rvx * nx + rvy * ny;
-
             if (vn < 0) {
-              const rest = 0.62;
-              ball.vx = rvx - (1 + rest) * vn * nx + fvx;
-              ball.vy = rvy - (1 + rest) * vn * ny + fvy;
-
-              // Crisp upward snap when player actively swings the flipper up!
+              ball.vx = rvx - 1.62 * vn * nx + fvx;
+              ball.vy = rvy - 1.62 * vn * ny + fvy;
               const swingingUp = (f.side === 'left' && f.omega < -1) || (f.side === 'right' && f.omega > 1);
               if (swingingUp) {
-                const power = 520 + cp.t * 240;
+                const power = 540 + cp.t * 250;
                 ball.vy = Math.min(ball.vy, -power);
                 ball.vx += (f.side === 'left' ? 1 : -1) * (cp.t - 0.45) * 260;
-                state.combo = 0; // Fresh shot combo
-                spawnSparkles(cp.x, cp.y, '#fff59d', 8);
+                state.combo = 0;
+                spawnSparkles(cp.x, cp.y, '#fff59d', 7);
                 MagicAudio.place();
               }
             }
           }
         }
 
-        // Musical Bumpers (High-energy rebound!)
+        // Tall Grass Pop Bumpers (Discover Wild Creatures!)
         for (const b of state.bumpers) {
-          const dx = ball.x - b.x;
-          const dy = ball.y - b.y;
+          const dx = ball.x - b.x, dy = ball.y - b.y;
           const dist = Math.hypot(dx, dy);
           const minD = ball.r + b.r;
           if (dist < minD && dist > 0.0001) {
             const nx = dx / dist, ny = dy / dist;
             ball.x = b.x + nx * (minD + 1);
             ball.y = b.y + ny * (minD + 1);
-            const kick = 490;
-            ball.vx = nx * kick + (Math.random() - 0.5) * 40;
-            ball.vy = ny * kick;
-            b.flash = 1.0;
+            ball.vx = nx * 490 + (Math.random() - 0.5) * 35;
+            ball.vy = ny * 490;
+            if (b.flash <= 0.25) {
+              b.flash = 1.0;
+              state.combo++;
+              state.assistCharge = Math.min(100, state.assistCharge + 10);
+              addScore(55, b.x, b.y - b.r - 4, BIOMES[state.biomeIdx].accent);
+              spawnSparkles(b.x + nx * b.r, b.y + ny * b.r, BIOMES[state.biomeIdx].accent, 11);
+              MagicAudio.pegHit(Math.min(9, state.combo));
 
-            state.combo++;
-            state.maxCombo = Math.max(state.maxCombo, state.combo);
-            const pts = Math.round((state.mods.sparkBumpers ? 90 : 45) * state.mods.coinMult);
-            state.score += pts;
-            spawnSparkles(b.x + nx * b.r, b.y + ny * b.r, b.c1, 12);
-            addFloatingText(b.x, b.y - b.r - 6, `+${pts}`, b.c1, 16);
-            shakeTimer = 0.12;
-            shakeAmp = 3.5;
-            MagicAudio.pegHit(Math.min(9, state.combo));
-            updateHud();
-
-            // Spark Bumper upgrade: zap nearest alive gem!
-            if (state.mods.sparkBumpers) {
-              let nearest = null, nd = 160;
-              for (const g of state.gems) {
-                if (!g.alive) continue;
-                const d = Math.hypot(g.x - b.x, g.y - b.y);
-                if (d < nd) { nd = d; nearest = g; }
-              }
-              if (nearest) {
-                lightningArcs.push({ ax: b.x, ay: b.y, bx: nearest.x, by: nearest.y, life: 1 });
-                onGemDestroyed(nearest);
+              if (state.mission === 'explore') {
+                state.exploreHits++;
+                if (state.exploreHits >= state.exploreNeed) {
+                  startWildEncounter();
+                } else {
+                  updateHud();
+                }
               }
             }
           }
         }
 
-        // Top Multiball Bell
-        if (state.bell) {
-          const bl = state.bell;
-          const dx = ball.x - bl.x;
-          const dy = ball.y - bl.y;
+        // Left Capture Portal
+        const cp = state.catchPortal;
+        {
+          const dx = ball.x - cp.x, dy = ball.y - cp.y;
           const dist = Math.hypot(dx, dy);
-          const minD = ball.r + bl.r;
+          if (dist < ball.r + cp.r && cp.flash <= 0.1) {
+            cp.flash = 1.0;
+            // Bounce smoothly out toward right-down
+            ball.vx = 220 + Math.random() * 80;
+            ball.vy = 160;
+            if (state.mission === 'catch_portal') {
+              completeCatch();
+            } else {
+              state.assistCharge = Math.min(100, state.assistCharge + 18);
+              addScore(80, cp.x + 10, cp.y - 16, '#7ce8ff');
+              spawnSparkles(cp.x, cp.y, '#7ce8ff', 10);
+              MagicAudio.coin();
+            }
+          }
+        }
+
+        // Right Berry Target (2× Playfield + Assist Charge!)
+        const bt = state.berryTarget;
+        {
+          const dx = ball.x - bt.x, dy = ball.y - bt.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < ball.r + bt.r && bt.flash <= 0.1) {
+            bt.flash = 1.0;
+            bt.hits++;
+            ball.vx = -220 - Math.random() * 80;
+            ball.vy = 160;
+            state.assistCharge = Math.min(100, state.assistCharge + 24);
+            spawnSparkles(bt.x, bt.y, '#ff5ca8', 12);
+            if (bt.hits >= 3) {
+              bt.hits = 0;
+              state.doubleTimer = 20;
+              showEventBanner('🍓 FRUTA MÁGICA: PONTOS ×2! (20s)');
+              MagicAudio.upgrade();
+            } else {
+              addScore(75, bt.x - 10, bt.y - 16, '#ff8ab4');
+              MagicAudio.coin();
+            }
+            updateHud();
+          }
+        }
+
+        // 3 Scan Targets (lit during CATCH_SCAN!)
+        for (const t of state.scanTargets) {
+          const dx = ball.x - t.x, dy = ball.y - t.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < ball.r + t.r && t.flash <= 0.15) {
+            const nx = dx / (dist || 1), ny = dy / (dist || 1);
+            ball.x = t.x + nx * (ball.r + t.r + 1);
+            ball.y = t.y + ny * (ball.r + t.r + 1);
+            const vn = ball.vx * nx + ball.vy * ny;
+            if (vn < 0) { ball.vx -= 1.85 * vn * nx; ball.vy -= 1.85 * vn * ny; }
+            t.flash = 1.0;
+            state.assistCharge = Math.min(100, state.assistCharge + 12);
+
+            if (state.mission === 'catch_scan' && !t.hit) {
+              t.hit = true;
+              addScore(120, t.x, t.y - 16, '#ffe066');
+              spawnSparkles(t.x, t.y, '#ffd24c', 15);
+              MagicAudio.pegHit(state.scanTargets.filter((x) => x.hit).length + 3);
+              if (state.scanTargets.every((x) => x.hit)) {
+                unlockCatchPortal();
+              } else {
+                updateHud();
+              }
+            } else {
+              addScore(35, t.x, t.y - 12, '#fff');
+              MagicAudio.tick();
+            }
+          }
+        }
+
+        // Center Boss Balloon collision!
+        if (state.boss && state.mission === 'boss') {
+          const bs = state.boss;
+          const dx = ball.x - bs.x, dy = ball.y - bs.y;
+          const dist = Math.hypot(dx, dy);
+          const minD = ball.r + bs.r;
           if (dist < minD && dist > 0.0001) {
             const nx = dx / dist, ny = dy / dist;
-            ball.x = bl.x + nx * (minD + 1);
-            ball.y = bl.y + ny * (minD + 1);
-            ball.vx = nx * 420;
-            ball.vy = ny * 420;
-            if (bl.flash <= 0.15) {
-              bl.flash = 1.0;
-              bl.hits++;
-              state.score += Math.round(100 * state.mods.coinMult);
-              spawnSparkles(bl.x, bl.y, '#ffd24c', 16);
-              MagicAudio.coin();
-              if (bl.hits >= state.mods.bellHitsNeeded) {
-                triggerMultiball();
-              } else {
-                const rem = state.mods.bellHitsNeeded - bl.hits;
-                addFloatingText(bl.x, bl.y + 30, `SINO! Falta ${rem} 🔔`, '#ffe066', 16);
-                setMascotMessage(`Sino tocado! Falta ${rem} para MULTIBALL! 🔔`);
-              }
-              updateHud();
+            ball.x = bs.x + nx * (minD + 2);
+            ball.y = bs.y + ny * (minD + 2);
+            ball.vx = nx * 510;
+            ball.vy = ny * 510;
+            if (bs.flash <= 0.25) {
+              damageBoss(1, bs.x, bs.y);
+              if (state.phase !== 'playing') return;
             }
-          }
-        }
-
-        // Target Gems
-        for (const g of state.gems) {
-          if (!g.alive) continue;
-          const dx = ball.x - g.x;
-          const dy = ball.y - g.y;
-          const dist = Math.hypot(dx, dy);
-          const minD = ball.r + g.r;
-          if (dist < minD && dist > 0.0001) {
-            if (!ball.fire) {
-              const nx = dx / dist, ny = dy / dist;
-              ball.x = g.x + nx * (minD + 0.5);
-              ball.y = g.y + ny * (minD + 0.5);
-              const vn = ball.vx * nx + ball.vy * ny;
-              if (vn < 0) {
-                ball.vx -= 1.85 * vn * nx;
-                ball.vy -= 1.85 * vn * ny;
-              }
-            }
-            onGemDestroyed(g);
-            if (state.phase !== 'playing') return;
           }
         }
 
@@ -709,17 +803,15 @@
           state.balls.splice(bi, 1);
           if (state.balls.length === 0) {
             state.orbsLeft--;
-            state.combo = 0;
             updateHud();
             if (state.orbsLeft <= 0) {
               endGame();
               return;
             } else {
               state.phase = 'ready_launch';
-              btnLaunch.classList.remove('hidden');
               MagicAudio.hurt();
               bounceMascot(true);
-              setMascotMessage(`Ops! Restam ${state.orbsLeft} orbes — toque em LANÇAR! ✨`);
+              updateHud();
               return;
             }
           }
@@ -727,16 +819,13 @@
       }
     }
 
-    // Trails
     for (const ball of state.balls) {
       ball.trail.push({ x: ball.x, y: ball.y });
       if (ball.trail.length > 14) ball.trail.shift();
     }
   }
 
-  // --- UI & VFX ---
-  function setMascotMessage(msg) { mascotSpeech.textContent = msg; }
-
+  // --- HUD & Visual Updates ---
   function bounceMascot(isHurt) {
     mascotWrap.classList.remove('bounce', 'hurt');
     void mascotWrap.offsetWidth;
@@ -748,21 +837,69 @@
     eventBanner.textContent = text;
     eventBanner.classList.add('show');
     clearTimeout(bannerTimer);
-    bannerTimer = setTimeout(() => eventBanner.classList.remove('show'), 1200);
+    bannerTimer = setTimeout(() => eventBanner.classList.remove('show'), 1400);
   }
 
   function updateHud() {
     if (!state) return;
-    stageVal.textContent = state.stage;
+    const biome = BIOMES[state.biomeIdx];
+    biomeNameEl.textContent = biome.name;
     scoreVal.textContent = state.score;
-    gemsLeftPill.textContent = `💎 ${state.goldCleared}/${state.goldTotal}`;
-    let html = '';
+
+    let orbsHtml = '';
     for (let i = 0; i < Math.max(3, state.orbsLeft); i++) {
-      html += i < state.orbsLeft ? '🟡' : '⚫';
+      orbsHtml += i < state.orbsLeft ? '🟡' : '⚫';
     }
-    orbsBar.innerHTML = html;
-    btnMode.textContent = mode === 'daily' ? '📅 Diária' : '🎩 Show';
-    btnMode.classList.toggle('daily', mode === 'daily');
+    orbsBar.innerHTML = orbsHtml;
+
+    // Mission banner dynamic clarity!
+    missionBanner.classList.remove('mode-catch', 'mode-boss');
+    if (state.phase === 'ready_launch') {
+      missionTag.textContent = 'LANÇAR';
+      missionText.textContent = `Toque no botão central ✨ para soltar a próxima bola!`;
+    } else if (state.mission === 'explore') {
+      missionTag.textContent = 'EXPLORAR';
+      missionText.textContent = `Bata nos Bumpers (${state.exploreHits}/${state.exploreNeed}) para achar um bicho!`;
+      missionFill.style.width = `${(state.exploreHits / state.exploreNeed) * 100}%`;
+      missionPct.textContent = `${state.exploreHits}/${state.exploreNeed}`;
+    } else if (state.mission === 'catch_scan') {
+      const done = state.scanTargets.filter((t) => t.hit).length;
+      missionBanner.classList.add('mode-catch');
+      missionTag.textContent = `ACHAR ${state.wildCreature.emoji}`;
+      missionText.textContent = `Acerte as 3 Gemas piscando! (${Math.ceil(state.catchTimer)}s)`;
+      missionFill.style.width = `${(done / 3) * 100}%`;
+      missionPct.textContent = `${done}/3`;
+    } else if (state.mission === 'catch_portal') {
+      missionBanner.classList.add('mode-catch');
+      missionTag.textContent = `CAPTURAR!`;
+      missionText.textContent = `Mire no PORTAL ESQUERDO para pegar ${state.wildCreature.emoji}! (${Math.ceil(state.catchTimer)}s)`;
+      missionFill.style.width = '100%';
+      missionPct.textContent = 'PORTAL!';
+    } else if (state.mission === 'boss' && state.boss) {
+      missionBanner.classList.add('mode-boss');
+      missionTag.textContent = 'CHEFE 🎈';
+      missionText.textContent = `Estoure o Balão Mágico no centro para viajar!`;
+      missionFill.style.width = `${(state.boss.hp / state.boss.maxHp) * 100}%`;
+      missionPct.textContent = `${state.boss.hp}/${state.boss.maxHp} HP`;
+    }
+
+    multBadge.classList.toggle('hidden', state.doubleTimer <= 0);
+    if (state.doubleTimer > 0) multBadge.textContent = `×2 ${Math.ceil(state.doubleTimer)}s`;
+
+    // Center Action / Launch button state
+    if (state.phase === 'ready_launch') {
+      btnCenter.classList.add('ready');
+      centerIco.textContent = '✨';
+      centerLbl.textContent = 'LANÇAR';
+    } else if (state.assistCharge >= 100) {
+      btnCenter.classList.add('ready');
+      centerIco.textContent = '⚡';
+      centerLbl.textContent = 'USAR!';
+    } else {
+      btnCenter.classList.remove('ready');
+      centerIco.textContent = '⚡';
+      centerLbl.textContent = `${Math.floor(state.assistCharge)}%`;
+    }
   }
 
   function spawnSparkles(x, y, color, count = 12) {
@@ -796,31 +933,71 @@
     ctx.closePath();
   }
 
+  function drawLedArrow(x, y, angle, color, active) {
+    if (!active) return;
+    const blink = 0.45 + 0.55 * Math.sin(animTime * 9);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.globalAlpha = blink;
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.moveTo(0, -13);
+    ctx.lineTo(10, 8);
+    ctx.lineTo(0, 3);
+    ctx.lineTo(-10, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawTable() {
     const { x, y, w, h } = tbl;
+    const biome = BIOMES[state.biomeIdx];
     ctx.save();
     roundRect(x, y, w, h, 26);
-    const bg = ctx.createRadialGradient(x + w / 2, y + h * 0.32, 20, x + w / 2, y + h * 0.5, h * 0.72);
-    bg.addColorStop(0, '#5f2094');
-    bg.addColorStop(0.55, '#3b1163');
-    bg.addColorStop(1, '#20073a');
+    const bg = ctx.createRadialGradient(x + w / 2, y + h * 0.3, 20, x + w / 2, y + h * 0.5, h * 0.72);
+    bg.addColorStop(0, biome.bg1);
+    bg.addColorStop(0.58, biome.bg2);
+    bg.addColorStop(1, biome.bg3);
     ctx.fillStyle = bg;
     ctx.fill();
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = '#ffd24c';
+    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = state.doubleTimer > 0 ? '#ff5ca8' : '#ffd24c';
     ctx.stroke();
 
-    // Chasing carnival marquee bulbs
-    const bulbs = 10;
-    for (let i = 0; i < bulbs; i++) {
-      const by = y + 40 + (i * (h - 90)) / (bulbs - 1);
-      const lit = Math.floor(animTime * 5 + i) % 2 === 0;
-      for (const bx of [x + 3, x + w - 3]) {
-        ctx.fillStyle = lit ? '#fff59d' : '#c98210';
-        ctx.beginPath();
-        ctx.arc(bx, by, lit ? 4 : 2.8, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    // Glowing LED Mission Arrows on Playfield (Stern 2026 signature!)
+    const exploreLit = state.mission === 'explore';
+    const catchPortalLit = state.mission === 'catch_portal';
+    const scanLit = state.mission === 'catch_scan';
+    const bossLit = state.mission === 'boss';
+
+    // Arrow toward top Tall Grass Bumpers
+    drawLedArrow(x + w * 0.50, y + h * 0.39, 0, biome.accent, exploreLit);
+    // Arrow toward Left Capture Portal
+    drawLedArrow(x + w * 0.27, y + h * 0.42, -0.75, '#2fd67b', catchPortalLit);
+    // Arrow toward Center Boss Balloon
+    if (bossLit && state.boss) {
+      drawLedArrow(state.boss.x, state.boss.y + state.boss.r + 24, 0, '#ff477e', true);
+    }
+
+    // Wild Creature hologram floating in upper-middle during catch!
+    if ((scanLit || catchPortalLit) && state.wildCreature) {
+      const cy = y + h * 0.41 + Math.sin(animTime * 5) * 4;
+      ctx.save();
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = '#2fd67b';
+      ctx.beginPath();
+      ctx.arc(x + w / 2, cy, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.font = '34px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(state.wildCreature.emoji, x + w / 2, cy);
+      ctx.restore();
     }
 
     // Guide rails
@@ -828,220 +1005,193 @@
     ctx.lineWidth = 8;
     ctx.strokeStyle = '#ffd24c';
     for (const r of state.rails) {
-      ctx.beginPath();
-      ctx.moveTo(r.ax, r.ay);
-      ctx.lineTo(r.bx, r.by);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(r.ax, r.ay); ctx.lineTo(r.bx, r.by); ctx.stroke();
     }
     ctx.lineWidth = 3;
     ctx.strokeStyle = '#fff8cf';
     for (const r of state.rails) {
-      ctx.beginPath();
-      ctx.moveTo(r.ax, r.ay);
-      ctx.lineTo(r.bx, r.by);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(r.ax, r.ay); ctx.lineTo(r.bx, r.by); ctx.stroke();
     }
 
-    // Protective Magic Bridge between flippers
+    // Ball Saver Bridge
     if (state.bridgeTimer > 0) {
       const fl = state.flippers[0], fr = state.flippers[1];
       const by = fl.py + 22;
-      const pulse = 0.65 + Math.sin(animTime * 10) * 0.35;
-      ctx.strokeStyle = `rgba(255, 218, 80, ${pulse})`;
+      ctx.strokeStyle = `rgba(255, 218, 80, ${0.65 + Math.sin(animTime * 10) * 0.3})`;
       ctx.lineWidth = 7;
-      ctx.shadowColor = '#ffd24c';
-      ctx.shadowBlur = 12;
-      ctx.beginPath();
-      ctx.moveTo(fl.px + 12, by);
-      ctx.lineTo(fr.px - 12, by);
-      ctx.stroke();
-      ctx.shadowBlur = 0;
+      ctx.beginPath(); ctx.moveTo(fl.px + 12, by); ctx.lineTo(fr.px - 12, by); ctx.stroke();
     }
     ctx.restore();
   }
 
-  function drawBumper(b) {
-    const scale = 1 + b.flash * 0.25;
-    const r = b.r * scale;
-    ctx.save();
-    ctx.translate(b.x, b.y);
-    if (b.flash > 0.05) {
-      const glow = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 1.7);
-      glow.addColorStop(0, 'rgba(255, 240, 150, 0.85)');
-      glow.addColorStop(1, 'rgba(255, 240, 150, 0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 1.7, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r);
-    g.addColorStop(0, b.c1);
-    g.addColorStop(1, b.c2);
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.lineWidth = 3.5;
-    ctx.strokeStyle = '#fff5b8';
-    ctx.stroke();
+  function drawElements() {
+    const biome = BIOMES[state.biomeIdx];
 
-    // Inner star ring
-    ctx.fillStyle = 'rgba(255,255,255,0.88)';
-    ctx.font = `700 ${Math.floor(r * 0.9)}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('★', 0, 1);
-    ctx.restore();
-  }
-
-  function drawBell(bl) {
-    const scale = 1 + bl.flash * 0.28;
-    const r = bl.r * scale;
-    ctx.save();
-    ctx.translate(bl.x, bl.y);
-    const g = ctx.createRadialGradient(-r * 0.25, -r * 0.3, 2, 0, 0, r);
-    g.addColorStop(0, '#fff7b0');
-    g.addColorStop(0.6, '#ffbe2e');
-    g.addColorStop(1, '#c96f00');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#fff';
-    ctx.stroke();
-
-    // Progress dots around bell
-    const needed = state.mods.bellHitsNeeded;
-    for (let i = 0; i < needed; i++) {
-      const a = -Math.PI / 2 + ((i - (needed - 1) / 2) * 0.65);
-      const dx = Math.cos(a) * (r + 8);
-      const dy = Math.sin(a) * (r + 8);
-      ctx.fillStyle = i < bl.hits ? '#56ff9b' : 'rgba(255,255,255,0.35)';
-      ctx.beginPath();
-      ctx.arc(dx, dy, 4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.font = `${Math.floor(r * 1.05)}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('🔔', 0, 1);
-    ctx.restore();
-  }
-
-  function drawGem(g) {
-    if (!g.alive) return;
-    const pulse = g.gold ? 1 + Math.sin(animTime * 5 + g.id) * 0.06 : 1;
-    const r = g.r * pulse;
-    ctx.save();
-    ctx.translate(g.x, g.y);
-
-    if (g.gold) {
-      const halo = ctx.createRadialGradient(0, 0, r * 0.3, 0, 0, r * 1.5);
-      halo.addColorStop(0, 'rgba(255, 214, 70, 0.55)');
-      halo.addColorStop(1, 'rgba(255, 214, 70, 0)');
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 1.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    const grad = ctx.createLinearGradient(-r, -r, r, r);
-    if (g.gold) {
-      grad.addColorStop(0, '#fff7ad');
-      grad.addColorStop(0.5, '#ffbe2e');
-      grad.addColorStop(1, '#e66c00');
-    } else {
-      grad.addColorStop(0, '#a6f4ff');
-      grad.addColorStop(1, '#0088cc');
-    }
-
-    // Diamond shape
-    ctx.beginPath();
-    ctx.moveTo(0, -r * 1.12);
-    ctx.lineTo(r * 1.02, 0);
-    ctx.lineTo(0, r * 1.12);
-    ctx.lineTo(-r * 1.02, 0);
-    ctx.closePath();
-    ctx.fillStyle = grad;
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawFlipper(f) {
-    const bx = f.px + Math.cos(f.angle) * f.len;
-    const by = f.py + Math.sin(f.angle) * f.len;
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.lineWidth = f.r * 2 + 4;
-    ctx.strokeStyle = '#994900';
-    ctx.beginPath();
-    ctx.moveTo(f.px, f.py + 3);
-    ctx.lineTo(bx, by + 3);
-    ctx.stroke();
-
-    const g = ctx.createLinearGradient(f.px, f.py, bx, by);
-    if (f.side === 'left') {
-      g.addColorStop(0, '#ff85c0');
-      g.addColorStop(1, '#ffd24c');
-    } else {
-      g.addColorStop(0, '#5ce1e6');
-      g.addColorStop(1, '#ffd24c');
-    }
-    ctx.lineWidth = f.r * 2;
-    ctx.strokeStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(f.px, f.py);
-    ctx.lineTo(bx, by);
-    ctx.stroke();
-
-    // Pivot gold jewel
-    ctx.fillStyle = '#fff5b8';
-    ctx.beginPath();
-    ctx.arc(f.px, f.py, f.r * 0.65, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  function drawBall(ball) {
-    for (let i = 0; i < ball.trail.length; i++) {
-      const t = ball.trail[i];
-      const frac = i / ball.trail.length;
-      ctx.fillStyle = ball.fire
-        ? `rgba(255, 110, 40, ${frac * 0.5})`
-        : `rgba(255, 224, 102, ${frac * 0.42})`;
-      ctx.beginPath();
-      ctx.arc(t.x, t.y, ball.r * frac * 0.85, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.save();
-    ctx.translate(ball.x, ball.y);
-    const g = ctx.createRadialGradient(-ball.r * 0.35, -ball.r * 0.35, 1, 0, 0, ball.r);
-    if (ball.fire) {
+    // 3 Tall Grass Pop Bumpers
+    for (const b of state.bumpers) {
+      const r = b.r * (1 + b.flash * 0.25);
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 2, 0, 0, r);
       g.addColorStop(0, '#fff7b0');
-      g.addColorStop(0.5, '#ff7700');
-      g.addColorStop(1, '#c41c00');
-    } else {
-      g.addColorStop(0, '#ffffff');
-      g.addColorStop(0.45, '#ffe066');
-      g.addColorStop(1, '#e68a00');
+      g.addColorStop(0.55, biome.accent);
+      g.addColorStop(1, biome.bg2);
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = state.mission === 'explore' ? 3.5 : 2.5;
+      ctx.strokeStyle = state.mission === 'explore' ? '#fff7b0' : 'rgba(255,255,255,0.75)';
+      ctx.stroke();
+      ctx.font = `${Math.floor(r * 0.95)}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(biome.name.split(' ')[0], 0, 1);
+      ctx.restore();
     }
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(0, 0, ball.r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#fffbe0';
-    ctx.stroke();
-    ctx.restore();
+
+    // Left Capture Portal
+    {
+      const cp = state.catchPortal;
+      const lit = state.mission === 'catch_portal';
+      const r = cp.r * (lit ? 1 + Math.sin(animTime * 9) * 0.1 : 1) * (1 + cp.flash * 0.2);
+      ctx.save();
+      ctx.translate(cp.x, cp.y);
+      if (lit) {
+        const aura = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 1.8);
+        aura.addColorStop(0, 'rgba(47, 214, 123, 0.85)');
+        aura.addColorStop(1, 'rgba(47, 214, 123, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath(); ctx.arc(0, 0, r * 1.8, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = lit ? '#2fd67b' : '#254a6b';
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = lit ? '#fff8bd' : '#7ce8ff';
+      ctx.stroke();
+      ctx.font = `${Math.floor(r * 0.92)}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(lit ? '✨' : '🌀', 0, 1);
+      ctx.restore();
+    }
+
+    // Right Berry / 2× Target
+    {
+      const bt = state.berryTarget;
+      const r = bt.r * (1 + bt.flash * 0.2);
+      ctx.save();
+      ctx.translate(bt.x, bt.y);
+      ctx.fillStyle = '#c2185b';
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#ff9bd2';
+      ctx.stroke();
+      ctx.font = `${Math.floor(r * 0.9)}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🍓', 0, 1);
+      // 3 berry progress dots
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = i < bt.hits ? '#ffd24c' : 'rgba(255,255,255,0.35)';
+        ctx.beginPath(); ctx.arc(-9 + i * 9, r + 7, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 3 Scan Targets
+    for (const t of state.scanTargets) {
+      const lit = state.mission === 'catch_scan' && !t.hit;
+      const r = t.r * (lit ? 1 + Math.sin(animTime * 8) * 0.1 : 1) * (1 + t.flash * 0.25);
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 1.15); ctx.lineTo(r, 0); ctx.lineTo(0, r * 1.15); ctx.lineTo(-r, 0);
+      ctx.closePath();
+      ctx.fillStyle = lit ? '#ffd24c' : t.hit ? '#2fd67b' : 'rgba(255,255,255,0.28)';
+      ctx.fill();
+      ctx.lineWidth = lit ? 3 : 2;
+      ctx.strokeStyle = lit ? '#fff' : 'rgba(255,255,255,0.65)';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Center Interactive Boss Balloon (with pulsing magnetic field!)
+    if (state.boss && state.mission === 'boss') {
+      const bs = state.boss;
+      const r = bs.r * (1 + bs.flash * 0.18);
+      ctx.save();
+      ctx.translate(bs.x, bs.y);
+      if (Math.sin(bs.magnetPhase) > 0.35) {
+        ctx.strokeStyle = `rgba(180, 110, 255, ${0.35 + Math.sin(animTime * 12) * 0.2})`;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath(); ctx.arc(0, 0, r * 2.2, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, 3, 0, 0, r);
+      g.addColorStop(0, '#ffa3c4');
+      g.addColorStop(0.55, '#e11d48');
+      g.addColorStop(1, '#7a0a29');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#ffd24c';
+      ctx.stroke();
+
+      ctx.font = `${Math.floor(r * 1.05)}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🎈', 0, -2);
+
+      // Boss HP bar right underneath
+      const bw = r * 2.1;
+      ctx.fillStyle = 'rgba(20, 5, 35, 0.8)';
+      roundRect(-bw / 2, r + 5, bw, 8, 4); ctx.fill();
+      ctx.fillStyle = '#ff477e';
+      roundRect(-bw / 2, r + 5, bw * (bs.hp / bs.maxHp), 8, 4); ctx.fill();
+      ctx.restore();
+    }
+
+    // Flippers
+    for (const f of state.flippers) {
+      const bx = f.px + Math.cos(f.angle) * f.len;
+      const by = f.py + Math.sin(f.angle) * f.len;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineWidth = f.r * 2 + 4;
+      ctx.strokeStyle = '#994900';
+      ctx.beginPath(); ctx.moveTo(f.px, f.py + 3); ctx.lineTo(bx, by + 3); ctx.stroke();
+
+      const g = ctx.createLinearGradient(f.px, f.py, bx, by);
+      g.addColorStop(0, f.side === 'left' ? '#ff85c0' : '#5ce1e6');
+      g.addColorStop(1, '#ffd24c');
+      ctx.lineWidth = f.r * 2;
+      ctx.strokeStyle = g;
+      ctx.beginPath(); ctx.moveTo(f.px, f.py); ctx.lineTo(bx, by); ctx.stroke();
+
+      ctx.fillStyle = '#fff5b8';
+      ctx.beginPath(); ctx.arc(f.px, f.py, f.r * 0.62, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Balls
+    for (const ball of state.balls) {
+      for (let i = 0; i < ball.trail.length; i++) {
+        const t = ball.trail[i];
+        const frac = i / ball.trail.length;
+        ctx.fillStyle = `rgba(255, 224, 102, ${frac * 0.45})`;
+        ctx.beginPath(); ctx.arc(t.x, t.y, ball.r * frac * 0.82, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.save();
+      ctx.translate(ball.x, ball.y);
+      const g = ctx.createRadialGradient(-ball.r * 0.35, -ball.r * 0.35, 1, 0, 0, ball.r);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.5, '#ffe066');
+      g.addColorStop(1, '#e68a00');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, ball.r, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#fffbe0';
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
-  // --- Render Loop ---
   let lastTs = 0;
   function render(ts) {
     const dt = Math.min(0.033, (ts - lastTs) / 1000 || 0.016);
@@ -1060,27 +1210,21 @@
 
     if (state) {
       drawTable();
-      if (state.bell) drawBell(state.bell);
-      for (const b of state.bumpers) drawBumper(b);
-      for (const g of state.gems) drawGem(g);
-      for (const f of state.flippers) drawFlipper(f);
-      for (const ball of state.balls) drawBall(ball);
+      drawElements();
     }
 
-    // Lightning arcs
-    for (let i = lightningArcs.length - 1; i >= 0; i--) {
-      const a = lightningArcs[i];
-      a.life -= dt * 3.5;
-      if (a.life <= 0) { lightningArcs.splice(i, 1); continue; }
+    // Assist beams
+    for (let i = beams.length - 1; i >= 0; i--) {
+      const bm = beams[i];
+      bm.life -= dt * 3;
+      if (bm.life <= 0) { beams.splice(i, 1); continue; }
       ctx.save();
-      ctx.globalAlpha = a.life;
-      ctx.strokeStyle = '#7ce8ff';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(a.ax, a.ay);
-      ctx.lineTo((a.ax + a.bx) / 2 + (Math.random() - 0.5) * 18, (a.ay + a.by) / 2 + (Math.random() - 0.5) * 18);
-      ctx.lineTo(a.bx, a.by);
-      ctx.stroke();
+      ctx.globalAlpha = bm.life;
+      ctx.strokeStyle = bm.color;
+      ctx.lineWidth = 7 * bm.life;
+      ctx.shadowColor = bm.color;
+      ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.moveTo(bm.ax, bm.ay); ctx.lineTo(bm.bx, bm.by); ctx.stroke();
       ctx.restore();
     }
 
@@ -1089,20 +1233,11 @@
       const c = coins[i];
       c.life -= dt;
       if (c.life <= 0) { coins.splice(i, 1); continue; }
-      c.vy += 480 * dt;
-      c.x += c.vx * dt;
-      c.y += c.vy * dt;
-      c.rot += dt * 10;
+      c.vy += 480 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.rot += dt * 10;
       ctx.save();
-      ctx.translate(c.x, c.y);
-      ctx.scale(Math.cos(c.rot), 1);
-      ctx.fillStyle = '#ffd24c';
-      ctx.strokeStyle = '#a85f00';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      ctx.translate(c.x, c.y); ctx.scale(Math.cos(c.rot), 1);
+      ctx.fillStyle = '#ffd24c'; ctx.strokeStyle = '#a85f00'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.restore();
     }
 
@@ -1111,30 +1246,23 @@
       const p = particles[i];
       p.life -= dt * 2.1;
       if (p.life <= 0) { particles.splice(i, 1); continue; }
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.vy += 260 * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt;
       ctx.save();
-      ctx.globalAlpha = p.life;
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.globalAlpha = p.life; ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
 
-    // Floating popups
+    // Floating texts
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
       const ft = floatingTexts[i];
-      ft.life -= dt * 1.3;
-      ft.y -= 34 * dt;
+      ft.life -= dt * 1.25; ft.y -= 34 * dt;
       if (ft.life <= 0) { floatingTexts.splice(i, 1); continue; }
       ctx.save();
       ctx.globalAlpha = Math.min(1, ft.life * 1.4);
       ctx.font = `700 ${ft.size}px Fredoka, sans-serif`;
       ctx.textAlign = 'center';
-      ctx.strokeStyle = '#2d0b47';
-      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#24083a'; ctx.lineWidth = 3.5;
       ctx.strokeText(ft.text, ft.x, ft.y);
       ctx.fillStyle = ft.color;
       ctx.fillText(ft.text, ft.x, ft.y);
@@ -1145,7 +1273,7 @@
     requestAnimationFrame(render);
   }
 
-  // --- Multitouch Flipper Bindings (Buttons + Canvas Sides + Keyboard) ---
+  // --- Controls ---
   function syncFlipperVisuals() {
     input.left = activeLeftPointers.size > 0;
     input.right = activeRightPointers.size > 0;
@@ -1162,10 +1290,7 @@
       syncFlipperVisuals();
       MagicAudio.haptic(10);
     });
-    const end = (e) => {
-      setRef.delete(e.pointerId);
-      syncFlipperVisuals();
-    };
+    const end = (e) => { setRef.delete(e.pointerId); syncFlipperVisuals(); };
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
     el.addEventListener('lostpointercapture', end);
@@ -1174,7 +1299,6 @@
   bindFlipperButton(btnLeft, activeLeftPointers);
   bindFlipperButton(btnRight, activeRightPointers);
 
-  // Also allow tapping left/right half of canvas directly!
   canvas.addEventListener('pointerdown', (e) => {
     MagicAudio.unlock();
     const rect = canvas.getBoundingClientRect();
@@ -1191,46 +1315,41 @@
   canvas.addEventListener('pointerup', clearCanvasPtr);
   canvas.addEventListener('pointercancel', clearCanvasPtr);
 
-  // Keyboard support for desktop
   window.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { activeLeftPointers.add('key'); syncFlipperVisuals(); }
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { activeRightPointers.add('key'); syncFlipperVisuals(); }
-    if (e.key === ' ' && state && state.phase === 'ready_launch') launchNextOrb();
+    if (e.key === ' ') onCenterActionPress();
   });
   window.addEventListener('keyup', (e) => {
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { activeLeftPointers.delete('key'); syncFlipperVisuals(); }
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { activeRightPointers.delete('key'); syncFlipperVisuals(); }
   });
 
-  function launchNextOrb() {
-    if (!state || state.phase !== 'ready_launch') return;
-    state.phase = 'playing';
-    state.bridgeTimer = Math.max(state.bridgeTimer, 5);
-    btnLaunch.classList.add('hidden');
-    spawnOrb(false);
-    setMascotMessage('Orbe lançada! Mande ver nos flippers! 🎩✨');
-    MagicAudio.place();
-  }
-
-  btnLaunch.addEventListener('click', () => { MagicAudio.unlock(); launchNextOrb(); });
+  btnCenter.addEventListener('click', () => { MagicAudio.unlock(); onCenterActionPress(); });
 
   btnSound.textContent = MagicAudio.isMuted() ? '🔇' : '🔊';
   btnSound.addEventListener('click', () => {
     btnSound.textContent = MagicAudio.toggleMute() ? '🔇' : '🔊';
   });
 
-  btnMode.addEventListener('click', () => {
-    MagicAudio.unlock();
-    startNewGame(mode === 'show' ? 'daily' : 'show');
+  function openAlbum() {
+    renderAlbumModal();
+    modalAlbum.classList.remove('hidden');
+    MagicAudio.tap();
+  }
+  btnAlbum.addEventListener('click', openAlbum);
+  document.getElementById('btn-open-album-start').addEventListener('click', openAlbum);
+  document.getElementById('btn-close-album').addEventListener('click', () => {
+    modalAlbum.classList.add('hidden');
+    MagicAudio.tap();
   });
 
-  document.getElementById('btn-play-show').addEventListener('click', () => { MagicAudio.unlock(); startNewGame('show'); });
-  document.getElementById('btn-play-daily').addEventListener('click', () => { MagicAudio.unlock(); startNewGame('daily'); });
-  document.getElementById('btn-restart').addEventListener('click', () => { MagicAudio.unlock(); startNewGame(mode); });
+  document.getElementById('btn-play').addEventListener('click', () => { MagicAudio.unlock(); startNewGame(); });
+  document.getElementById('btn-restart').addEventListener('click', () => { MagicAudio.unlock(); startNewGame(); });
 
   document.getElementById('btn-share').addEventListener('click', async () => {
-    const tag = mode === 'daily' ? `Mesa Diária (${MagicDaily.getTodayKey()})` : `Fase ${state.stage}`;
-    const text = `🐰🎩 Pinball Mágico — ${tag}\n🪙 ${state.score} moedas | Combo ×${state.maxCombo}!\nConsegue bater o meu recorde?`;
+    const { uniqueCount } = getAlbumStats();
+    const text = `🐰🎩 Pinball Encantado\n✨ ${state.score} pontos | 📖 ${uniqueCount}/12 Bichos Mágicos no Álbum!\nConsegue completar a coleção?`;
     const res = await MagicDaily.shareResult(text);
     document.getElementById('share-feedback').textContent = res === 'shared'
       ? 'Compartilhado! ✨'
@@ -1239,11 +1358,9 @@
         : 'Não foi possível copiar.';
   });
 
-  const bestShow = MagicDaily.getBest('pinball_show');
-  const bestDay = MagicDaily.getDailyScore('pinball');
-  if (bestShow > 0 || bestDay > 0) {
-    startBestNote.textContent = `🏆 Recorde: ${bestShow} 🪙  •  📅 Hoje: ${bestDay} 🪙`;
-  }
+  updateAlbumBadges();
+  const best = MagicDaily.getBest('pinball_v3');
+  if (best > 0) startBestNote.textContent = `🏆 Melhor pontuação: ${best} pts`;
 
   resizeCanvas();
   window.addEventListener('resize', resizeCanvas);
