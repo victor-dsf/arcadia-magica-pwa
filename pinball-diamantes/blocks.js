@@ -36,18 +36,10 @@ window.Blocks = (G) => {
 
   function add(q, mat, i) { const m = MATS[mat], hp = m.hp + (q.arm ? 3 - m.hp : 0); return { ...q, mat, x0: q.x, y0: q.y, hp, max: hp, base: m.hp, out: false, wait: 0, hit: 0, cd: 0, fall: 0, t: -i * 0.006 }; }
   function init(S, spec) {
-    S.mat = spec.t; S.blocks = Levels.build(spec).map((q, i) => add(q, spec.t, i)); S.later = []; S.sway = 0; S.fade = 1; S.chain = 0; S.chainT = 0;
+    S.mat = spec.t; S.blocks = Levels.build(spec).map((q, i) => add(q, spec.t, i)); S.later = []; S.sway = 0; S.chain = 0; S.chainT = 0;
   }
-  // A carta sai do cofre presa numa caixa do mesmo material. Cada fuga anterior tira três peças da caixa.
-  function capture(S, q) {
-    q.x = Math.max(92, Math.min(308, VAULT.x)); q.y = Math.max(112, Math.min(300, VAULT.y)); q.w = 48; q.h = 67; q.r = 30; q.need = 2;
-    const L = []; for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) if ((Math.abs(r) === 2) !== (Math.abs(c) === 2)) L.push({ c: c + 20, r: r + 20, x: q.x + c * CW, y: q.y + r * CH, kind: 'n', gem: -1, arm: 0, lock: false, tone: (c + r + 4) % 2 });
-    S.blocks = L.filter((_, i) => i % 4 >= q.miss).map((p, i) => add(p, S.mat, i)); S.later = []; S.sway = 0; S.fade = 1;
-  }
-
   function step(S, g) {
-    const sway = S.mat === 'bolha' && !S.pet && !S.ready ? S.time : 0, dx = Math.sin(sway * 0.9) * 9; S.sway += (dx - S.sway) * Math.min(1, g * 6);
-    if (S.open || S.hold > 0 && S.final) S.fade = Math.max(0, S.fade - g * 3);
+    const sway = S.mat === 'bolha' && !S.ready ? S.time : 0, dx = Math.sin(sway * 0.9) * 9; S.sway += (dx - S.sway) * Math.min(1, g * 6);
     for (const p of S.blocks) {
       p.t += g; p.hit = Math.max(0, p.hit - g * 6); p.cd = Math.max(0, p.cd - g);
       if (p.fall) p.fall = Math.min(0, p.fall + g * 190);
@@ -60,34 +52,30 @@ window.Blocks = (G) => {
 
   // n: força. Devolve true se a peça saiu.
   function damage(S, p, n) {
-    if (p.out || S.open || S.endT) return false;
+    if (p.out || S.endT || S.fin) return false;
     p.hit = 1;
-    if (p.kind === 'steel' && !S.rage) { G.fx('steel'); return false; }
-    if (p.lock && !S.rage) { G.fx('steel'); return false; }
-    p.hp -= n; G.hit(10, p.x, p.y, true);
+    if (p.kind === 'steel') { G.fx('steel'); return false; }
+    if (p.lock) { G.fx('steel'); return false; }
+    p.hp -= n; G.hit(p.hp > 0 ? 20 : 50, p.x, p.y, true);
     if (p.hp > 0) { G.fx(p.mat, false); G.burst(p.x, p.y, MATS[p.mat].bits, 5); if (p.mat === 'porco') { S.score += 50; G.coinPop(p.x, p.y, 5); } return false; }
     shatter(S, p); return true;
   }
   function shatter(S, p) {
     p.out = true; S.broken++; S.chain++; S.chainT = 0.7; G.fx(p.mat, true, S.chain); G.burst(p.x, p.y, MATS[p.mat].bits, 9);
-    if (S.chain === 6 || S.chain === 12) G.word(S.chain === 6 ? 'Que quebradeira!' : 'DESMORONOU!', 200, 470, 30);
+    if (S.chain === 6 || S.chain === 12) G.word(S.chain === 6 ? 'Que quebradeira!' : 'DESMORONOU!', 200, 540, 30);
     const next = (f) => S.blocks.filter((z) => !z.out && z !== p && f(Math.abs(z.c - p.c), Math.abs(z.r - p.r), z));
     if (p.mat === 'porco') { S.score += 100; G.coinPop(p.x, p.y, 8); }
     if (p.gem >= 0) G.collect(p.gem, p.x, p.y);
-    if (S.open) return;
+    G.broke(p); if (S.fin) return;
     if (p.kind === 'star') G.power(p.x, p.y);
     if (p.kind === 're') { p.wait = 8; return; }
-    if (p.kind === 'key') { for (const z of S.blocks) if (z.lock) { z.lock = false; z.hit = 1; G.ring(z.x, z.y, 30); } G.word('Destrancou!', 200, 470, 30, '#ffe98a'); G.fx('key'); }
+    if (p.kind === 'key') { for (const z of S.blocks) if (z.lock) { z.lock = false; z.hit = 1; G.ring(z.x, z.y, 30); } G.word('Destrancou!', 200, 540, 30, '#ffe98a'); G.fx('key'); }
     if (p.kind === 'bomb') { G.ring(p.x, p.y, 62); G.burst(p.x, p.y, '#ff9f1a', 24); G.fx('bomb'); for (const z of next((c, r) => c < 2 && r < 2)) S.later.push({ p: z, n: 9, t: 0.07 }); }
     if (p.mat === 'vidro') for (const z of next((c, r, z) => c + r === 1 && z.kind !== 'steel' && !z.lock && z.hp === 1)) S.later.push({ p: z, n: 1, t: 0.05 });
-    if (p.mat === 'bloco' && !S.pet) for (let r = p.r - 1; ; r--) { const z = S.blocks.find((q) => !q.out && q.c === p.c && q.r === r); if (!z || z.kind === 'steel') break; z.r++; z.y0 += CH; z.fall -= CH; }
+    if (p.mat === 'bloco') for (let r = p.r - 1; ; r--) { const z = S.blocks.find((q) => !q.out && q.c === p.c && q.r === r); if (!z || z.kind === 'steel') break; z.r++; z.y0 += CH; z.fall -= CH; }
   }
 
   function ball(S, b, strong) {
-    if (S.pet) {
-      const q = S.pet; if (G.rect(b, q, 0.7, 260) && q.cd <= 0) { q.cd = 0.3; if (--q.need > 0) G.petHit('Mais uma!'); else { G.petHit(''); G.caught(); } }
-      if (S.endT) return;
-    }
     // Só a peça mais próxima responde por vez: a bola não enrosca nas emendas.
     const R = G.size(b); let p = null, best = 1e9;
     for (const z of S.blocks) {
@@ -96,19 +84,18 @@ window.Blocks = (G) => {
       if (d < R && d < best) { best = d; p = z; }
     }
     if (!p) return;
-    const vx = b.vx, vy = b.vy, solid = (p.kind === 'steel' || p.lock) && !S.rage, inside = Math.abs(b.x - p.x) < W / 2 && Math.abs(b.y - p.y) < H / 2;
+    const vx = b.vx, vy = b.vy, solid = (p.kind === 'steel' || p.lock), inside = Math.abs(b.x - p.x) < W / 2 && Math.abs(b.y - p.y) < H / 2;
     if (!solid && (strong || inside)) { damage(S, p, 9); return; }   // em chamas, a bola atravessa
     if (p.mat === 'bolha' && !solid && p.hp === 1) { damage(S, p, 1); b.vx *= 0.95; b.vy *= 0.95; return; }
     if (p.mat === 'bolha') G.circle(b, { x: p.x, y: p.y, r: 12.5 }, 0.7, 170); else G.rect(b, { x: p.x, y: p.y, w: W, h: H }, 0.7, 170);
     const force = Math.hypot(b.vx - vx, b.vy - vy) / 1.7; if (p.cd > 0) return; p.cd = 0.06;
-    const n = S.rage ? 9 : force > STRONG ? 2 : 1; if (n === 2 && p.max > 1) G.ring(b.x, b.y, 26);
+    const n = force > STRONG ? 2 : 1; if (n === 2 && p.max > 1) G.ring(b.x, b.y, 26);
     damage(S, p, n);
   }
   function targets(S) {
-    if (S.pet) return [S.pet];
-    const L = live(S), T = L.filter((p) => wants(S, p.gem)); return S.rage ? T : T.some((p) => !p.lock) ? T.filter((p) => !p.lock) : [...L.filter((p) => p.kind === 'key')];
+    const L = live(S), T = L.filter((p) => wants(S, p.gem)); return T.some((p) => !p.lock) ? T.filter((p) => !p.lock) : [...L.filter((p) => p.kind === 'key')];
   }
-  const strike = (S, q) => { if (S.pet) { if (--q.need > 0) G.petHit(''); else { G.petHit(''); G.caught(); } } else damage(S, q, 9); };
+  const strike = (S, q) => damage(S, q, 9), crash = (S, p) => { p.out = true; G.fx(p.mat, true, 3); G.burst(p.x, p.y, MATS[p.mat].bits, 9); };
   const blast = (S, x, y, r) => { for (const p of live(S)) if (Math.hypot(p.x - x, p.y - y) < r) S.later.push({ p, n: 2, t: 0.03 + Math.hypot(p.x - x, p.y - y) / 900 }); };
 
   // ---------- Desenho: cada tipo de peça vira uma imagem pronta ----------
@@ -139,16 +126,15 @@ window.Blocks = (G) => {
   }
   const sprite = (id, size, f) => { if (at !== G.scale()) { cache = {}; at = G.scale(); } return cache[id] || (cache[id] = G.sprite(size, f)); };
   function draw(S, ctx) {
-    if (S.fade <= 0) return;
     for (const p of S.blocks) {
-      if (p.out) { if (p.wait > 0 && !S.open) { ctx.globalAlpha = p.wait < 1.2 ? 0.45 : 0.16; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(p.x - 10, p.y - 9, 20, 18, 4); ctx.stroke(); } continue; }
+      if (p.out) { if (p.wait > 0 && !S.fin) { ctx.globalAlpha = p.wait < 1.2 ? 0.45 : 0.16; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(p.x - 10, p.y - 9, 20, 18, 4); ctx.stroke(); } continue; }
       if (p.t < 0) continue;
       const k = Math.min(1, p.t * 6) * (1 + (p.kind === 'steel' ? 0.05 : 0.12) * p.hit), id = `${p.mat}${p.tone}${p.kind}${p.gem >= 0 ? 'g' : ''}${Math.min(p.hp, p.base)}${p.hp > p.base ? 'h' : ''}`;
-      ctx.globalAlpha = S.fade; G.put(sprite(id, 34, (g) => paint(g, p, p.gem >= 0 ? 'gem' : '')), p.x, p.y, 34, k);
-      if (p.gem >= 0) { if (!wants(S, p.gem)) ctx.globalAlpha = S.fade * 0.45; G.put(sprite(`G${p.gem}`, 24, (g) => Gems.draw(g, p.gem, 0.66)), p.x, p.y, 24, k); ctx.globalAlpha = S.fade; }
+      ctx.globalAlpha = 1; G.put(sprite(id, 34, (g) => paint(g, p, p.gem >= 0 ? 'gem' : '')), p.x, p.y, 34, k);
+      if (p.gem >= 0) { if (!wants(S, p.gem)) ctx.globalAlpha = 0.45; G.put(sprite(`G${p.gem}`, 24, (g) => Gems.draw(g, p.gem, 0.66)), p.x, p.y, 24, k); ctx.globalAlpha = 1; }
       if (p.lock) G.put(sprite('lock', 34, (g) => { g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.arc(7, 1, 3.6, Math.PI, TAU); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 2.2; g.stroke(); box(g, 0, 1, 14, 11, 3, INK); box(g, 2, 3, 10, 7, 2, '#ffcf3a'); g.strokeStyle = INK; g.lineWidth = 3; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(-12, -9 * s); g.lineTo(12, 9 * s); g.globalAlpha = 0.55; g.stroke(); g.globalAlpha = 1; } }), p.x, p.y, 34, k);
     }
     ctx.globalAlpha = 1;
   }
-  return { MATS, time: 34, goal: 'Quebre a caixa e acerte a carta duas vezes.', init, step, ball, targets, strike, blast, capture, draw, live };
+  return { MATS, init, step, ball, targets, strike, crash, blast, draw, live };
 };

@@ -1,6 +1,6 @@
 // Cenário: cada estágio tem céu, cantos, luzes e efeitos próprios, e cada jackpot constrói o próximo nível (0 a 3).
 window.Scene = (() => {
-  const W = 400, H = 640, TAU = Math.PI * 2, INK = '#2b0a4a', GOLD = '#ffcf3a';
+  const W = 400, H = 720, LOW = 74, TAU = Math.PI * 2, INK = '#2b0a4a', GOLD = '#ffcf3a';
   // O que o Coelho tem em cada nível.
   const BUILD = [['Terreno', 'Bairro', 'Centro', 'Metrópole'], ['Canoa', 'Veleiro', 'Lancha', 'Iate'], ['Banquinha', 'Lojinha', 'Joalheria', 'Tesouro real'], ['Carrinho', 'Carrão', 'Limusine', 'Jatinho'], ['Cofrinho', 'Agência', 'Banco', 'Banco Real']];
   const levelOf = (act, rounds) => Math.min(3, Math.round(act / rounds * 3));
@@ -136,18 +136,24 @@ window.Scene = (() => {
   // ---------- Mesa completa de um estágio e nível ----------
   const FIELD = [['#1c6e4c', '#125039'], ['#1d5a9c', '#143f78'], ['#8a2a40', '#64192f'], ['#573090', '#3c1f6c'], ['#17686e', '#0f4a52']];
   // O campo é liso, escuro e sem desenho: só a bola e os alvos chamam atenção. O tema fica nos cantos, nas luzes e em volta.
+  // Canto de baixo: o cenário do estágio recortado como uma tecla. A mesa tem só a base escura; game.js desenha a tecla por cima.
+  function cap(g, m, d = 0) { const X = (x) => (m ? W - x : x), P = [[14 - d, 588 - d], [111 + d, 661 - d], [111 + d, 703 + d], [14 - d, 703 + d]]; g.beginPath(); g.moveTo(X(14 - d), 650); P.forEach(([x, y], i) => { const [a, b] = P[(i + 1) % 4]; g.arcTo(X(x), y, X(a), b, 10); }); g.closePath(); }
+  function corner(g, t, lv, m) {
+    g.save(); cap(g, m); g.clip(); g.save(); if (m) { g.translate(W, 0); g.scale(-1, 1); } g.translate(0, LOW); CORNERS[t](g, lv, m, m ? -1 : 1); g.restore();
+    g.lineWidth = 7; g.strokeStyle = 'rgba(255,255,255,.55)'; cap(g, m); g.stroke(); g.restore(); g.lineWidth = 3; g.strokeStyle = INK; cap(g, m); g.stroke();
+  }
   function board(g, t, lv, theme, rails) {
     g.beginPath(); g.roundRect(0, 0, W, H, 26); g.clip(); g.fillStyle = FIELD[t][1]; g.fillRect(0, 0, W, H);
     const gr = g.createRadialGradient(200, 270, 60, 200, 270, 400); gr.addColorStop(0, FIELD[t][0]); gr.addColorStop(1, FIELD[t][1]); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    const L = [[0, 482], [10, 490], [118, 570], [118, H], [0, H]], top = [[0, 0], [80, 0], [80, 10], [30, 38], [10, 80], [0, 80]], frame = '#35105c';
+    const L = [[0, 562], [10, 570], [118, 650], [118, H], [0, H]], top = [[0, 0], [80, 0], [80, 10], [30, 38], [10, 80], [0, 80]], frame = '#35105c';
     for (const m of [0, 1]) {
       g.save(); if (m) { g.translate(W, 0); g.scale(-1, 1); } poly(g, top, frame);
-      g.save(); g.beginPath(); L.forEach((p) => g.lineTo(...p)); g.clip(); CORNERS[t](g, lv, m, m ? -1 : 1); g.restore();
-      for (const [w, k] of [[7, INK], [3.5, GOLD]]) { g.lineWidth = w; g.strokeStyle = k; g.lineCap = 'butt'; g.beginPath(); g.moveTo(117, 580); g.lineTo(117, H); g.stroke(); }
+      poly(g, L, frame); g.save(); g.translate(0, 7); g.fillStyle = '#1a0530'; cap(g, 0, 1); g.fill(); g.restore();
+      for (const [w, k] of [[7, INK], [3.5, GOLD]]) { g.lineWidth = w; g.strokeStyle = k; g.lineCap = 'butt'; g.beginPath(); g.moveTo(117, 660); g.lineTo(117, H); g.stroke(); }
       g.restore();
     }
     g.lineWidth = 10; g.strokeStyle = frame; g.beginPath(); g.roundRect(5, 5, W - 10, H - 10, 22); g.stroke();
-    const edge = [[10, 487], [10, 80], [30, 38], [80, 10], [320, 10], [370, 38], [390, 80], [390, 487]]; g.lineJoin = 'round'; g.lineCap = 'round';
+    const edge = [[10, 567], [10, 80], [30, 38], [80, 10], [320, 10], [370, 38], [390, 80], [390, 567]]; g.lineJoin = 'round'; g.lineCap = 'round';
     for (const [w, k] of [[9, INK], [6.5, '#b8700f'], [4.5, GOLD], [1.4, '#fff8d8']]) { g.lineWidth = w; g.strokeStyle = k; g.beginPath(); edge.forEach((p) => g.lineTo(...p)); g.stroke(); }
     for (const [a, b, c, d] of rails) for (const [w, k, y] of [[14, INK, 5], [10, '#b8700f', 5], [7, GOLD, 4], [2.5, '#fff8d8', 3]]) { g.lineWidth = w; g.strokeStyle = k; g.beginPath(); g.moveTo(a, b + y); g.lineTo(c, d + y); g.stroke(); }
     for (const x of [21, W - 21]) { g.save(); g.translate(x, 21); badge(g, t); g.restore(); }
@@ -173,7 +179,7 @@ window.Scene = (() => {
     return (seen[id] = c.toDataURL());
   }
   // Caminho da fase: um passo por jackpot e, no fim, a carta ou a vitória.
-  const way = (act, rounds, got, card = true) => `<ol class="way" aria-label="${act} de ${rounds} jackpots">${Array.from({ length: rounds }, (_, i) => `<li class="${i < act ? 'done' : i === act ? 'now' : ''}"><i>${i < act ? '✓' : i + 1}</i><small>${i < act ? 'Feito' : 'Jackpot'}</small></li>`).join('')}<li class="prize ${got ? 'done' : act >= rounds ? 'now' : ''}"><i><b>★</b></i><small>${card ? 'Carta' : 'Vitória'}</small></li></ol>`;
+  const way = (act, rounds, got, card = true) => `<ol class="way" aria-label="${act} de ${rounds} mesas">${Array.from({ length: rounds }, (_, i) => `<li class="${i < act ? 'done' : i === act ? 'now' : ''}"><i>${i < act ? '✓' : i + 1}</i><small>${i < act ? 'Feito' : 'Mesa'}</small></li>`).join('')}<li class="prize ${got ? 'done' : act >= rounds ? 'now' : ''}"><i><b>★</b></i><small>${card ? 'Carta' : 'Vitória'}</small></li></ol>`;
 
-  return { BUILD, levelOf, board, bulb, badge, page, vignette, way, disc, poly, metal, cash, note, spark, jewel };
+  return { BUILD, levelOf, board, corner, cap, bulb, badge, page, vignette, way, disc, poly, metal, cash, note, spark, jewel };
 })();

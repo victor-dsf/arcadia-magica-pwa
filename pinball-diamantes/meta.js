@@ -4,11 +4,11 @@ window.Meta = (save, persist) => {
   const RULES = {
     start: 200,                         // moedas iniciais
     win: (phase, boss) => (boss ? 160 : 60 + phase * 4),
-    lose: 15,                           // consolo por cofre aberto numa derrota
+    lose: 15,                           // consolo por jackpot numa derrota
     // Desafio: menos bolas, prêmio maior. Não custa moedas, então não há o que apostar.
     levels: [{ name: 'Normal', balls: 3, x: 1 }, { name: 'Difícil', balls: 2, x: 2 }, { name: 'Mestre', balls: 1, x: 3 }],
     streakCoins: 0.1, streakMax: 3,     // +10% de moedas por vitória seguida, até +30%
-    streakFill: [0, 0.12, 0.24, 0.35],  // quanto o primeiro cofre já começa cheio
+    streakFill: [0, 0.2, 0.35, 0.5],    // quanto o primeiro jackpot já começa cheio
     streakGift: [3, 5, 7],              // vitórias seguidas que dão Cofre Secreto (depois, a cada 5)
     extraBall: 120, guard: (n) => 40 + n * 40,   // preço da bola extra e de só guardar a sequência (sobe com ela)
     pigCap: 1000, pigMin: 300, pigRate: 0.35, pigPrice: 'R$ 4,90',
@@ -16,14 +16,14 @@ window.Meta = (save, persist) => {
     eventDays: 3
   };
   const EVENTS = [
-    { name: 'Febre do Cofre', how: 'Cada cofre aberto vale 3 pontos. Com Mega Jackpot, 5.', pts: (r) => (r.act - r.mega) * 3 + r.mega * 5, skin: 7 },
+    { name: 'Febre do Jackpot', how: 'Cada jackpot vale 3 pontos. O Mega Jackpot, 5.', pts: (r) => (r.act - r.mega) * 3 + r.mega * 5, skin: 7 },
     { name: 'Caçada às Cartas', how: 'Fase vencida vale 3 pontos. Carta ganha, mais 6.', pts: (r) => (r.won ? 3 : 0) + (r.caught ? 6 : 0), skin: 8 },
     { name: 'Quebra-tudo', how: 'Cada 5 peças quebradas valem 1 ponto, até 12 por fase.', pts: (r) => Math.min(12, Math.floor(r.uses / 5)), skin: 9 }
   ];
   const MARKS = [{ at: 15, coins: 80 }, { at: 45, vault: 1 }, { at: 90, coins: 200 }, { at: 160, vault: 1 }, { at: 260, skin: true, coins: 400 }];
   // Três por dia: uma fácil, uma média e uma difícil.
   const MISSIONS = [
-    [{ t: 'Vença 2 fases', n: 2, f: (r) => +r.won }, { t: 'Abra 4 cofres', n: 4, f: (r) => r.act }, { t: 'Quebre 80 peças', n: 80, f: (r) => r.uses }],
+    [{ t: 'Vença 2 fases', n: 2, f: (r) => +r.won }, { t: 'Faça 4 jackpots', n: 4, f: (r) => r.act }, { t: 'Quebre 80 peças', n: 80, f: (r) => r.uses }],
     [{ t: 'Ganhe 2 cartas', n: 2, f: (r) => +r.caught }, { t: 'Chegue ao combo x4', n: 4, f: (r) => r.mult, max: true }, { t: 'Pegue 30 diamantes', n: 30, f: (r) => r.gems }],
     [{ t: 'Vença 3 fases seguidas', n: 3, f: (r) => r.streak, max: true }, { t: 'Faça 3 Mega Jackpots', n: 3, f: (r) => r.mega }, { t: 'Vença no Difícil ou no Mestre', n: 1, f: (r) => +(r.won && r.x > 1) }]
   ];
@@ -54,7 +54,7 @@ window.Meta = (save, persist) => {
   const giftAt = (n) => RULES.streakGift.includes(n) || (n > 7 && n % 5 === 0);
   const nextGift = () => { let n = m.streak + 1; while (!giftAt(n)) n++; return n; };
 
-  // Fecha uma fase e alimenta todas as barras de uma vez. r: won, caught, boss, phase, key, act, mega, mult, uses, score, x, guard.
+  // Fecha uma fase e alimenta todas as barras de uma vez. r: won, caught, boss, phase, key, act, mega, mult, uses, score, x, guard, extra (moedas dos jackpots e dos baldes).
   function finish(r) {
     refresh();
     const out = { from: m.coins, notes: [], bars: [], vaults: 0 }, give = (q) => { if (q.coins) m.coins += q.coins; if (q.vault) { m.vaults += q.vault; out.vaults += q.vault; } };
@@ -63,7 +63,7 @@ window.Meta = (save, persist) => {
     if (r.won) { m.streak++; m.best = Math.max(m.best, m.streak); if (giftAt(m.streak)) { give({ vault: 1 }); out.notes.push(`${m.streak} vitórias seguidas: Cofre Secreto`); } } else if (!r.guard) m.streak = 0;
     out.streak = { was, now: m.streak, kept: !r.won && r.guard };
     // Moedas
-    const bonus = r.won ? Math.min(RULES.streakMax, was) * RULES.streakCoins : 0, base = r.won ? RULES.win(r.phase, r.boss) + r.mega * 10 : r.act * RULES.lose;
+    const bonus = r.won ? Math.min(RULES.streakMax, was) * RULES.streakCoins : 0, base = r.won ? RULES.win(r.phase, r.boss) + r.extra : r.act * RULES.lose;
     out.base = base; out.bonus = bonus; out.x = r.won ? r.x : 1; out.coins = Math.round(base * (1 + bonus) * out.x); m.coins += out.coins;
     const pig = m.pig; m.pig = Math.min(RULES.pigCap, m.pig + Math.round(out.coins * RULES.pigRate)); out.pig = m.pig - pig; if (m.pig === RULES.pigCap && pig < m.pig) out.notes.push('O cofrinho encheu');
     // Missões

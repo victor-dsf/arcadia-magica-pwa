@@ -1,10 +1,11 @@
 // As fases: 14 por estágio. Cada fase é uma mesa de pinball com arquitetura própria; os blocos são só uma parte dela.
 // Cada cor de diamante vem de um lugar da mesa: blocos, rampa, rebatedor, alvos, buraco, catraca ou faixas.
-// Código de uma rodada (um jackpot): [material/]mesa['] pedidos peças-especiais. Rodadas separadas por |   ' espelha a mesa.
+// Código de uma mesa: [material/]mesa['] pedidos peças-especiais. Mesas da mesma fase separadas por |   ' espelha a mesa.
 //   pedidos: lugar + cor + quantidade. Lugar: # blocos, R rampa, B rebatedor, T alvos, H buraco, G catraca, L faixas. Cor: b azul, y amarelo, g verde, p rosa.
 //   peças: h reforçada, s aço, x dinamite, k trancada (com uma chave), r que volta, t estrela (poder da carta).
+//   !modo: como a carta é pega nesta mesa (hunt.js).
 window.Levels = (() => {
-  const PER = 14, CARDS = [1, 3, 6, 8, 11, 13], W = 400;   // CARDS: fases (de 0 a 13) que dão carta
+  const PER = 14, CARDS = [1, 3, 6, 8, 11, 13], W = 400, TALL = 1.18;   // TALL: as mesas foram desenhadas para um campo mais baixo. CARDS: fases (de 0 a 13) que dão carta
   const GRID = { w: 28, h: 25 };
   // ---------- As mesas ----------
   // v: Coelho. g: blocos [x, y, desenho]. w: barreiras (linhas quebradas). I: ilha [x, y, raio].
@@ -57,43 +58,43 @@ window.Levels = (() => {
   };
   // ---------- Os estágios: material próprio; o Banco mistura todos ----------
   const STAGES = [
-    { mat: 'bloco', ph: ['avenida #b3', 'viaduto Rb2 #y3', 'obra #g3 Tp1', 'terminal By2 #b3|avenida\' #p3', 'quarteirao Gg2 #b3 t1', 'tunel Hp2 #y3 h6', 'arranhaceu #b4 By2 h6 t1|viaduto\' Rp2 #g2', 'terminal\' Lb1 #y3 x2', 'obra\' Tg2 #p3 h6 x2', 'tunel\' Hb2 Gy2 h8|quarteirao\' #p3 Tg1', 'viaduto Rg3 By2 #b2 x2', 'arranhaceu\' #y5 Bb2 h10 x2', 'terminal Lp1 By2 #g3 h6 x2 t1', 'quarteirao Gb2 #p2|obra Ty1 #g2 x2|tunel\' Hp2 #b2 h4 t1'] },
-    { mat: 'bolha', ph: ['praia #b5', 'redemoinho Hb1 #y4', 'canal Gg2 #b3 s3', 'porto #p4|praia\' By2 #b3', 'tobogan Rb2 #g3', 'farol Lp1 #b4 k3', 'arquipelago #y4 k3 t1|canal\' Gp2 #b2', 'porto\' Tb1 #g4 k3 s3', 'tobogan\' Rp2 By2 #g2 r6', 'redemoinho\' Hy2 Bg2 s4|farol\' Lb1 #p3', 'arquipelago\' Hb2 #p4 k3 s3', 'praia By3 #g4 r8 t1', 'canal Gb3 #y3 k3 r6', 'tobogan Rg2 #b2|redemoinho Hp2 #y2 k2|farol Lb1 #g3 By2 r6 t1'] },
-    { mat: 'pedra', ph: ['mina #b3', 'garimpo Bp2 #y2', 'vitrine #g3', 'mina\' Rb2|oficina #p3', 'elevador Hg2 #y2 x2', 'salao Lb1 #p3 h4', 'galerias #y2 x2 t1|garimpo\' Bb2 #g2', 'vitrine\' Tp1 #b3 k2', 'oficina\' Tg1 #y3 h4 x2', 'elevador\' Hp2 #b2|mina Ry2 #g2', 'galerias\' Hb2 #p2 By2 h4', 'salao\' Lg2 #y3 r4 x2 t1', 'vitrine Ty2 #b2 Bp2 k2 h4', 'garimpo Bb2 #g2|elevador Hy1 #p2 x2|mina\' Rg2 #b2 t1'] },
-    { mat: 'vidro', ph: ['pista Bb2 #y2', 'tapete Rp2 #b2', 'palco Gy2 #g2', 'letreiro Tb1 #p2|pista\' #g3', 'limusine Ly1 #b3', 'camarote #p4 h4', 'terraco Hg2 #b2 k2 t1|tapete\' Ry2', 'palco\' Gp2 Bb2 #y2', 'letreiro\' Tg2 #p3 r4', 'pista Bp3 #b2|limusine\' Lb1 #g3', 'camarote\' Ty1 #b3 Bg2 k2', 'terraco\' Hp2 #y3 h4 t1', 'tapete Rg3 #p2 k2', 'letreiro Tb1 #y2|palco Gg2 #p2|terraco Hy1 #b2 Bp2 x2 t1'] },
-    { mat: 'porco', ph: ['agencia #y4', 'tubos Hb2 #p2', 'esteira #g4', 'gaveteiro Gy2|vidro/bolsa Lb1 #p2', 'casaforte #y3 Bp2', 'bolha/esteira\' By2 #b4', 'agencia\' Tg1 #p2 k2 t1|pedra/tubos\' Hy2', 'bolsa\' Lp1 #b3', 'bloco/gaveteiro\' Gb3 #y3 h6', 'tesouro Rg2 #p2|bolha/casaforte\' Tb1 #y2', 'pedra/esteira #g4 Bb2 x2', 'vidro/bolsa Ly2 #p2 h4 t1', 'tesouro\' Rb2 By2 #g3 x3 h4', 'vidro/tubos Hb2 #p2|pedra/gaveteiro Gy2 #g2 x2|casaforte Tp1 #b2 k2 t1'] }
+    { mat: 'bloco', ph: ['avenida #b3', 'viaduto Rb2 #y3 !queda', 'obra #g3 Tp1', 'terminal By2 #b3 !rebate', 'quarteirao Gg2 #b3 t1', 'tunel Hp2 #y3 h6', 'arranhaceu #b4 By2 h6 t1 !giro', 'terminal\' Lb1 #y3 x2', 'obra\' Tg2 #p3 h6 x2 !pedacos', 'tunel\' Hb2 Gy2 #p2 h6', 'avenida\' #g4 Gp1 x2', 'viaduto\' Rg3 By2 #b2 x2 !rampa', 'quarteirao\' #p3 Tg1 Bb2 h6', 'terminal Lp1 By2 #g2 x2|tunel Hp2 #b2 Gy1 h4 t1 !buraco'] },
+    { mat: 'bolha', ph: ['praia #b5', 'redemoinho Hb1 #y4 !solta', 'canal Gg2 #b3 s3', 'porto #p4 !alvos', 'tobogan Rb2 #g3', 'farol Lp1 #b4 k3', 'arquipelago #y4 k3 t1 !pedacos', 'porto\' Tb1 #g4 k3 s3', 'tobogan\' Rp2 By2 #g2 r6 !rampa', 'redemoinho\' Hy2 Bg2 #p3 s4', 'canal\' Gp2 #b3 k2', 'praia By3 #g4 r8 t1 !queda', 'arquipelago\' Hb2 #p4 k3 s3', 'canal Gb2 #y3|farol Lb1 #g3 By2 r6 t1 !faixas'] },
+    { mat: 'pedra', ph: ['mina #b3', 'garimpo Bp2 #y2 !rebate', 'vitrine #g3', 'mina\' Rb2 #p2 !giro', 'elevador Hg2 #y2 x2', 'salao Lb1 #p3 h4', 'galerias #y3 x2 t1 !buraco', 'vitrine\' Tp1 #b3 k2', 'oficina\' Tg1 #y3 h4 x2 !solta', 'elevador\' Hp2 #b2 By2', 'galerias\' Hb2 #p2 By2 h4', 'salao\' Lg2 #y3 r4 x2 t1 !queda', 'oficina #p3 Tb1 h6', 'garimpo\' Bb2 #g2|vitrine Ty2 #b2 k2 t1 !alvos'] },
+    { mat: 'vidro', ph: ['pista Bb2 #y2', 'tapete Rp2 #b2 !solta', 'palco Gy2 #g2', 'letreiro Tb1 #p2 !queda', 'limusine Ly1 #b3', 'camarote #p4 h4', 'terraco Hg2 #b2 k2 t1 !buraco', 'palco\' Gp2 Bb2 #y2', 'letreiro\' Tg2 #p3 r4 !pedacos', 'pista\' Bp3 #b2 #g2', 'camarote\' Ty1 #b3 Bg2 k2', 'limusine\' Lb1 #g3 h4 !faixas', 'tapete\' Ry3 #p2 k2', 'palco Gg2 #p2|pista By2 #b2 #g1 x2 t1 !rebate'] },
+    { mat: 'porco', ph: ['agencia #y4', 'tubos Hb2 #p2 !buraco', 'esteira #g4', 'gaveteiro Gy2 #b2 !catraca', 'casaforte #y3 Bp2', 'bolha/esteira\' By2 #b4', 'agencia\' Tg1 #p2 k2 t1 !rebate', 'bolsa\' Lp1 #b3', 'bloco/gaveteiro\' Gb3 #y3 h6 !giro', 'tesouro Rg2 #p2', 'pedra/esteira #g4 Bb2 x2', 'vidro/bolsa Ly2 #p2 h4 t1 !queda', 'tesouro\' Rb2 By2 #g3 x3 h4', 'vidro/tubos\' Hb2 #p2|pedra/casaforte\' Tp1 #b2 By2 t1 !pedacos'] }
   ];
   const COLOR = { b: 0, y: 1, g: 2, p: 3 };
 
   // Mesa pronta para o jogo: espelhada se preciso, com barreiras em segmentos e peças em uma lista só.
   function layout(id, m) {
-    const Q = TABLES[id], X = (x) => (m ? W - x : x), D = m ? -1 : 1, parts = [], segs = [];
-    for (const L of Q.w || []) for (let i = 1; i < L.length; i++) segs.push([X(L[i - 1][0]), L[i - 1][1], X(L[i][0]), L[i][1]]);
+    const Q = TABLES[id], X = (x) => (m ? W - x : x), D = m ? -1 : 1, Y = (y) => 10 + (y - 10) * TALL, parts = [], segs = [];
+    for (const L of Q.w || []) for (let i = 1; i < L.length; i++) segs.push([X(L[i - 1][0]), Y(L[i - 1][1]), X(L[i][0]), Y(L[i][1])]);
     for (const s of [0, 1]) {   // parte de baixo: triângulos, canaletas de retorno ou tambores
-      const at = (x, y) => [s ? W - x : x, y], lane = [at(46, 398), at(46, 470), at(108, 514)];
-      if ((Q.S || 1) === 1) parts.push({ k: 'S', p: [at(52, 420), at(52, 476), at(102, 512)], side: s });
-      if (Q.S === 2) { segs.push([...lane[0], ...lane[1]], [...lane[1], ...lane[2]]); const [x, y] = at(84, 436); parts.push({ k: 'M', x, y, r: 12 }); }
-      if (Q.S === 3) for (const [a, b, r] of [[46, 410, 11], [92, 462, 15]]) { const [x, y] = at(a, b); parts.push({ k: 'M', x, y, r }); }
+      const at = (x, y) => [s ? W - x : x, y], lane = [at(46, 478), at(46, 550), at(108, 594)];
+      if ((Q.S || 1) === 1) parts.push({ k: 'S', p: [at(52, 500), at(52, 556), at(102, 592)], side: s });
+      if (Q.S === 2) { segs.push([...lane[0], ...lane[1]], [...lane[1], ...lane[2]]); const [x, y] = at(84, 516); parts.push({ k: 'M', x, y, r: 12 }); }
+      if (Q.S === 3) for (const [a, b, r] of [[46, 490, 11], [92, 542, 15]]) { const [x, y] = at(a, b); parts.push({ k: 'M', x, y, r }); }
     }
-    if (Q.u || Q.S === 2) parts.push({ k: 'U', x: 200, y: 200, list: [...(Q.u || []).map(([x, y]) => [X(x), y]), ...(Q.S === 2 ? [[27, 440], [373, 440]] : [])].map(([x, y]) => ({ x, y, on: false })) });
-    for (const [x, y] of Q.B || []) parts.push({ k: 'B', x: X(x), y, r: 18 });
-    for (const [x, y, r] of Q.I || []) parts.push({ k: 'I', x: X(x), y, r });
-    for (const [x, y, n, dx, dy] of Q.T || []) parts.push({ k: 'T', x: X(x + dx * (n - 1) / 2), y: y + dy * (n - 1) / 2, w: dx ? 23 : 9, h: dx ? 9 : 23, list: Array.from({ length: n }, (_, i) => ({ x: X(x + dx * i), y: y + dy * i, down: false, hit: 0 })) });
-    for (const [x, y, x2, y2, vx, vy] of Q.H || []) parts.push({ k: 'H', x: X(x), y, r: 13, out: [X(x2), y2], v: [vx * D, vy], pull: !!Q.pull });
-    for (const [x, y, w] of Q.G || []) parts.push({ k: 'G', x: X(x), y, w });
-    for (const [x, y, n] of Q.L || []) { for (let i = 0; i <= n; i++) segs.push([X(x) + (i - n / 2) * 37, y - 15, X(x) + (i - n / 2) * 37, y + 17]); parts.push({ k: 'L', x: X(x), y: y + 6, list: Array.from({ length: n }, (_, i) => ({ x: X(x) + (i - (n - 1) / 2) * 37, y, on: false })) }); }
-    for (const [x, y, w, h, ax, ay, osc] of Q.W || []) parts.push({ k: 'W', x: m ? W - x - w : x, y, w, h, ax: ax * D, ay, osc });
-    for (const [a, b, c, d] of Q.D || []) parts.push({ k: 'D', s: [X(a), b, X(c), d], x: X((a + c) / 2), y: (b + d) / 2, open: false });
-    for (const [x, y, dir, len] of Q.F || []) parts.push({ k: 'F', x: X(x), y, dir: dir * D, len });
-    if (Q.R) parts.push({ k: 'R', x: X(Q.R[0][0]), y: Q.R[0][1], ctl: Q.R.map(([x, y]) => [X(x), y]) });
-    for (const k of ['o', 'c', 'p']) for (const [x, y, amp] of Q[k] || []) parts.push({ k, x: X(x), y, amp: (amp || 0) * D });
-    return { id, name: Q.name, v: [X(Q.v[0]), Q.v[1]], side: m ? 0 : 1, segs, parts, area: Q.area && [Math.min(X(Q.area[0]), X(Q.area[2])), Q.area[1], Math.max(X(Q.area[0]), X(Q.area[2])), Q.area[3]], zones: (Q.z || []).map(([x, y, w, h]) => [m ? W - x - w : x, y, w, h]),
-      g: Q.g.map(([x, y, s]) => { const R = s.split('/'), n = Math.max(...R.map((r) => r.length)); return [m ? W - x - n * GRID.w : x, y, R.map((r) => (m ? [...r.padEnd(n, '.')].reverse().join('') : r))]; }) };
+    if (Q.u || Q.S === 2) parts.push({ k: 'U', x: 200, y: 200, list: [...(Q.u || []).map(([x, y]) => [X(x), Y(y)]), ...(Q.S === 2 ? [[27, 520], [373, 520]] : [])].map(([x, y]) => ({ x, y, on: false })) });
+    for (const [x, y] of Q.B || []) parts.push({ k: 'B', x: X(x), y: Y(y), r: 18 });
+    for (const [x, y, r] of Q.I || []) parts.push({ k: 'I', x: X(x), y: Y(y), r });
+    for (const [x, y, n, dx, dy] of Q.T || []) parts.push({ k: 'T', x: X(x + dx * (n - 1) / 2), y: Y(y) + dy * (n - 1) / 2, w: dx ? 23 : 9, h: dx ? 9 : 23, list: Array.from({ length: n }, (_, i) => ({ x: X(x + dx * i), y: Y(y) + dy * i, down: false, hit: 0 })) });
+    for (const [x, y, x2, y2, vx, vy] of Q.H || []) parts.push({ k: 'H', x: X(x), y: Y(y), r: 13, out: [X(x2), Y(y2)], v: [vx * D, vy], pull: !!Q.pull });
+    for (const [x, y, w] of Q.G || []) parts.push({ k: 'G', x: X(x), y: Y(y), w });
+    for (const [x, y, n] of Q.L || []) { for (let i = 0; i <= n; i++) segs.push([X(x) + (i - n / 2) * 37, Y(y) - 15, X(x) + (i - n / 2) * 37, Y(y) + 17]); parts.push({ k: 'L', x: X(x), y: Y(y) + 6, list: Array.from({ length: n }, (_, i) => ({ x: X(x) + (i - (n - 1) / 2) * 37, y: Y(y), on: false })) }); }
+    for (const [x, y, w, h, ax, ay, osc] of Q.W || []) parts.push({ k: 'W', x: m ? W - x - w : x, y: Y(y), w, h: h * TALL, ax: ax * D, ay, osc });
+    for (const [a, b, c, d] of Q.D || []) parts.push({ k: 'D', s: [X(a), Y(b), X(c), Y(d)], x: X((a + c) / 2), y: Y((b + d) / 2), open: false });
+    for (const [x, y, dir, len] of Q.F || []) parts.push({ k: 'F', x: X(x), y: Y(y), dir: dir * D, len });
+    if (Q.R) parts.push({ k: 'R', x: X(Q.R[0][0]), y: Y(Q.R[0][1]), ctl: Q.R.map(([x, y]) => [X(x), Y(y)]) });
+    for (const k of ['o', 'c', 'p']) for (const [x, y, amp] of Q[k] || []) parts.push({ k, x: X(x), y: Y(y), amp: (amp || 0) * D });
+    return { id, name: Q.name, v: [X(Q.v[0]), Y(Q.v[1])], side: m ? 0 : 1, segs, parts, area: Q.area && [Math.min(X(Q.area[0]), X(Q.area[2])), Y(Q.area[1]), Math.max(X(Q.area[0]), X(Q.area[2])), Y(Q.area[3])], zones: (Q.z || []).map(([x, y, w, h]) => [m ? W - x - w : x, Y(y), w, h * TALL]),
+      g: Q.g.map(([x, y, s]) => { const R = s.split('/'), n = Math.max(...R.map((r) => r.length)); return [m ? W - x - n * GRID.w : x, Y(y), R.map((r) => (m ? [...r.padEnd(n, '.')].reverse().join('') : r))]; }) };
   }
   function parse(code, mat) {
-    const [, m, id, mir, rest] = code.trim().match(/^(?:(\w+)\/)?(\w+)('?)\s+(.*)$/), sp = {}, need = [];
-    for (const w of rest.split(' ')) { const q = w.match(/^([#RBTHGL])([bygp])(\d+)$/); if (q) need.push({ src: q[1], c: COLOR[q[2]], n: +q[3] }); else sp[w[0]] = +w.slice(1); }
-    const tab = layout(id, !!mir); return { t: m || mat, tab, name: tab.name, v: tab.v, need, sp };
+    const [, m, id, mir, rest] = code.trim().match(/^(?:(\w+)\/)?(\w+)('?)\s+(.*)$/), sp = {}, need = []; let hunt = 'solta';
+    for (const w of rest.split(' ')) { const q = w.match(/^([#RBTHGL])([bygp])(\d+)$/); if (q) need.push({ src: q[1], c: COLOR[q[2]], n: +q[3] }); else if (w[0] === '!') hunt = w.slice(1); else sp[w[0]] = +w.slice(1); }
+    const tab = layout(id, !!mir); return { t: m || mat, tab, name: tab.name, v: tab.v, need, sp, hunt };
   }
   const phase = (st, ph) => { const card = CARDS.indexOf(ph); return { plan: STAGES[st].ph[ph].split('|').map((c, i) => ({ ...parse(c, STAGES[st].mat), st, seed: st * 1000 + ph * 10 + i + 1, deep: ph / (PER - 1) })), card: card < 0 ? -1 : st * 6 + card, boss: ph === PER - 1 }; };
   // Laboratório: material escolhido, numa mesa qualquer do jogo.
@@ -154,7 +155,7 @@ window.Levels = (() => {
     const P = phase(st, ph), out = [], seen = new Set();
     for (let s = 0; s <= st; s++) for (let i = 0; i < (s < st ? PER : ph); i++) for (const r of phase(s, i).plan) for (const k of facts(r)) seen.add(k);
     for (const r of P.plan) for (const k of facts(r)) if (!seen.has(k)) { seen.add(k); out.push(k[0] === 'm' ? mats[r.t].hint : k === 'o' ? OBN.o[st] : TELL[k]); }
-    if (P.boss) out.unshift('Fase final: três jackpots seguidos.');
+    if (P.boss) out.unshift('Fase final: duas mesas seguidas.');
     return out.slice(0, 2).join(' ');
   }
   return { PER, CARDS, STAGES, TABLES, GRID, TELL, phase, any, build, news, layout, place };

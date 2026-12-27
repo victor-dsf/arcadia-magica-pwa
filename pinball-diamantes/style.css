@@ -8,7 +8,7 @@
 [hidden] { display: none !important; }
 html, body { height: 100%; overflow: hidden; background: var(--map, none) bottom center / 480px 170px repeat-x, radial-gradient(circle at 50% 40%, var(--p0, #8a35c8), var(--p1, #551a94) 45%, var(--p2, #260845) 100%) var(--p2, #260845); color: #fff; font-family: 'Fredoka', system-ui, sans-serif; }
 button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; transition: transform .22s cubic-bezier(.3, 1.9, .5, 1); }
-button:active:not(:disabled), .flip.on { transform: scale(.95); transition-duration: .04s; }
+button:active:not(:disabled) { transform: scale(.95); transition-duration: .04s; }
 button:focus-visible, summary:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .shell { height: 100dvh; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 6px;
   padding: max(6px, env(safe-area-inset-top)) 6px max(8px, env(safe-area-inset-bottom)); }
@@ -17,15 +17,14 @@ button:focus-visible, summary:focus-visible { outline: 3px solid #fff; outline-o
 .goal { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 10px; border-radius: 19px; background: var(--paper); border: 3px solid var(--ink); }
 .pop { animation: pop .22s; }
 @keyframes pop { 50% { transform: scale(1.14); } }
-/* Um trecho por jackpot e a carta no fim: o que já foi feito não volta a zero */
-#acts { display: flex; align-items: center; gap: 4px; width: clamp(120px, 40vw, 172px); }
-#acts span { position: relative; flex: 1; height: 20px; border-radius: 10px; background: #ecd9b0; overflow: hidden; }
-#acts span.now { box-shadow: 0 0 0 2px #1fae58; }
-#acts u { position: absolute; inset: 0; background: linear-gradient(#8df0a8, #1fae58 50%, #0f8640); transform: scaleX(0); transform-origin: left; transition: transform .16s ease-out; }
-#acts .done u { background: var(--metal); transform: none; }
-#acts b { position: relative; display: block; text-align: center; font-size: 13px; line-height: 20px; color: var(--ink); }
+/* Diamantes que faltam e, se a fase tiver, a carta */
+#acts { display: flex; align-items: center; gap: 7px; }
 #acts i { flex: none; width: 19px; height: 25px; border-radius: 4px; background: #ecd9b0; border: 2px solid #b89a5a; color: #a08850; font-style: normal; font-size: 11px; line-height: 21px; text-align: center; }
-.cap #acts i { background: linear-gradient(#a35fe0, #5a1f9a); border-color: #f0a81c; color: #ffdc50; animation: tap .7s ease-in-out infinite; } .cap #acts u { background: linear-gradient(#ffc08a, #f0672c 50%, #c8401a); } .cap #acts span.now { box-shadow: none; }
+#acts i.on, #acts i.got { background: linear-gradient(#a35fe0, #5a1f9a); border-color: #f0a81c; color: #ffdc50; } #acts i.on { animation: tap .7s ease-in-out infinite; } #acts i.got { background: linear-gradient(#5fe08c, #0f8640); color: #fff; }
+/* Jackpot: enche com qualquer ponto, separado dos diamantes */
+.meter { position: relative; flex: none; height: 20px; border-radius: 10px; background: #3d1266; border: 3px solid var(--ink); overflow: hidden; }
+.meter u { position: absolute; inset: 0; background: linear-gradient(#fff3b8, #ffd54a 40%, #e59c18); transform: scaleX(0); transform-origin: left; transition: transform .18s ease-out; }
+.meter b { position: relative; display: block; text-align: center; font-size: 12.5px; line-height: 14px; color: #fff; text-shadow: var(--outline); } .meter.full u { background: linear-gradient(#ffc08a, #f0672c 50%, #c8401a); } .meter.full b { animation: tap .7s ease-in-out infinite; }
 .way { list-style: none; display: flex; justify-content: center; align-items: flex-start; } .way li { position: relative; width: 66px; display: grid; justify-items: center; gap: 3px; color: var(--soft); } .way li + li::before { content: ''; position: absolute; top: 17px; right: 50%; width: 100%; height: 6px; background: #e0cc98; } .way li.done + li::before { background: #f0a81c; }
 .way i { position: relative; z-index: 1; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 18px; background: #f8ebcb; border: 3px solid #cfae68; } .way small { font-size: 12px; font-weight: 600; line-height: 1; }
 .way .done i { background: var(--metal); border-color: var(--ink); color: var(--ink); } .way .now i { background: var(--green); border-color: var(--ink); color: #fff; animation: tap 1s ease-in-out infinite; } .way .now { color: var(--text); }
@@ -33,7 +32,7 @@ button:focus-visible, summary:focus-visible { outline: 3px solid #fff; outline-o
 .built { justify-self: center; padding: 3px 12px; border-radius: 12px; background: var(--metal); font-weight: 700; } .aim { font-weight: 700; color: #0a6a32; }
 .score { text-shadow: var(--outline); margin-left: auto; text-align: right; line-height: 1; font-variant-numeric: tabular-nums; }
 .score b { font-size: 21px; display: block; }
-.score span { color: #ffdc50; font-size: 14px; font-weight: 600; } .score i, .score em { font-style: normal; } .score i { color: #9df5b4; } .score i:not(:empty)::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 2px; border-radius: 50%; background: var(--metal); } .score span { white-space: nowrap; }
+.score span { display: block; min-height: 14px; color: #ffdc50; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .balls { display: flex; gap: 3px; }
 .balls i { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #b9c6dd 70%); }
 .balls i { box-shadow: 0 0 0 2px var(--ink); } .balls i.off { background: #6a3a9a; }
@@ -43,9 +42,6 @@ button:focus-visible, summary:focus-visible { outline: 3px solid #fff; outline-o
   -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; }
 #banner.on { animation: ban 1.5s ease-out; }
 @keyframes ban { 0% { opacity: 0; transform: scale(.6); } 12% { opacity: 1; transform: scale(1.08); } 20%, 75% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
-.dock { display: flex; gap: 8px; height: 82px; flex: none; }
-.flip { flex: 1; border-radius: 22px; border: 3px solid var(--ink); background: var(--metal); color: var(--ink); font-size: 30px; box-shadow: var(--gloss); touch-action: none; }
-.flip.on { background: linear-gradient(#f0a81c, #fff3b8); }
 
 /* Abas: a tela rola e a barra fica embaixo */
 .tabbed { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
@@ -150,13 +146,13 @@ details { font-size: 14px; } summary { cursor: pointer; padding: 6px; } details 
 .end .zoom { width: min(206px, 56vw, 30dvh); } .won { animation: won .7s cubic-bezier(.3, 1.4, .5, 1); }
 .won.gr { filter: drop-shadow(0 0 16px #8fa3c8); } .won.gl { filter: drop-shadow(0 0 20px #ffb800); }
 @keyframes won { from { transform: scale(.4) rotate(-14deg); } to { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .pop, #banner.on { animation-timing-function: step-end; } .foil, .won, #ready strong, .bar i, .doors button, .full .pig, .way i, .cap #acts i, .node .you { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .pop, #banner.on { animation-timing-function: step-end; } .foil, .won, #ready strong, .bar i, .doors button, .full .pig, .way i, #acts i, .meter b, .node .you { animation: none; } }
 /* Telas baixas */
 @media (max-height: 720px) { .card.end .zoom { width: min(140px, 24dvh); } .sheet .card { gap: 9px; } }
-@media (max-width: 350px) { .jump button { font-size: 11.5px; } .zone figure { width: 80px; margin-left: -40px; } #acts { width: 98px; } .goal { padding: 0 7px; } #ready strong { font-size: 22px; } #ready div { padding: 9px 12px; } .balls-grid button { font-size: 10.5px; } }
+@media (max-width: 350px) { .jump button { font-size: 11.5px; } .zone figure { width: 80px; margin-left: -40px; } #acts { gap: 4px; } .goal { padding: 0 7px; } #ready strong { font-size: 22px; } #ready div { padding: 9px 12px; } .balls-grid button { font-size: 10.5px; } }
 .still *, .still *::before { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; }
 /* Diamantes pedidos: no topo durante o jogo, no aviso de início e no mapa */
 .gem { width: 24px; height: 24px; flex: none; display: block; }
-#acts .need { flex: 1; max-width: 62px; height: 30px; display: flex; align-items: center; justify-content: center; gap: 3px; background: none; overflow: visible; } #acts .need b { font-size: 18px; line-height: 30px; min-width: 13px; } #acts .need.ok { opacity: .55; } #acts .need.ok b { color: #0f8640; }
-.needs { display: flex; justify-content: center; gap: 14px; } .needs span { display: flex; align-items: center; gap: 4px; } .needs small { font-size: 12.5px; font-weight: 600; } .needs .gem { width: 30px; height: 30px; } .needs b, #ready div .needs b { font-size: 21px; color: var(--text); }
+#acts .need { display: flex; align-items: center; gap: 2px; } #acts .need b { font-size: 18px; line-height: 30px; min-width: 13px; color: var(--ink); } #acts .need.ok { opacity: .55; } #acts .need.ok b { color: #0f8640; }
+.needs { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 10px; } .needs span { display: flex; align-items: center; gap: 4px; } .needs small { font-size: 12.5px; font-weight: 600; } .needs .gem { width: 30px; height: 30px; } .needs b, #ready div .needs b { font-size: 21px; color: var(--text); }
 .plan { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .plan .needs { gap: 8px; padding: 4px 10px; border-radius: 14px; background: var(--panel); border: 2px solid var(--hair); } .plan .gem { width: 22px; height: 22px; } .plan b { font-size: 17px; }
