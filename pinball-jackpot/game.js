@@ -1,16 +1,18 @@
-// Pinball Jackpot: núcleo comum (mesa, cofre, Golpe, captura da carta). As mecânicas ficam em modes.js.
+// Pinball Jackpot: núcleo comum (pinball, cofre, fases, telas). As mesas ficam em modes.js e as ações do dedo em actions.js.
 (() => {
   const $ = (id) => document.getElementById(id);
   const W = 400, H = 640, R = 9, TAU = Math.PI * 2;
   const VAULT = { x: 200, y: 238, r: 36 };
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const SAVE = 'pinball_jackpot_v5';
+  const SAVE = 'pinball_jackpot_v6';
 
   // ---------- Ajustes de duração e dificuldade ----------
   const TUNE = {
     balls: 4,          // bolas por fase
     ballSave: 10,      // segundos em que a bola perdida volta de graça
-    rounds: 2,         // cofres por fase
+    rounds: [1, 2, 2, 2, 2, 3],   // cofres em cada fase do estágio
+    chips: 2.7,        // segundos entre fichas no Contra-ataque
+    bossChips: 6,      // idem na fase do chefe, por cima da ação do estágio
     rage: 50,          // após este tempo na rodada a carga vale em dobro
     tapTime: 2.8,      // duração do toque rápido no jackpot
     tapMax: 16,        // toques para o jackpot máximo
@@ -18,7 +20,6 @@
     hold: 1.25,        // pausa após o jackpot: os efeitos somem antes de a bola voltar
     aimMax: 3.5,       // tempo real para mirar o Golpe
     comet: 1.05,       // duração do Golpe
-    capture: 20,       // segundos para capturar o bicho
     gravity: 600
   };
 
@@ -28,7 +29,7 @@
 
   const COINS = [
     ...Array.from({ length: 7 }, (_, i) => [104 + i * 32, 508 - Math.sin(i / 6 * Math.PI) * 24]),
-        [60, 66], [100, 46], [150, 38], [250, 38], [300, 46], [340, 66]
+    [60, 66], [100, 46], [150, 38], [250, 38], [300, 46], [340, 66]
   ];
   const BUMPERS = [[112, 122], [288, 122], [200, 92]].map(([x, y]) => ({ x, y, r: 22, hit: 0 }));
   const WALLS = [
@@ -38,9 +39,12 @@
   ];
 
   // ---------- Dados salvos ----------
-  // own[i]: cópias da carta; wins[tema]: fases vencidas; runs: partidas por versão.
-  let save = { mode: 'a', theme: 0, own: {}, miss: 0, next: {}, eq: null, wins: {}, runs: [], again: {}, votes: {} };
-  try { save = { ...save, ...JSON.parse(localStorage.getItem(SAVE) || '{}') }; } catch (_) {}
+  // own[i]: cópias da carta; done[estágio]: fases vencidas; miss[carta]: fugas seguidas; runs e votes: dados do teste por combinação.
+  let save = { stage: 0, phase: 0, done: {}, all: false, own: {}, miss: {}, eq: null, lab: ['a', 'golpe'], runs: [], votes: {} };
+  try {
+    const old = JSON.parse(localStorage.getItem('pinball_jackpot_v5') || '{}');   // as cartas da versão anterior continuam
+    save = { ...save, own: old.own || {}, eq: old.eq ?? null, ...JSON.parse(localStorage.getItem(SAVE) || '{}') };
+  } catch (_) {}
   const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch (_) {} };
 
   // ---------- Estado ----------
@@ -52,26 +56,48 @@
   let S = null, M = null, mode = 'menu';
   let parts = [], floats = [], flying = [], rings = [], bolts = [], words = [], zoom = 1, focus = null, shake = 0, clock = 0, aim = null;
 
-  function start() {
-    M = MODES[save.mode];
+  // Pares [mesa, ação] de cada rodada da fase.
+  const plan = (st, ph) => (STAGES[st].mix ? STAGES[st].mix[ph] : Array(TUNE.rounds[ph]).fill([STAGES[st].table, STAGES[st].act]));
+  function start(lab = false) {
+    const st = save.stage, ph = lab ? 3 : save.phase, list = lab ? [save.lab, save.lab] : plan(st, ph);
     S = {
-      M, theme: save.theme, lvl: Math.min(8, save.wins[save.theme] || 0), act: 0, score: 0, combo: 0, comboT: 0, mult: 1,
+      lab, stage: st, theme: st, phase: ph, f: lab ? 4 : STAGES[st].mix ? Math.min(5, ph + 2) : ph, boss: !lab && ph === 5, plan: list, rounds: list.length, key: [...new Set(list.map((q) => q.join('+')))].join(' '), prize: st * 6 + (lab ? Math.floor(Math.random() * 6) : ph), act: 0, score: 0, combo: 0, comboT: 0, mult: 1,
       ballsLeft: TUNE.balls - 1, balls: [], launchT: 0.7, saveT: 0, time: 0, roundT: 0, energy: 2,
-      fill: 0, need: 1, open: false, slow: 0, hold: 0, ease: 0, mark: 0, rage: false, tapT: 0, taps: 0, turboT: 0, freeze: 0, endT: 0, won: false,
+      fill: 0, need: 1, open: false, slow: 0, hold: 0, ease: 0, mark: 0, rage: false, ready: '', readyT: 0, intro: null, chips: [], chipT: 3, parry: 0, tapT: 0, taps: 0, turboT: 0, freeze: 0, endT: 0, won: false,
       pet: null, caught: false, mega: 0, coinsOn: COINS.map(([x, y]) => ({ x, y, dead: 0 }))
     };
-    parts = []; floats = []; flying = []; rings = []; bolts = []; words = []; aim = null; zoom = 1; focus = null;
+    parts = []; floats = []; flying = []; rings = []; bolts = []; words = []; aim = null; drag = null; zoom = 1; focus = null; ACTS.reset();
     round();
     flips.forEach((f) => { f.on = false; f.a = REST; });
     mode = 'play';
     $('modal').hidden = true;
-    banner(`${THEMES[S.theme].name} ${S.lvl + 1}`);
+    banner(lab ? 'Laboratório' : S.boss ? 'Chefe: a Casa!' : `${THEMES[st].name} ${ph + 1}`);
     hud();
   }
-  function round() { S.fill = 0; S.need = M.need(S.lvl, S.act); S.open = false; S.roundT = 0; M.init(S); }
+  function round() {
+    const [m, a] = S.plan[S.act], was = S.action, wasM = M;
+    M = S.M = MODES[m]; S.action = ACTS.list[a]; ACTS.reset(); S.chips = []; S.chipT = 3; S.parry = 0;
+    if (!S.act || was !== S.action || wasM !== M) S.intro = { title: `${M.name} + ${S.action.name}`, how: S.action.how, news: S.act || S.lab ? '' : newsOf(S.stage, S.phase) };
+    S.fill = 0; S.need = M.need(S.phase, S.act); S.open = false; S.roundT = 0; M.init(S);
+    if (a === 'rebate') S.energy = 0;
+    if (!window.__noHud) $('act').textContent = S.action.label;
+  }
+  function newsOf(st, ph) {
+    if (ph === 5) return 'O chefe: a Casa também joga fichas. Toque nelas para rebater.';
+    if (STAGES[st].mix) return ph ? 'Outra combinação de mesa e ação a cada cofre.' : 'As mesas voltam com as ações trocadas.';
+    const n = MODES[STAGES[st].table].news[ph]; return n ? `Novo: ${n}.` : MODES[STAGES[st].table].hint;
+  }
+  const actions = () => S.boss || S.action.id === 'rebate';   // há fichas em jogo
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   // A proteção vale uma vez por bola: a relançada de graça não ganha outra.
+  // A bola sempre espera um toque para voltar: no lançamento, na perda e depois do jackpot.
+  function wait(kind) { S.ready = kind; S.readyT = 0; aim = null; drag = null; ACTS.reset(); showReady(); }
+  function releaseBall() {
+    if (!S.ready || S.readyT < (S.ready === 'vault' ? 0.35 : 0.12)) return;
+    const k = S.ready; S.ready = ''; S.intro = null; showReady();
+    if (k === 'vault') giveBack(); else launch();
+  }
   function launch() {
     S.balls.push({ x: 378, y: 420, vx: -20 - Math.random() * 40, vy: -860, trail: [], still: 0, ghost: 0.75 });
     S.mark = 0.8;
@@ -87,7 +113,7 @@
     const m = Math.min(5, 1 + Math.floor(S.combo / 8));
     if (m > S.mult) banner(`Combo x${m}`);
     S.mult = m; S.score += points * m;
-    S.energy = Math.min(2, S.energy + (quiet ? 0.01 : 0.06));
+    if (S.action.id !== 'rebate') S.energy = Math.min(2, S.energy + (quiet ? 0.01 : 0.06));
     if (points >= 40 && !quiet && floats.length < 14) floats.push({ x, y, t: 0, s: `+${points * m}` });
     sound(S.combo % 10);
   }
@@ -99,7 +125,7 @@
     S.fill = Math.min(1, S.fill + n * (S.rage ? 2 : 1) / S.need);
     if (S.fill < 1) return;
     S.open = true; S.freeze = 0.12; S.slow = 0.5; focus = { x: VAULT.x, y: VAULT.y }; quake(12); coinsOut(16, 260);
-    banner('Cofre aberto!'); MagicAudio.seal(5); M.clear(S);
+    S.chips = []; banner('Cofre aberto!'); MagicAudio.seal(5); M.clear(S);
   }
   // Força da carta em uso: raridade + nível.
   const level = (i) => Cards.levelOf(save.own[i] || 0);
@@ -107,7 +133,7 @@
   function usePower(x, y) {
     const i = save.eq, n = strength(i), t = i == null ? 1 : LIST[i].theme;
     word(`${THEMES[t].power}!`, 200, 400, 38); quake(8); MagicAudio.upgrade(); rings.push({ x, y, t: 0, r: 60 });
-    if (t === 0) { S.energy = Math.min(2, S.energy + 1 + n * 0.2); pop('dash'); }
+    if (t === 0) { S.energy = Math.min(2, S.energy + 1 + n * 0.2); pop('dash'); gain(S.need * 0.05, x, y); }
     if (t === 1) { rings.push({ x, y, t: 0, r: 100 + n * 14 }); M.blast(S, x, y, 95 + n * 14); }
     if (t === 2) fire(3 + n * 0.8);
     if (t === 3) zap(1 + Math.ceil(n / 2), x, y);
@@ -115,7 +141,7 @@
   }
   const fire = (t) => { S.turboT = Math.max(S.turboT, t); S.saveT = Math.max(S.saveT, t); S.saved = false; };
   function zap(n, x, y) {
-    shuffle(M.targets(S).slice()).slice(0, n).forEach((q, i) => { bolts.push({ x, y, x2: q.x, y2: q.y, t: -i * 0.25 }); M.strike(S, q); });
+    shuffle(targets().slice()).slice(0, n).forEach((q, i) => { bolts.push({ x, y, x2: q.x, y2: q.y, t: -i * 0.25 }); M.strike(S, q); });
     MagicAudio.burst();
   }
   function word(txt, x, y, size, color = '#fff') { words = words.filter((w) => Math.abs(w.y - y) > 60); words.push({ txt, x, y, size, color, t: 0, rot: (Math.random() - 0.5) * 0.24 }); if (words.length > 4) words.shift(); }
@@ -123,7 +149,7 @@
   // Bola entrou no cofre: o jogador toca rápido para aumentar o prêmio.
   function enterVault(b) {
     S.slow = 0; zoom = 1; S.open = false; S.tapT = TUNE.tapTime; S.taps = 0; S.held = b; aim = null;
-    b.x = VAULT.x; b.y = VAULT.y; b.vx = b.vy = b.comet = 0; b.trail = [];
+    b.x = VAULT.x; b.y = VAULT.y; b.vx = b.vy = b.comet = 0; b.trail = []; ACTS.reset();
     $('banner').classList.remove('on'); MagicAudio.seal(3); quake(6);
   }
   function tap() {
@@ -143,12 +169,12 @@
     }
   }
   function jackpot() {
-    const b = S.held, max = S.taps >= TUNE.tapMax, final = S.act === TUNE.rounds - 1;
+    const b = S.held, max = S.taps >= TUNE.tapMax, final = S.act === S.rounds - 1;
     S.tapT = 0; S.hold = TUNE.hold; S.final = final;
     S.score += (2000 + 500 * S.taps) * (S.act + 1); S.freeze = 0.25;
     banner(max ? 'MEGA JACKPOT!' : 'JACKPOT!'); MagicAudio.jackpot(); quake(14); pop('acts');
     coinsOut(max ? 130 : 60, 380); rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 330 });
-    S.act++; S.saved = false; S.energy = 2; S.mega += max ? 1 : 0; S.balls = [b]; b.x = VAULT.x; b.y = VAULT.y; b.vx = b.vy = 0;
+    S.act++; S.saved = false; S.energy = S.action.id === 'rebate' ? 0 : 2; S.mega += max ? 1 : 0; S.balls = [b]; b.x = VAULT.x; b.y = VAULT.y; b.vx = b.vy = 0;
     if (final) S.won = true; else round();
   }
   // Os efeitos já sumiram: o cofre devolve a bola devagar, com destaque, para ninguém perdê-la de vista.
@@ -157,17 +183,20 @@
     b.y = VAULT.y - VAULT.r - R - 2; b.vx = (Math.random() < 0.5 ? -1 : 1) * 130; b.vy = -330; b.trail = []; b.ghost = 0.5;
     S.ease = 1.3; S.mark = 2; rings.push({ x: b.x, y: b.y, t: 0, r: 70 }); MagicAudio.place();
     if (!S.final) { S.turboT = TUNE.turbo; S.saveT = Math.max(S.saveT, 9); S.saved = false; return; }
-    const id = S.prize = save.next[S.theme] ?? Cards.draw(S.theme, save.own), k = LIST[id];
+    const id = S.prize, k = LIST[id];
     loadPet(id);
-    S.pet = { x: VAULT.x, y: VAULT.y, w: 74, h: 104, r: 44, t: 0, left: TUNE.capture, hp: Math.max(1, 3 + (k.rarity > 1 ? 1 : 0) - save.miss), hit: 0, spin: 0, cd: 0 };
-    word(k.rarity ? `Carta ${RARITY[k.rarity].name.toLowerCase()}!` : 'Pegue a carta!', 200, 430, 36, ['#fff', '#a8f3ff', '#dfe8ff', '#ffd23f'][k.rarity]);
+    S.pet = { x: VAULT.x, y: VAULT.y, w: 74, h: 104, r: 44, t: 0, left: M.time, miss: S.lab ? 0 : Math.min(3, save.miss[id] || 0), hit: 0, spin: 0, cd: 0, hide: false };
+    M.capture(S, S.pet); S.chips = [];
+    banner('Ganhe a carta!'); word(k.rarity ? `Carta ${RARITY[k.rarity].name.toLowerCase()}!` : 'Carta comum!', 200, 470, 34, ['#fff', '#a8f3ff', '#dfe8ff', '#ffd23f'][k.rarity]);
   }
-  function hitPet() {
-    const q = S.pet; if (q.cd > 0 || S.endT) return;
-    q.hp--; q.hit = 1; q.spin = 1; q.cd = 0.35; S.freeze = 0.08; quake(9); burst(q.x, q.y, '#ffd23f', 18); rings.push({ x: q.x, y: q.y, t: 0, r: 70 });
-    hit(500, q.x, q.y - 30); MagicAudio.burst();
-    if (q.hp > 0) { word(q.hp === 1 ? 'Só mais uma!' : 'Acertou!', 200, 415, 34); return; }
-    S.caught = true; S.endT = 2.2; words = []; banner('Carta conquistada!'); MagicAudio.jackpot(); quake(14); coinsOut(50, 340);
+  // Avanço na captura (cadeado, empurrão, pedaço).
+  function petHit(txt) {
+    const q = S.pet; if (S.endT) return;
+    q.hit = 1; q.spin = 1; S.freeze = 0.06; quake(7); burst(q.x, q.y, '#ffd23f', 12); hit(400, q.x, q.y - 40); MagicAudio.burst(); if (txt) word(txt, 200, 470, 32);
+  }
+  function caught() {
+    if (S.endT || S.caught) return;
+    S.caught = true; S.endT = 2.2; words = []; S.chips = []; ACTS.reset(); aim = null; banner('Carta conquistada!'); MagicAudio.jackpot(); quake(14); coinsOut(50, 340);
   }
 
   // ---------- Física ----------
@@ -180,6 +209,7 @@
     }
   }
   const size = (b) => (b.comet > 0 ? 12 : R);
+  const targets = () => (S.open ? [VAULT] : M.targets(S));
   // Colisão com retângulo de centro (x, y).
   function rect(b, q, rest, kick) {
     const px = Math.max(q.x - q.w / 2, Math.min(q.x + q.w / 2, b.x)), py = Math.max(q.y - q.h / 2, Math.min(q.y + q.h / 2, b.y));
@@ -236,8 +266,7 @@
       }
       for (const m of BUMPERS) if (circle(b, m, 0.6, 430)) { m.hit = 1; hit(25, m.x, m.y - 26); }
       const strong = comet || S.turboT > 0;
-      if (!S.open && !S.pet && !b.ghost) M.ball(S, b, strong);
-      if (S.pet && !S.endT && !b.ghost && rect(b, S.pet, 0.7, 400)) hitPet();
+      if (!S.open && !S.endT && !b.ghost) M.ball(S, b, strong);
       if (b.rail) continue;
       if (S.open) {   // cofre aberto puxa a bola que passa perto
         const dx = VAULT.x - b.x, dy = VAULT.y - b.y, d = Math.hypot(dx, dy);
@@ -266,23 +295,25 @@
     const g = (aim ? 0.04 : S.slow > 0 ? 0.3 : S.ease > 0 ? 1 - S.ease * 0.45 : 1) * dt;
 
     if (S.tapT > 0) { S.tapT -= dt; if (S.tapT <= 0) jackpot(); hud(); return; }
-    if (S.hold > 0) { S.hold -= dt; M.step(S, dt); if (S.hold <= 0) giveBack(); hud(); return; }
+    if (S.hold > 0) { S.hold -= dt; if (M.idle) M.step(S, dt); if (S.hold <= 0) { parts = parts.filter((p) => !p.coin); if (S.final) S.intro = { title: 'Ganhe a carta!', how: M.goal }; wait('vault'); } hud(); return; }
+    if (S.ready) { S.readyT += dt; if (M.idle && !S.pet) M.step(S, dt); hud(); return; }
     if (aim) { aim.t += dt; if (aim.t > TUNE.aimMax) { dash(aim.dx, aim.dy); aim = null; } }
     S.mark = Math.max(0, S.mark - dt); S.ease = Math.max(0, S.ease - dt);
     S.slow = Math.max(0, S.slow - dt); zoom += ((S.slow > 0 && !REDUCED ? 1.3 : 1) - zoom) * Math.min(1, dt * 9);
     if (!S.open && !S.pet && S.balls.length) { S.roundT += g; const rage = S.roundT > TUNE.rage; if (rage && !S.rage) banner('Carga em dobro!'); S.rage = rage; }
     M.step(S, g);
+    if (S.action.step && !S.endT) S.action.step(g);
+    if (actions() && !S.endT) ACTS.chips.step(g, S.action.id === 'rebate' ? TUNE.chips : TUNE.bossChips);
     if (S.pet) {
       const q = S.pet;
       q.cd = Math.max(0, q.cd - g); q.hit = Math.max(0, q.hit - dt * 4); q.spin = Math.max(0, q.spin - dt * 1.8); S.saveT = 1; S.saved = false;
       if (!S.endT) {
-        q.t += g; q.left -= g; const grow = Math.min(1, q.t);
-        q.x = VAULT.x + Math.sin(q.t * 0.9) * 105 * grow; q.y = VAULT.y + (30 + Math.sin(q.t * 1.7) * 36) * grow;
-        if (q.left <= 0) { S.endT = 1.4; banner('A carta escapou!'); MagicAudio.hurt(); }
+        q.t += g; q.left -= g;
+        if (q.left <= 0) { q.hide = false; S.chips = []; ACTS.reset(); S.endT = 1.4; banner('A carta escapou!'); MagicAudio.hurt(); }
       } else { const k = Math.min(1, dt * 5), up = S.caught ? 290 : -120; q.x += (200 - q.x) * k; q.y += (up - q.y) * k; }
     }
     S.turboT = Math.max(0, S.turboT - g);
-    if (S.launchT > 0) { S.launchT -= dt; if (S.launchT <= 0) launch(); }
+    if (S.launchT > 0) { S.launchT -= dt; if (S.launchT <= 0) wait('launch'); }
     S.saveT = Math.max(0, S.saveT - g);
     if (S.comboT > 0) { S.comboT -= g; if (S.comboT <= 0) { S.combo = 0; S.mult = 1; } }
     for (const c of S.coinsOn) c.dead = Math.max(0, c.dead - g);
@@ -296,11 +327,11 @@
       if (b.still > 1.2) { b.vy = -380; b.vx = (Math.random() - 0.5) * 260; b.still = 0; }
     }
     S.balls = S.balls.filter((b) => b.y < H + 30);
-    if (!S.balls.length && S.launchT <= 0 && !S.endT) lostBall();
+    if (!S.balls.length && S.launchT <= 0 && !S.ready && !S.endT) lostBall();
     hud();
   }
   function lostBall() {
-    aim = null;
+    aim = null; ACTS.reset();
     if (S.saveT > 0) { S.saved = !S.pet; S.saveT = 0; S.launchT = 0.5; banner('Bola salva!'); return; }
     if (S.ballsLeft > 0) { S.ballsLeft--; S.launchT = 0.9; S.combo = 0; S.mult = 1; MagicAudio.hurt(); return; }
     S.endT = 0.8; MagicAudio.gameover();
@@ -308,17 +339,18 @@
 
   function finish() {
     mode = 'end';
-    save.runs.push({ m: M.id, t: S.theme, v: S.won ? 1 : 0, s: Math.round(S.time) }); save.runs = save.runs.slice(-400);
+    save.runs.push({ k: S.key, e: S.lab ? 0 : S.stage + 1, f: S.lab ? 0 : S.phase + 1, v: S.won ? 1 : 0, c: S.caught ? 1 : 0, s: Math.round(S.time) }); save.runs = save.runs.slice(-400);
     S.card = null;
-    if (S.won) {
-      save.wins[S.theme] = (save.wins[S.theme] || 0) + 1;
-      if (S.caught) {   // Mega Jackpot nos dois cofres: a carta conta em dobro
-        const i = S.prize, was = level(i), n = S.mega >= TUNE.rounds ? 2 : 1;
-        save.own[i] = (save.own[i] || 0) + n; save.miss = 0; delete save.next[S.theme];
+    if (S.won && !S.lab) {
+      save.done[S.stage] = Math.max(save.done[S.stage] || 0, S.phase + 1);
+      const i = S.prize;
+      if (S.caught) {   // Mega Jackpot em todos os cofres: a carta conta em dobro
+        const was = level(i), n = S.mega >= S.rounds ? 2 : 1;
+        save.own[i] = (save.own[i] || 0) + n; delete save.miss[i];
         S.card = { i, was, now: level(i), n }; if (save.eq == null) save.eq = i;
-      } else { save.next[S.theme] = S.prize; save.miss = Math.min(3, save.miss + 1); }
+      } else save.miss[i] = Math.min(3, (save.miss[i] || 0) + 1);
     }
-    persist(); result();
+    showReady(); persist(); result();
   }
 
   // ---------- Telas ----------
@@ -332,41 +364,60 @@
   const soundLabel = () => `Som: ${MagicAudio.isMuted() ? 'desligado' : 'ligado'}`;
   const owned = () => Object.values(save.own).filter(Boolean).length;
 
+  const stageOpen = (i) => save.all || !i || (save.done[i - 1] || 0) >= 6;
+  const phaseOpen = (i, p) => stageOpen(i) && (save.all || p <= (save.done[i] || 0));
+  const comboName = (k) => k.split(' ').map((q) => { const [m, a] = q.split('+'); return `${MODES[m].name} + ${ACTS.list[a].name}`; }).join(', ');
+  const LOCK = '<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="10" width="16" height="11" rx="3" fill="currentColor"/></svg>';
   function home() {
-    mode = 'menu'; S = null;
-    const L = (save.wins[save.theme] || 0) + 1;
-    screen(`<div class="card"><h1>Pinball Jackpot</h1><p>Qual mecânica diverte mais? Teste as três.</p>
-<div class="tabs">${Object.values(MODES).map((m) => `<button class="${m.id === save.mode ? 'sel' : ''}" data-m="${m.id}"><b>${m.id.toUpperCase()}</b>${m.name}</button>`).join('')}</div>
-<p>${MODES[save.mode].hint}</p>
-<div class="themes">${THEMES.map((t, i) => { const n = LIST.filter((k) => k.theme === i && save.own[k.i]).length; return `<button class="${i === save.theme ? 'sel' : ''}" style="--c:${t.color}"><img src="${Cards.sprite(i * 6 + 5)}" alt="" />${t.name}<small>${n}/6</small></button>`; }).join('')}</div>
-<button class="primary" id="go">Jogar ${THEMES[save.theme].name} ${L}</button>
-<div class="row"><button class="ghost" id="col">Coleção ${owned()}/${LIST.length}</button><button class="ghost" id="snd">${soundLabel()}</button></div>
-<details><summary>Dados do teste</summary><p>${stats()}</p><button class="ghost" id="cp">Copiar dados</button></details></div>`, {
-      '.tabs button': (e) => { save.mode = e.dataset.m; persist(); MagicAudio.tap(); home(); },
-      '.themes button': (_, i) => { save.theme = i; persist(); MagicAudio.tap(); home(); },
-      '#go': () => start(), '#col': () => album(), '#snd': (e) => { MagicAudio.toggleMute(); e.textContent = soundLabel(); },
-      '#cp': async (e) => { const t = JSON.stringify({ runs: save.runs, votes: save.votes, again: save.again }); try { await navigator.clipboard.writeText(t); e.textContent = 'Copiado'; } catch (_) { e.previousElementSibling.textContent = t; } }
+    mode = 'menu'; S = null; showReady();
+    const st = save.stage, open = stageOpen(st), done = save.done[st] || 0, g = STAGES[st];
+    if (!phaseOpen(st, save.phase)) save.phase = Math.min(5, open ? done : 0);
+    const ph = save.phase, k = LIST[st * 6 + ph], n = save.own[k.i];
+    screen(`<div class="card"><h1>Pinball Jackpot</h1>
+<div class="themes">${THEMES.map((t, i) => `<button class="${i === st ? 'sel' : ''}" style="--c:${t.color}" aria-label="Estágio ${i + 1}, ${t.name}${stageOpen(i) ? '' : ', bloqueado'}"><img src="${Cards.sprite(i * 6 + 5)}" alt="" />${stageOpen(i) ? '' : LOCK}${t.name}<small>${save.done[i] || 0}/6</small></button>`).join('')}</div>
+<p><b>Estágio ${st + 1}: ${THEMES[st].full}</b>${g.mix ? 'Mesas e ações misturadas' : `Mesa: ${MODES[g.table].name}. Ação: ${ACTS.list[g.act].name}`}</p>
+<div class="path" style="--c:${THEMES[st].color}">${Array.from({ length: 6 }, (_, p) => { const i = st * 6 + p, ok = phaseOpen(st, p); return `<button class="${p === ph ? 'sel ' : ''}${p < done ? 'done' : ''}" ${ok ? '' : 'disabled'} aria-label="${p === 5 ? 'Chefe' : `Fase ${p + 1}`}${ok ? '' : ', bloqueada'}">${save.own[i] ? `<img src="${Cards.sprite(i)}" alt="" />` : ok ? `<span>${p + 1}</span>` : LOCK}<small>${p === 5 ? 'Chefe' : save.own[i] ? p + 1 : ''}</small></button>`; }).join('')}</div>
+<p>${open ? `${newsOf(st, ph)}\nCarta: ${n ? `${k.name}, ${RARITY[k.rarity].name.toLowerCase()} (${n} cópia${n > 1 ? 's' : ''})` : `${RARITY[k.rarity].name}, ainda não encontrada`}` : `Vença o chefe do estágio ${st} para abrir.`}</p>
+<button class="primary" id="go" ${open ? '' : 'disabled'}>${open ? `Jogar ${ph === 5 ? 'o chefe' : `fase ${ph + 1}`}` : 'Bloqueado'}</button>
+<div class="row"><button class="ghost" id="col">Coleção ${owned()}/${LIST.length}</button><button class="ghost" id="lab">Laboratório</button><button class="ghost" id="snd">${soundLabel()}</button></div>
+<details><summary>Dados do teste</summary><p>${stats()}</p><div class="row"><button class="ghost" id="all">${save.all ? 'Fases liberadas' : 'Liberar todas as fases'}</button><button class="ghost" id="cp">Copiar dados</button></div></details></div>`, {
+      '.themes button': (_, i) => { save.stage = i; save.phase = Math.min(5, save.done[i] || 0); persist(); MagicAudio.tap(); home(); },
+      '.path button': (_, i) => { save.phase = i; persist(); MagicAudio.tap(); home(); },
+      '#go': () => start(), '#col': () => album(), '#lab': () => lab(), '#snd': (e) => { MagicAudio.toggleMute(); e.textContent = soundLabel(); },
+      '#all': () => { save.all = !save.all; persist(); MagicAudio.tap(); home(); },
+      '#cp': async (e) => { const t = JSON.stringify({ runs: save.runs, votes: save.votes }); try { await navigator.clipboard.writeText(t); e.textContent = 'Copiado'; } catch (_) { box.querySelector('details p').textContent = t; } }
     });
   }
-  const stats = () => Object.values(MODES).map((m) => {
-    const q = save.runs.filter((x) => x.m === m.id), t = q.map((x) => x.s).sort((a, b) => a - b), v = save.votes[m.id] || [0, 0, 0];
-    return `${m.name}: ${q.length} partidas` + (q.length ? `, ${mmss(t[t.length >> 1])}, ${Math.round(q.filter((x) => x.v).length / q.length * 100)}% vitórias, repetiu ${save.again[m.id] || 0}x\nVotos: ${v[2]} divertida, ${v[1]} mais ou menos, ${v[0]} chata` : '');
-  }).join('\n');
+  // Qualquer mesa com qualquer ação, para descobrir quais pares divertem.
+  function lab() {
+    const [m, a] = save.lab, opt = (o, sel) => Object.values(o).map((q) => `<button class="ghost${q.id === sel ? ' sel' : ''}" data-id="${q.id}">${q.name}</button>`).join('');
+    screen(`<div class="card"><h1>Laboratório</h1><p>Combine uma mesa com uma ação. Aqui a carta não entra na coleção.</p>
+<p><b>Mesa</b>${MODES[m].hint}</p><div class="opts" id="om">${opt(MODES, m)}</div><p><b>Ação</b>${ACTS.list[a].how}</p><div class="opts" id="oa">${opt(ACTS.list, a)}</div>
+<button class="primary" id="go">Testar</button><button class="ghost" id="hm">Voltar</button></div>`, {
+      '#om button': (e) => { save.lab = [e.dataset.id, a]; persist(); MagicAudio.tap(); lab(); }, '#oa button': (e) => { save.lab = [m, e.dataset.id]; persist(); MagicAudio.tap(); lab(); },
+      '#go': () => start(true), '#hm': () => home()
+    });
+  }
+  const stats = () => [...new Set(save.runs.map((x) => x.k))].map((k) => {
+    const q = save.runs.filter((x) => x.k === k), t = q.map((x) => x.s).sort((a, b) => a - b), v = save.votes[k] || [0, 0, 0];
+    return `${comboName(k)}: ${q.length}x, ${mmss(t[t.length >> 1])}, ${Math.round(q.filter((x) => x.v).length / q.length * 100)}% vitórias. Votos: ${v[2]} divertida, ${v[1]} mais ou menos, ${v[0]} chata`;
+  }).join('\n') || 'Jogue uma fase para ver os números.';
 
   function result() {
-    const won = S.won, v = save.votes, c = S.card, k = c && LIST[c.i];
-    const title = c ? (!c.was ? 'Nova carta!' : c.now > c.was ? `Subiu para o nível ${c.now}!` : k.name) : won ? 'A carta escapou' : 'Quase lá!';
+    const won = S.won, v = save.votes, key = S.key, c = S.card, k = c && LIST[c.i], isLab = S.lab, last = S.stage === 4 && S.phase === 5, left = S.rounds - S.act;
+    const title = c ? (!c.was ? 'Nova carta!' : c.now > c.was ? `Subiu para o nível ${c.now}!` : k.name) : isLab && S.caught ? 'Carta conquistada!' : won ? 'A carta escapou' : 'Quase lá!';
     const text = c ? (c.n > 1 ? 'Mega Jackpot: valeu por duas cópias.' : c.now < 3 ? `${save.own[c.i]} cópia${save.own[c.i] > 1 ? 's' : ''}. Próximo nível com ${c.now === 1 ? 2 : 4}.` : 'Nível máximo.')
-      : won ? 'Fase vencida. Ela volta na próxima e aguenta menos.' : `Faltou abrir ${TUNE.rounds - S.act} cofre${TUNE.rounds - S.act > 1 ? 's' : ''}.`;
-    screen(`<div class="card end"><h1>${title}</h1>${c ? `<div class="cc zoom won g${RARITY[k.rarity].id}">${Cards.face(c.i, c.now)}</div>` : ''}<p>${text}\n${fmt(S.score)} pontos</p>
-<button class="primary" id="go">${won ? 'Próxima fase' : 'Jogar de novo'}</button>
-<div class="row vote" aria-label="O que achou da mecânica ${M.name}?"><button class="ghost">Chata</button><button class="ghost">Mais ou menos</button><button class="ghost">Divertida</button></div>
-<div class="row"><button class="ghost" id="hm">Trocar mecânica</button><button class="ghost" id="col">Coleção ${owned()}/${LIST.length}</button></div></div>`, {
-      '#go': () => { save.again[M.id] = (save.again[M.id] || 0) + 1; persist(); start(); }, '#hm': () => home(), '#col': () => album(),
-      '.vote button': (e, i) => { if (box.querySelector('.vote .sel')) return; e.classList.add('sel'); (v[M.id] = v[M.id] || [0, 0, 0])[i]++; persist(); MagicAudio.tap(); }
+      : isLab ? comboName(key) : won ? 'Fase vencida. Se voltar, a carta estará mais fácil.' : `Faltou abrir ${left} cofre${left > 1 ? 's' : ''}.`;
+    const next = won && !isLab && !last, boss = won && S.boss;
+    screen(`<div class="card end"><h1>${title}</h1>${c ? `<div class="cc zoom won g${RARITY[k.rarity].id}">${Cards.face(c.i, c.now)}</div>` : ''}<p>${boss ? `<b>Estágio ${S.stage + 1} completo!</b>` : ''}${text}\n${fmt(S.score)} pontos</p>
+<button class="primary" id="go">${next ? (boss ? 'Próximo estágio' : 'Próxima fase') : 'Jogar de novo'}</button>${next ? `<button class="ghost" id="re">${c ? 'Repetir a fase' : 'Tentar a carta de novo'}</button>` : ''}
+<div class="row vote" role="group" aria-label="O que achou desta combinação?"><button class="ghost">Chata</button><button class="ghost">Mais ou menos</button><button class="ghost">Divertida</button></div>
+<div class="row"><button class="ghost" id="hm">${isLab ? 'Laboratório' : 'Mapa'}</button><button class="ghost" id="col">Coleção ${owned()}/${LIST.length}</button></div></div>`, {
+      '#go': () => { if (next) { if (boss) { save.stage++; save.phase = 0; } else save.phase++; persist(); } start(isLab); }, '#re': () => start(), '#hm': () => (isLab ? lab() : home()), '#col': () => album(),
+      '.vote button': (e, i) => { if (box.querySelector('.vote .sel')) return; e.classList.add('sel'); (v[key] = v[key] || [0, 0, 0])[i]++; persist(); MagicAudio.tap(); }
     });
   }
-  function album(theme = save.theme) {
+  function album(theme = save.stage) {
     mode = 'menu';
     screen(`<div class="card"><h1>Coleção ${owned()}/${LIST.length}</h1><div class="themes">${THEMES.map((t, i) => `<button class="${i === theme ? 'sel' : ''}" style="--c:${t.color}">${t.name}</button>`).join('')}</div>
 <div class="grid">${LIST.filter((k) => k.theme === theme).map((k) => { const n = level(k.i); return `<button class="cc mini${n ? '' : ' miss'}${save.eq === k.i ? ' eq' : ''}" data-i="${k.i}" ${n ? '' : 'disabled'} aria-label="${n ? k.name : 'Carta não encontrada'}">${n ? Cards.face(k.i, n) : Cards.back(theme)}</button>`; }).join('')}</div>
@@ -388,8 +439,8 @@
   }
   function pause() {
     if (mode !== 'play') return;
-    mode = 'pause'; aim = null; drag = null; flips.forEach((_, i) => press(i, false));
-    screen(`<div class="card"><h1>Pausado</h1><p>${S.pet ? 'Acerte a carta para ficar com ela!' : M.hint}</p><button class="primary" id="go">Continuar</button><div class="row"><button class="ghost" id="hm">Sair</button><button class="ghost" id="snd">${soundLabel()}</button></div></div>`, {
+    mode = 'pause'; aim = null; drag = null; ACTS.reset(); flips.forEach((_, i) => press(i, false));
+    screen(`<div class="card"><h1>Pausado</h1><p>${S.pet ? M.goal : M.hint}\n${S.action.how}</p><button class="primary" id="go">Continuar</button><div class="row"><button class="ghost" id="hm">Sair</button><button class="ghost" id="snd">${soundLabel()}</button></div></div>`, {
       '#go': () => { mode = 'play'; box.hidden = true; }, '#hm': () => home(), '#snd': (e) => { MagicAudio.toggleMute(); e.textContent = soundLabel(); }
     });
   }
@@ -398,14 +449,19 @@
 
   function pop(id) { const e = $(id); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }
   function banner(s) { const e = $('banner'); e.textContent = s; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
+  function showReady() {
+    if (window.__noHud) return;
+    const e = $('ready'), q = S && S.intro, on = S && S.ready && mode === 'play'; e.hidden = !on; if (!on) return;
+    e.innerHTML = `${q ? `<div><b>${q.title}</b><p>${q.how}</p>${q.news ? `<p>${q.news}</p>` : ''}</div>` : ''}<strong>${S.ready === 'vault' ? 'Toque para soltar a bola' : 'Toque para lançar'}</strong>`;
+  }
   const last = {};
   const put = (id, v) => { if (last[id] !== v) { last[id] = v; $(id).textContent = v; } };
   function hud() {
     if (window.__noHud) return;
     put('score', fmt(S.score)); put('mult', S.turboT > 0 ? 'TURBO' : `x${S.mult}`);
-    const acts = `${S.act}/${TUNE.rounds}`;
-    if (last.acts !== acts) { last.acts = acts; $('acts').innerHTML = Array.from({ length: TUNE.rounds }, (_, i) => `<i class="${i < S.act ? 'done' : ''}"></i>`).join(''); }
-    $('fill').style.transform = `scaleX(${S.pet ? Math.max(0, S.pet.left / TUNE.capture) : S.open || S.tapT > 0 ? 1 : S.fill})`;
+    const acts = `${S.act}/${S.rounds}`;
+    if (last.acts !== acts) { last.acts = acts; $('acts').innerHTML = Array.from({ length: S.rounds }, (_, i) => `<i class="${i < S.act ? 'done' : ''}"></i>`).join(''); }
+    $('fill').style.transform = `scaleX(${S.pet ? Math.max(0, S.pet.left / M.time) : S.open || S.tapT > 0 ? 1 : S.fill})`;
     if (last.balls !== S.ballsLeft) {
       last.balls = S.ballsLeft;
       $('balls').innerHTML = Array.from({ length: TUNE.balls - 1 }, (_, i) => `<i class="${i < S.ballsLeft ? '' : 'off'}"></i>`).join('');
@@ -417,6 +473,7 @@
   function press(i, on) {
     if (on && mode !== 'play') return;
     if (on && S.tapT > 0) { tap(); return; }
+    if (on && S.ready) { releaseBall(); return; }
     if (on && !flips[i].on) MagicAudio.tick();
     flips[i].on = on; $(i ? 'btn-r' : 'btn-l').classList.toggle('on', on);
   }
@@ -430,18 +487,21 @@
   addEventListener('keydown', (e) => { if (e.key in KEYS && !e.repeat) press(KEYS[e.key], true); if (e.key === 'Escape') pause(); });
   addEventListener('keyup', (e) => { if (e.key in KEYS) press(KEYS[e.key], false); });
 
-  // A mesa é só do dash (arrastar); os flippers ficam só nos botões.
+  // A mesa é só da ação da fase; os flippers ficam só nos botões.
   const cv = $('cv'), ctx = cv.getContext('2d');
   let drag = null;
+  const at = (e) => { const q = cv.getBoundingClientRect(); return { x: (e.clientX - q.left) / q.width * W, y: (e.clientY - q.top) / q.height * H }; };
   $('stage').addEventListener('pointerdown', (e) => {
     if (mode !== 'play') return;
     if (S.tapT > 0) { tap(); return; }
-    if (drag) return;
+    if (S.ready) { releaseBall(); return; }
+    const p = at(e); if (S.hold > 0 || S.endT || (actions() && ACTS.chips.parry(p)) || drag) return;
     $('stage').setPointerCapture(e.pointerId);
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; if (S.action.down) S.action.down(p);
   });
   $('stage').addEventListener('pointermove', (e) => {
     if (!drag || drag.id !== e.pointerId || mode !== 'play' || S.tapT > 0) return;
+    if (S.action.id !== 'golpe') { if (S.action.move) S.action.move(at(e)); return; }
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y, d = Math.hypot(dx, dy);
     if (d > 14 && !aim) {
       if (S.energy >= 1 && S.balls.length && !S.hold && !dashBall().rail) { aim = { t: 0 }; MagicAudio.tick(); }
@@ -451,7 +511,7 @@
   });
   const release = (e, fire) => {
     if (!drag || drag.id !== e.pointerId) return;
-    drag = null;
+    drag = null; if (S && S.action.up) S.action.up();
     if (aim) { if (fire) dash(aim.dx, aim.dy); aim = null; }
   };
   $('stage').addEventListener('pointerup', (e) => release(e, true));
@@ -460,7 +520,7 @@
   const dashBall = () => S.balls.reduce((a, b) => (!a || b.y > a.y ? b : a), null);
   // Golpe: mira com o tempo quase parado. Trava no alvo mais próximo da direção do dedo.
   function target(b, dx, dy) {
-    const list = S.pet ? [S.pet] : S.open ? [VAULT] : M.targets(S);
+    const list = targets();
     let best = null, score = 0.3;
     for (const q of list) {
       const a = Math.abs(Math.atan2(dx * (q.y - b.y) - dy * (q.x - b.x), dx * (q.x - b.x) + dy * (q.y - b.y)));
@@ -469,7 +529,7 @@
     return best;
   }
   function dash(dx, dy) {
-    const b = dashBall(); if (!b || S.energy < 1 || mode !== 'play' || S.tapT > 0 || S.hold > 0 || b.rail || dx == null) return;
+    const b = dashBall(); if (!b || S.energy < 1 || mode !== 'play' || S.tapT > 0 || S.hold > 0 || S.ready || b.rail || dx == null) return;
     const q = target(b, dx, dy);
     if (q) { const d = Math.hypot(q.x - b.x, q.y - b.y) || 1; dx = (q.x - b.x) / d; dy = (q.y - b.y) / d; }
     S.energy -= 1; b.vx = dx * 1150; b.vy = dy * 1150; b.comet = TUNE.comet; b.grab = 4; b.ghost = 0; b.trail = [];
@@ -560,7 +620,7 @@
   function spr(s, x, y, size, k = 1) { ctx.drawImage(s, x - size * k / 2, y - size * k / 2, size * k, size * k); }
   function draw() {
     if (!bg) return;
-    ctx.setTransform(1, 0, 0, 1, 0, 0); const sky = bg[S ? S.theme * 2 + (S.act % 2) : save.theme * 2];
+    ctx.setTransform(1, 0, 0, 1, 0, 0); const sky = bg[S ? S.theme * 2 + (S.act % 2) : save.stage * 2];
     const z = S && focus ? zoom : 1, fx = focus ? focus.x : 200, fy = focus ? focus.y : 320;
     ctx.setTransform(z, 0, 0, z, fx * scale * (1 - z), fy * scale * (1 - z)); ctx.drawImage(sky, 0, 0);
     ctx.setTransform(scale * z, 0, 0, scale * z, fx * scale * (1 - z) + (Math.random() - 0.5) * shake * scale, fy * scale * (1 - z) + (Math.random() - 0.5) * shake * scale);
@@ -577,8 +637,8 @@
       disc(ctx, m.x, m.y, r - 11, '#fff');
     }
     drawVault(S.pet ? 0 : S.fill, open);
-    if (!S.pet) M.draw(S, ctx);
-    if (S.pet) drawPet(S.pet);
+    if (S.pet) { if (!S.pet.hide) drawPet(S.pet); if (!S.endT) M.draw(S, ctx); } else M.draw(S, ctx);
+    ACTS.chips.draw(ctx);
     ctx.strokeStyle = '#fff';
     for (const q of rings) { ctx.globalAlpha = 1 - q.t; ctx.lineWidth = 10 * (1 - q.t) + 1; ctx.beginPath(); ctx.arc(q.x, q.y, q.r * (1 - (1 - q.t) ** 2), 0, TAU); ctx.stroke(); }
     for (const q of bolts) {
@@ -601,7 +661,13 @@
     for (const f of flying) if (f.t > 0) { const e = f.t * f.t; spr(coinSpr, f.x + (VAULT.x - f.x) * e, f.y + (VAULT.y - f.y) * e, 24, 1.1 - e * 0.5); }
     ctx.textAlign = 'center'; ctx.font = '700 17px Fredoka, sans-serif'; ctx.lineWidth = 5; ctx.lineJoin = 'round';
     for (const f of floats) { ctx.globalAlpha = 1 - f.t / 0.8; ctx.strokeStyle = '#3a0a5e'; ctx.fillStyle = '#fff'; ctx.strokeText(f.s, f.x, f.y - f.t * 40); ctx.fillText(f.s, f.x, f.y - f.t * 40); ctx.globalAlpha = 1; }
+    if (S.action.draw) S.action.draw(ctx);
     drawBalls(tick);
+    if (S.ready) {   // a bola espera o toque, pulsando
+      const [x, y] = S.ready === 'vault' ? [VAULT.x, VAULT.y] : [378, 420], k = (clock * 1.3) % 1;
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(x, y, 14 + k * 34, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
+      disc(ctx, x, y, R + 4, '#260442'); disc(ctx, x, y, R + 2, '#fff'); disc(ctx, x + 1.5, y + 2, R - 1, '#aebcd8'); disc(ctx, x - 3, y - 3, 3.5, '#fff');
+    }
     if (S.tapT > 0) {
       ctx.fillStyle = 'rgba(38,4,66,.55)'; ctx.fillRect(-20, -20, W + 40, H + 40);
       drawVault(0, true);
@@ -646,7 +712,7 @@
       disc(ctx, b.x, b.y, R + 2, '#260442'); disc(ctx, b.x, b.y, R, fire ? '#ffd23f' : '#fff'); disc(ctx, b.x + 1.5, b.y + 2, R - 3, fire ? '#ff9f1a' : '#aebcd8'); disc(ctx, b.x - 3, b.y - 3, 3, '#fff');
     }
   }
-  // A carta que saiu do cofre: verso para cima, gira a cada acerto e só vira quando é conquistada.
+  // A carta que saiu do cofre: verso para cima, gira a cada avanço e só vira quando é conquistada.
   function drawPet(q) {
     const k = LIST[S.prize], done = S.caught ? Math.min(1, (2.2 - S.endT) * 2.2) : 0, grow = Math.min(1, 0.2 + q.t * 2), z = grow * (1 + q.hit * 0.15 + done * 1.2);
     const turn = S.caught ? done * Math.PI * 3 : (1 - (1 - q.spin) ** 2) * TAU * Math.sign(q.spin), cos = Math.cos(turn), face = S.caught && cos < 0;
@@ -658,7 +724,6 @@
     const im = face ? cardImg.front : cardImg.back; if (im.complete && im.naturalWidth) ctx.drawImage(im, -q.w / 2, -q.h / 2, q.w, q.h);
     if (face) { ctx.textAlign = 'center'; ctx.fillStyle = '#24103a'; ctx.font = '700 7.5px Fredoka, sans-serif'; ctx.fillText(k.name, 0, -q.h / 2 + 14.5, 60); ctx.font = '600 6px Fredoka, sans-serif'; ctx.fillText(RARITY[k.rarity].name, 0, q.h / 2 - 9.5); }
     ctx.restore();
-    if (!S.endT) for (let i = 0; i < q.hp; i++) { disc(ctx, q.x + (i - (q.hp - 1) / 2) * 16, q.y + 68, 6.5, '#260442'); disc(ctx, q.x + (i - (q.hp - 1) / 2) * 16, q.y + 68, 4.5, '#ffe27a'); }
   }
   function drawVault(charge, open) {
     const { x, y } = VAULT, r = VAULT.r + (S && S.tapT > 0 ? S.taps * 2.6 + 8 : S && S.hold > 0 ? (S.hold < 0.45 ? Math.sin(clock * 50) * 3 + 5 : 2) : 0);
@@ -675,15 +740,24 @@
   }
 
   // O que as mecânicas podem usar do núcleo.
-  const MODES = Modes({
+  const API = {
     W, VAULT, TAU, BUMPERS, GEMS: GEM_COLORS, get S() { return S; }, clock: () => clock,
     hit, gain, quake, word, burst, circle, rect, size, sound, power: usePower, fire, disc,
     ring: (x, y, r) => rings.push({ x, y, t: 0, r }), mark: (t) => { S.mark = Math.max(S.mark, t); }, freeze: (t) => { S.freeze = Math.max(S.freeze, t); },
     lockSound: (n) => { MagicAudio.place(); MagicAudio.pegHit(n * 3); }, fanfare: () => MagicAudio.jackpot(),
     coin: (x, y, k) => spr(coinSpr, x, y, 24, k), gem: (c, x, y, k) => spr(gemSpr[c], x, y, 40, k), poly: (pts, f) => poly(ctx, pts, f),
     coinPop: (x, y, n = 1) => { for (let i = 0; i < n && parts.length < 420; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2, v = 90 + Math.random() * (n > 1 ? 260 : 90); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.35 + Math.random() * 0.35, coin: true, r: 6 + Math.random() * 3 }); } },
-    star: (x, y, r, f = '#260442') => poly(ctx, Array.from({ length: 10 }, (_, i) => { const a = i * TAU / 10 - Math.PI / 2, q = i % 2 ? r * 0.45 : r; return [x + Math.cos(a) * q, y + Math.sin(a) * q]; }), f)
-  });
+    star: (x, y, r, f = '#260442') => poly(ctx, Array.from({ length: 10 }, (_, i) => { const a = i * TAU / 10 - Math.PI / 2, q = i % 2 ? r * 0.45 : r; return [x + Math.cos(a) * q, y + Math.sin(a) * q]; }), f),
+    petHit, caught, targets, ball: () => dashBall(), place: () => MagicAudio.place(), tick: () => MagicAudio.tick(), hurt: () => MagicAudio.hurt(), empty: () => pop('dash'),
+    bolt: (x, y, x2, y2) => { bolts.push({ x, y, x2, y2, t: 0 }); },
+    lock(x, y, open) {
+      ctx.lineCap = 'round'; ctx.lineWidth = 9; ctx.strokeStyle = '#260442'; const up = open ? 5 : 0;
+      for (const [w, c] of [[9, '#260442'], [4, '#fff']]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.arc(x, y - 7 - up, 6, Math.PI, open ? TAU * 0.92 : TAU); ctx.stroke(); }
+      ctx.fillStyle = '#260442'; ctx.beginPath(); ctx.roundRect(x - 12, y - 7, 24, 19, 5); ctx.fill(); ctx.fillStyle = open ? '#2ed573' : '#ffb800'; ctx.beginPath(); ctx.roundRect(x - 9, y - 4, 18, 13, 3); ctx.fill();
+    },
+    piece(i, x, y) { const im = cardImg.front; if (im.complete && im.naturalWidth) { const k = im.naturalWidth / 100; ctx.drawImage(im, 0, (i * 46.6) * k, 100 * k, 46.6 * k, x - 31, y - 14.5, 62, 29); } }
+  };
+  const MODES = Modes(API), ACTS = Actions(API);
 
   // ---------- Loop ----------
   let prev = 0;
@@ -691,6 +765,6 @@
   new ResizeObserver(resize).observe($('stage'));
   resize(); home();
   const test = new URLSearchParams(location.search).has('teste');
-  if (test) window.__pj = { power: usePower, save, finish, target, dashBall, home, album, detail, tap, start, step, press, dash, draw, flips, get S() { return S; }, get mode() { return mode; } };
+  if (test) window.__pj = { power: usePower, save, finish, target, targets, releaseBall, lab, MODES, ACTS, dashBall, home, album, detail, tap, start, step, press, dash, draw, flips, get S() { return S; }, get mode() { return mode; } };
   if (!test) requestAnimationFrame(loop);
 })();

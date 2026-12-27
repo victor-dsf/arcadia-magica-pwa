@@ -5,7 +5,7 @@ window.Cards = (() => {
     { id: 'r', name: 'Rara', weight: 15 }, { id: 'l', name: 'Lendária', weight: 5 }
   ];
   const THEMES = [
-    { name: 'Selva', full: 'Selva Dourada', color: '#1c9a52', dark: '#0b4a35', light: '#d6f8c0', power: 'Fôlego', about: 'Recarrega o Golpe.', sky: [['#b6f06a', '#18a558', '#0b4a56'], ['#ffe27a', '#4fb84a', '#0b5a3c']] },
+    { name: 'Selva', full: 'Selva Dourada', color: '#1c9a52', dark: '#0b4a35', light: '#d6f8c0', power: 'Fôlego', about: 'Recarrega a sua ação.', sky: [['#b6f06a', '#18a558', '#0b4a56'], ['#ffe27a', '#4fb84a', '#0b5a3c']] },
     { name: 'Pérolas', full: 'Mar de Pérolas', color: '#1583e0', dark: '#0d2f7a', light: '#c6ecff', power: 'Onda', about: 'Empurra tudo em volta.', sky: [['#3ff0e0', '#1583e0', '#3b1aa8'], ['#7dd3ff', '#2f5be0', '#1a1270']] },
     { name: 'Rubi', full: 'Dinastia Rubi', color: '#d8232f', dark: '#6e0a22', light: '#ffdcae', power: 'Bola de fogo', about: 'A bola fica imparável.', sky: [['#ffb03a', '#e8322f', '#7a0a34'], ['#ff8a6b', '#d01f55', '#560a48']] },
     { name: 'Néon', full: 'Noite Néon', color: '#7440e8', dark: '#24106e', light: '#e6d8ff', power: 'Raio', about: 'Raios acertam os alvos.', sky: [['#c49bff', '#6a35e0', '#1f0f6b'], ['#ff9be8', '#8a2be2', '#1b0b57']] },
@@ -141,11 +141,5 @@ window.Cards = (() => {
   }
   // Cópias viram nível: 1, 2 e 4 cópias.
   const levelOf = (n) => (n >= 4 ? 3 : n >= 2 ? 2 : n >= 1 ? 1 : 0);
-  function draw(theme, own, min = 0) {
-    const pool = LIST.filter((k) => k.theme === theme && k.rarity >= min);
-    const pick = () => { let r = Math.random() * pool.reduce((a, k) => a + RARITY[k.rarity].weight, 0); return pool.find((k) => (r -= RARITY[k.rarity].weight) <= 0) || pool[0]; };
-    let k = pick(); if (levelOf(own[k.i] || 0) === 3 || (own[k.i] && Math.random() < 0.4)) k = pick();   // menos repetidas
-    return k.i;
-  }
-  return { RARITY, THEMES, LIST, sprite, table, face, back, levelOf, draw };
+  return { RARITY, THEMES, LIST, sprite, table, face, back, levelOf };
 })();
