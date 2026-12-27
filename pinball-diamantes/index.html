@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#3a0d60" />
+  <meta name="robots" content="noindex" />
+  <title>Pinball Diamantes (protótipo)</title>
+  <link rel="icon" href="./icon-192.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="preload" href="./font/fredoka.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="./style.css?v=1" />
+</head>
+<body>
+  <div class="shell">
+    <header class="hud">
+      <button class="round" id="btn-pause" aria-label="Pausar">II</button>
+      <div class="goal" id="goal" role="img"><div id="acts"></div></div>
+      <div class="score"><b id="score">0</b><span><i id="prize"></i> <em id="mult">x1</em></span></div>
+      <div class="balls" id="balls" aria-label="Bolas restantes"></div>
+    </header>
+    <main id="stage"><canvas id="cv"></canvas><div id="banner" aria-live="polite"></div><div id="ready" aria-live="polite" hidden></div></main>
+    <footer class="dock">
+      <button class="flip" id="btn-l" aria-label="Flipper esquerdo">◀</button>
+      <button class="flip" id="btn-r" aria-label="Flipper direito">▶</button>
+    </footer>
+  </div>
+  <div class="modal" id="modal"></div>
+  <script src="../shared/audio.js"></script>
+  <script src="./sfx.js?v=1"></script>
+  <script src="./cards.js?v=1"></script>
+  <script src="./scene.js?v=1"></script>
+  <script src="./levels.js?v=1"></script>
+  <script src="./blocks.js?v=1"></script>
+  <script src="./table.js?v=1"></script>
+  <script src="./meta.js?v=1"></script>
+  <script src="./screens.js?v=1"></script>
+  <script src="./game.js?v=1"></script>
+</body>
+</html>
