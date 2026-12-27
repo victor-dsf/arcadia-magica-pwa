@@ -93,8 +93,3 @@ const oct = (r) => Array.from({ length: 8 }, (_, i) => [Math.cos((i + 0.5) * Mat
   return { list: { impulso, golpe, dedo, ima, rebate }, stones, reset() { hold = null; } };
 };
 
-// Os estágios: seis fases cada. A fase N dá sempre a carta N do estágio; a sexta é o chefe.
-window.STAGES = [
-  { table: 'a', act: 'impulso' }, { table: 'b', act: 'golpe' }, { table: 'c', act: 'dedo' }, { table: 'd', act: 'ima' },
-  { mix: [[['a', 'ima']], [['b', 'impulso'], ['c', 'golpe']], [['d', 'dedo'], ['a', 'rebate']], [['c', 'ima'], ['b', 'rebate']], [['d', 'golpe'], ['a', 'dedo']], [['b', 'ima'], ['d', 'impulso'], ['c', 'rebate']]] }
-];

@@ -30,7 +30,7 @@ button:focus-visible, summary:focus-visible { outline: 3px solid #fff; outline-o
 .way i { position: relative; z-index: 1; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 18px; background: #f8ebcb; border: 3px solid #cfae68; } .way small { font-size: 12px; font-weight: 600; line-height: 1; }
 .way .done i { background: var(--metal); border-color: var(--ink); color: var(--ink); } .way .now i { background: var(--green); border-color: var(--ink); color: #fff; animation: tap 1s ease-in-out infinite; } .way .now { color: var(--text); }
 .way .prize i { width: 32px; height: 40px; border-radius: 7px; margin-top: -1px; } .way .prize.now i, .way .prize.done i { background: linear-gradient(#a35fe0, #5a1f9a); color: #ffdc50; } #ready .way b { font-size: 17px; color: inherit; }
-.jk { display: block; } .built { justify-self: center; padding: 3px 12px; border-radius: 12px; background: var(--metal); font-weight: 700; } .aim { font-weight: 700; color: #0a6a32; }
+.built { justify-self: center; padding: 3px 12px; border-radius: 12px; background: var(--metal); font-weight: 700; } .aim { font-weight: 700; color: #0a6a32; }
 .score { text-shadow: var(--outline); margin-left: auto; text-align: right; line-height: 1; font-variant-numeric: tabular-nums; }
 .score b { font-size: 21px; display: block; }
 .score span { color: #ffdc50; font-size: 14px; font-weight: 600; } .score i, .score em { font-style: normal; } .score i { color: #9df5b4; } .score i:not(:empty)::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 2px; border-radius: 50%; background: var(--metal); } .score span { white-space: nowrap; }
@@ -95,15 +95,23 @@ section { display: grid; gap: 8px; padding-top: 12px; border-top: 2px solid var(
 .themes button { position: relative; } .lk { width: 20px; height: 20px; } .themes .lk { position: absolute; top: 4px; right: 4px; color: #fff; }
 .themes button.sel { opacity: 1; outline: 4px solid var(--ink); outline-offset: 0; box-shadow: inset 0 0 0 3px #ffd54a; }
 .card p b { display: block; color: var(--text); }
-/* Caminho das seis fases */
-.path { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; position: relative; }
-.path::before { content: ''; position: absolute; left: 8%; right: 8%; top: 24px; height: 6px; border-radius: 3px; background: #e8c25a; }
-.path button { position: relative; background: none; color: var(--text); font-size: 20px; font-weight: 700; padding: 0; display: grid; justify-items: center; gap: 3px; min-height: 70px; align-content: start; }
-.path button::before { content: ''; grid-area: 1 / 1; width: min(46px, 100%); height: 46px; border-radius: 23px; background: var(--panel); border: 3px solid #dcbf80; margin-top: 2px; }
-.path button { line-height: 1; } .path span { grid-area: 1 / 1; align-self: center; z-index: 1; }
-.path .done::before { border-color: var(--c); background: #fff; } .path .sel::before { border-color: var(--ink); background: var(--metal); }
-.path img, .path .lk { grid-area: 1 / 1; align-self: center; z-index: 1; border: 0; border-radius: 0; margin: 2px 0 0; } .path img { width: min(38px, 86%); height: auto; aspect-ratio: 1; } .path .lk { color: #a08850; }
-.path small { grid-row: 2; font-size: 12px; font-weight: 600; } .path button:disabled { opacity: .75; }
+/* Mapa em trilha: sobe de baixo para cima, um trecho por estágio */
+.modal.map-on { display: block; justify-items: normal; align-items: normal; padding: 0 0 calc(148px + env(safe-area-inset-bottom)) !important; overflow: hidden auto; overscroll-behavior: contain; }
+.maptop { position: sticky; top: 0; z-index: 3; width: 100%; max-width: 480px; margin: 0 auto; padding: max(8px, env(safe-area-inset-top)) 8px 8px; display: grid; gap: 7px; color: var(--ink); background: linear-gradient(#5f1fa0, #35105c); border-bottom: 4px solid var(--gold); }
+.jump { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; } .jump button { min-height: 44px; border-radius: 13px; background: linear-gradient(rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 55%), var(--c); color: #fff; font-size: 13px; font-weight: 700; border: 2px solid var(--ink); padding: 0; text-shadow: 0 1px 2px rgba(28, 6, 48, .9); opacity: .75; } .jump .sel { opacity: 1; border-color: #fff; box-shadow: 0 0 0 2px var(--gold); } .jump .lk { width: 13px; height: 13px; margin-right: 2px; vertical-align: -2px; }
+.map { width: 100%; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column-reverse; }
+.zone { position: relative; display: block; padding: 0; border: 0; overflow: hidden; background: radial-gradient(circle at 20% 78%, rgba(255, 255, 255, .16), transparent 38%), radial-gradient(circle at 85% 32%, rgba(255, 255, 255, .14), transparent 40%), linear-gradient(var(--d), var(--c) 30%, var(--c) 72%, var(--d)); }
+.zone svg:not(.lk) { position: absolute; inset: 0; width: 100%; height: 100%; } .zone path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; } .zone .lk path { fill: none; }
+.r1 { stroke: var(--ink); stroke-width: 26px; } .r2 { stroke: #f0a81c; stroke-width: 19px; } .r3 { stroke: #fff3b8; stroke-width: 4px; stroke-dasharray: 2 14; }
+.zone header { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(300px, 84%); padding: 9px 12px 11px; text-align: center; border-radius: 18px; background: var(--paper); border: 4px solid var(--gold); box-shadow: 0 0 0 3px var(--ink); color: var(--text); } .zone header h2 { display: block; text-align: center; font-size: 20px; } .zone header p { text-align: center; font-size: 14px; font-weight: 600; line-height: 1.25; color: var(--soft); } .zone header .lk { width: 17px; height: 17px; margin-right: 4px; vertical-align: -2px; }
+.zone figure { position: absolute; width: 96px; margin-left: -48px; text-align: center; opacity: .62; filter: grayscale(.85); } .zone figure img { width: 100%; display: block; } .zone figcaption { font-size: 13px; font-weight: 700; line-height: 1.1; color: #fff; text-shadow: var(--outline); } .zone .up { opacity: 1; filter: none; }
+.node { position: absolute; width: 60px; height: 60px; margin-left: -30px; border-radius: 50%; border: 4px solid var(--ink); background: radial-gradient(circle at 50% 30%, #fff9ea, #ecd9b0); color: var(--ink); font-size: 24px; font-weight: 700; line-height: 1; box-shadow: 0 5px 0 var(--ink), inset 0 -4px 0 rgba(90, 40, 0, .2); }
+.node:disabled { background: radial-gradient(circle at 50% 30%, #b9a6cc, #8d77a6); color: #3d2358; cursor: default; } .node.done { background: var(--metal); } .node.now { background: var(--green); color: #fff; text-shadow: 0 2px 0 #064a22; box-shadow: 0 5px 0 var(--ink), 0 0 0 6px rgba(255, 255, 255, .55); }
+.node.boss { width: 78px; height: 78px; margin-left: -39px; font-size: 26px; border-color: #7a1238; } .node.boss:not(:disabled):not(.now):not(.done) { background: linear-gradient(#ff8fa8, #c2143f); color: #fff; } .node small { display: block; font-size: 13px; font-weight: 700; }
+.node .prize { position: absolute; right: -15px; top: -11px; width: 24px; height: 32px; border-radius: 5px; border: 2px solid var(--ink); background: linear-gradient(#a35fe0, #5a1f9a); color: #ffdc50; font-style: normal; font-size: 15px; line-height: 28px; text-shadow: none; transform: rotate(10deg); } .node .got { position: absolute; right: -21px; top: -15px; width: 38px; height: 38px; }
+.node .you { position: absolute; left: 50%; bottom: 47px; width: 46px; height: 46px; margin-left: -23px; border-radius: 50%; border: 3px solid var(--gold); box-shadow: 0 0 0 2px var(--ink); object-fit: cover; object-position: 30% 0; animation: hop 1s ease-in-out infinite alternate; z-index: 2; pointer-events: none; } .node.boss .you { bottom: 66px; } .node.now { z-index: 2; } @keyframes hop { to { transform: translateY(-7px); } }
+.mapgo { position: fixed; left: 0; right: 0; bottom: calc(74px + env(safe-area-inset-bottom)); z-index: 2; max-width: 480px; margin: 0 auto; padding: 0 26px 8px; pointer-events: none; } .mapgo button { pointer-events: auto; }
+.sheet { position: fixed; inset: 0; z-index: 4; display: grid; align-items: safe center; justify-items: center; padding: 14px; overflow: auto; background: rgba(30, 6, 54, .72); } .sheet .x { position: absolute; right: 6px; top: 6px; width: 44px; height: 44px; border-radius: 50%; background: none; font-size: 20px; font-weight: 700; color: var(--soft); } .sheet h1 { padding: 0 34px; }
 .primary:disabled { background: #eadbb4; color: #6b4a78; box-shadow: none; text-shadow: none; border-color: #cfae68; }
 .opts { display: flex; flex-wrap: wrap; gap: 8px; } .opts .ghost { flex: 1 1 30%; }
 /* A bola espera o toque */
@@ -146,9 +154,7 @@ details { font-size: 14px; } summary { cursor: pointer; padding: 6px; } details 
 .end .zoom { width: min(206px, 56vw, 30dvh); } .won { animation: won .7s cubic-bezier(.3, 1.4, .5, 1); }
 .won.gr { filter: drop-shadow(0 0 16px #8fa3c8); } .won.gl { filter: drop-shadow(0 0 20px #ffb800); }
 @keyframes won { from { transform: scale(.4) rotate(-14deg); } to { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .pop, #banner.on { animation-timing-function: step-end; } .foil, .won, #ready strong, .bar i, .doors button, .full .pig, .way i, .cap #acts i { animation: none; } }
-/* O Coelho de cartola recebe o jogador por cima do painel */
-.home { margin-top: 58px; } .card .mascot { position: absolute; left: 0; right: 0; top: -80px; margin: auto; width: 104px; height: 104px; border: 5px solid var(--gold); border-radius: 50%; box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 2px #fff; object-fit: cover; object-position: 30% 0; }
+@media (prefers-reduced-motion: reduce) { .pop, #banner.on { animation-timing-function: step-end; } .foil, .won, #ready strong, .bar i, .doors button, .full .pig, .way i, .cap #acts i, .node .you { animation: none; } }
 /* Telas baixas */
-@media (max-height: 720px) { .home h1, .card .mascot, .jk { display: none; } .home { margin-top: 0; } .home { gap: 9px; padding: 12px; } .card.end .zoom { width: min(140px, 24dvh); } }
-@media (max-width: 350px) { #acts { width: 98px; } .goal { padding: 0 7px; } #ready strong { font-size: 22px; } #ready div { padding: 9px 12px; } .balls-grid button { font-size: 10.5px; } }
+@media (max-height: 720px) { .card.end .zoom { width: min(140px, 24dvh); } .sheet .card { gap: 9px; } }
+@media (max-width: 350px) { .jump button { font-size: 11.5px; } .zone figure { width: 80px; margin-left: -40px; } #acts { width: 98px; } .goal { padding: 0 7px; } #ready strong { font-size: 22px; } #ready div { padding: 9px 12px; } .balls-grid button { font-size: 10.5px; } }

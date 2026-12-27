@@ -3,7 +3,7 @@
 window.Meta = (save, persist) => {
   const RULES = {
     start: 200,                         // moedas iniciais
-    win: (phase, boss) => (boss ? 160 : 60 + phase * 10),
+    win: (phase, boss) => (boss ? 160 : 60 + phase * 4),
     lose: 15,                           // consolo por cofre aberto numa derrota
     // Desafio: menos bolas, prêmio maior. Não custa moedas, então não há o que apostar.
     levels: [{ name: 'Normal', balls: 4, x: 1 }, { name: 'Difícil', balls: 2, x: 2 }, { name: 'Mestre', balls: 1, x: 3 }],

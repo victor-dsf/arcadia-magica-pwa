@@ -1,7 +1,6 @@
 // Cenário: cada estágio tem céu, cantos, luzes e efeitos próprios, e cada jackpot constrói o próximo nível (0 a 3).
 window.Scene = (() => {
   const W = 400, H = 640, TAU = Math.PI * 2, INK = '#2b0a4a', GOLD = '#ffcf3a';
-  const VAULT = { x: 200, y: 238 };
   // O que o Coelho tem em cada nível.
   const BUILD = [['Terreno', 'Bairro', 'Centro', 'Metrópole'], ['Canoa', 'Veleiro', 'Lancha', 'Iate'], ['Banquinha', 'Lojinha', 'Joalheria', 'Tesouro real'], ['Carrinho', 'Carrão', 'Limusine', 'Jatinho'], ['Cofrinho', 'Agência', 'Banco', 'Banco Real']];
   const levelOf = (act, rounds) => Math.min(3, Math.round(act / rounds * 3));
@@ -174,7 +173,8 @@ window.Scene = (() => {
   }
 
   // ---------- Mesa completa de um estágio e nível ----------
-  function board(g, t, lv, sky, dark, rails) {
+  function board(g, t, lv, sky, dark, rails, at = [200, 238]) {
+    const VAULT = { x: at[0], y: at[1] };
     g.beginPath(); g.roundRect(0, 0, W, H, 26); g.clip();
     const { x: vx, y: vy } = VAULT, gr = g.createRadialGradient(vx, vy, 20, vx, vy, 470); sky.forEach((k, i) => gr.addColorStop([0, 0.45, 1][i], k)); g.fillStyle = gr; g.fillRect(0, 0, W, H);
     g.fillStyle = `rgba(255,255,255,${0.05 + lv * 0.025})`; for (let i = 0; i < 18; i++) { const a = i * TAU / 18; g.beginPath(); g.moveTo(vx, vy); g.arc(vx, vy, 700, a, a + TAU / 36); g.fill(); }
@@ -206,8 +206,17 @@ window.Scene = (() => {
     const s = document.documentElement.style; PAGE[t].forEach((c, i) => s.setProperty(`--p${i}`, c));
     s.setProperty('--map', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 170" width="480" height="170"><g fill="${D}" fill-opacity=".42">${art}</g></svg>`)}")`);
   }
-  // Caminho da fase: um passo por jackpot e a carta no fim.
-  const way = (act, rounds, got) => `<ol class="way" aria-label="${act} de ${rounds} jackpots">${Array.from({ length: rounds }, (_, i) => `<li class="${i < act ? 'done' : i === act ? 'now' : ''}"><i>${i < act ? '✓' : i + 1}</i><small>${i < act ? 'Feito' : 'Jackpot'}</small></li>`).join('')}<li class="prize ${got ? 'done' : act >= rounds ? 'now' : ''}"><i><b>★</b></i><small>Carta</small></li></ol>`;
+  // Quadro redondo do mapa: o mesmo cenário dos cantos, no nível pedido.
+  const seen = {};
+  function vignette(t, lv) {
+    const id = `${t}${lv}`; if (seen[id]) return seen[id];
+    const c = document.createElement('canvas'); c.width = c.height = 236; const g = c.getContext('2d'); g.scale(2, 2); g.translate(-3, -516);
+    g.save(); g.beginPath(); g.roundRect(7, 520, 110, 110, 30); g.clip(); CORNERS[t](g, lv, 0, 1); g.restore();
+    for (const [w, k] of [[8, INK], [4.5, GOLD]]) { g.lineWidth = w; g.strokeStyle = k; g.beginPath(); g.roundRect(7, 520, 110, 110, 30); g.stroke(); }
+    return (seen[id] = c.toDataURL());
+  }
+  // Caminho da fase: um passo por jackpot e, no fim, a carta ou a vitória.
+  const way = (act, rounds, got, card = true) => `<ol class="way" aria-label="${act} de ${rounds} jackpots">${Array.from({ length: rounds }, (_, i) => `<li class="${i < act ? 'done' : i === act ? 'now' : ''}"><i>${i < act ? '✓' : i + 1}</i><small>${i < act ? 'Feito' : 'Jackpot'}</small></li>`).join('')}<li class="prize ${got ? 'done' : act >= rounds ? 'now' : ''}"><i><b>★</b></i><small>${card ? 'Carta' : 'Vitória'}</small></li></ol>`;
 
-  return { BUILD, levelOf, board, bulb, ambient, page, way, disc, poly, metal, cash, note, spark, jewel };
+  return { BUILD, levelOf, board, bulb, ambient, page, vignette, way, disc, poly, metal, cash, note, spark, jewel };
 })();
