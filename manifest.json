@@ -1,7 +1,7 @@
 {
-  "name": "Arcadia Mágica — Protótipos v3",
+  "name": "Arcadia Mágica — Protótipos v4",
   "short_name": "Arcadia Mágica",
-  "description": "Pinball Encantado (4 biomas + álbum de bichos) e Bolha Guardiã (Filler Mágico)!",
+  "description": "Pinball Encantado (com Dash por arraste + 4 biomas) e Parry Mágico (duelo de esfera teleguiada)!",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2b0f4c" />
+  <title>Parry Mágico — Duelo de Esfera</title>
+  <meta name="description" content="Rebata a esfera mágica teleguiada no milissegundo exato! A cada parry ela acelera mais — derrote rivais e chefes!" />
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="icon" href="../assets/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="top-actions">
+        <a href="../index.html" class="icon-btn" id="btn-home" aria-label="Voltar ao Hub">←</a>
+        <button class="icon-btn" id="btn-sound" aria-label="Som">🔊</button>
+        <button class="shop-pill" id="btn-shop">🛍️ Loja</button>
+      </div>
+      <div class="stats-row">
+        <div class="stat-pill">
+          <span class="stat-label">ONDA</span>
+          <strong id="wave-val">1</strong>
+        </div>
+        <div class="stat-pill stat-score">
+          <span class="stat-label">MOEDAS 🪙</span>
+          <strong id="coins-val">0</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mascot & Rally Banner -->
+    <section class="mascot-banner" id="mascot-banner">
+      <div class="mascot-avatar-wrap" id="mascot-wrap">
+        <img src="../assets/miau-mascot.jpg" alt="Gato Bruxo" class="mascot-img" />
+      </div>
+      <div class="mascot-info">
+        <div class="speech-bubble" id="mascot-speech">Espere a esfera entrar no anel dourado e toque PARRY! ⚔️</div>
+        <div class="status-meta">
+          <div class="hearts-bar" id="hearts-bar">❤️❤️❤️</div>
+          <div class="rally-pill" id="rally-pill">🔥 Rally 0×</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Arena Canvas -->
+    <main class="board-stage">
+      <canvas id="game-canvas"></canvas>
+      <div class="event-banner" id="event-banner" aria-live="polite"></div>
+    </main>
+
+    <!-- Bottom 1-Hand Action Controls -->
+    <footer class="controls-dock">
+      <button class="parry-btn" id="btn-parry">
+        <span class="parry-ico">⚔️</span>
+        <span class="parry-txt" id="parry-txt">PARRY!</span>
+      </button>
+      <button class="special-btn" id="btn-special" disabled>
+        <span class="sp-ico">⏳</span>
+        <span class="sp-lbl" id="sp-lbl">0%</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Start Modal -->
+  <div class="modal-backdrop" id="modal-start">
+    <div class="modal-card">
+      <div class="modal-mascot-ring">
+        <img src="../assets/miau-mascot.jpg" alt="Gato Bruxo" />
+      </div>
+      <h1>Parry Mágico</h1>
+      <p class="modal-subtitle">Timing perfeito, velocidade absurda e duelos contra Chefes!</p>
+      <ul class="howto-list">
+        <li><span class="howto-ico">🔴</span><span>Quando a esfera ficar <strong>vermelha</strong>, ela está te perseguindo!</span></li>
+        <li><span class="howto-ico">⚔️</span><span>Toque em <strong>PARRY</strong> (ou na arena) quando ela entrar no <strong>Anel Dourado</strong> — acertar no centro dá <strong>CRÍTICO ×2</strong> com impacto congelado!</span></li>
+        <li><span class="howto-ico">⏳</span><span>Encha a barra de <strong>Foco Mágico</strong> para ativar câmera lenta em rallies insanos!</span></li>
+      </ul>
+      <div class="modal-btn-stack">
+        <button class="btn-primary" id="btn-play">⚔️ Entrar na Arena</button>
+        <button class="btn-secondary" id="btn-open-shop-start">🛍️ Loja de Evoluções</button>
+      </div>
+      <div class="best-footnote" id="start-best-note"></div>
+    </div>
+  </div>
+
+  <!-- Permanent Shop Modal -->
+  <div class="modal-backdrop hidden" id="modal-shop">
+    <div class="modal-card">
+      <div class="shop-header">
+        <h2>🛍️ Oficina do Parry</h2>
+        <button class="close-x" id="btn-close-shop" aria-label="Fechar">✕</button>
+      </div>
+      <p class="modal-subtitle">Saldo: <strong id="shop-balance">0 🪙</strong> — melhorias permanentes!</p>
+      <div class="upgrade-list" id="shop-list"></div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="modal-backdrop hidden" id="modal-gameover">
+    <div class="modal-card">
+      <div class="modal-mascot-ring small">
+        <img src="../assets/miau-mascot.jpg" alt="Gato Bruxo" />
+      </div>
+      <h2 id="go-title">Nocauteado! 🙀</h2>
+      <p class="modal-subtitle" id="go-subtitle">Evolua na Loja e volte para bater seu recorde de Rally!</p>
+      <div class="summary-grid">
+        <div class="summary-box gold">
+          <span>ONDA</span>
+          <strong id="go-wave">1</strong>
+        </div>
+        <div class="summary-box">
+          <span>MELHOR RALLY</span>
+          <strong id="go-rally">0×</strong>
+        </div>
+        <div class="summary-box">
+          <span>PERFEITOS ✨</span>
+          <strong id="go-perfects">0</strong>
+        </div>
+        <div class="summary-box gold">
+          <span>GANHO 🪙</span>
+          <strong id="go-earned">+0</strong>
+        </div>
+      </div>
+      <div class="modal-btn-stack">
+        <button class="btn-primary" id="btn-restart">⚔️ Jogar de Novo</button>
+        <button class="btn-secondary" id="btn-shop-go">🛍️ Evoluir na Loja</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../shared/audio.js"></script>
+  <script src="../shared/daily.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>

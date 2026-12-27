@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#381661" />
-  <title>Arcadia Mágica — Protótipos v3</title>
-  <meta name="description" content="Pinball Encantado (inspirado no Pokémon Pinball 2026) e Bolha Guardiã — 100% offline para Android!" />
+  <title>Arcadia Mágica — Protótipos v4</title>
+  <meta name="description" content="Pinball Encantado com Dash por arraste + Parry Mágico estilo Blade Ball — 100% offline para Android!" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./assets/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -90,7 +90,7 @@
       text-transform: uppercase; padding: 3px 9px; border-radius: 99px; margin-bottom: 5px;
     }
     .genre-pinball { background: #fff0c2; color: #9e5200; }
-    .genre-bolha { background: #dff8ff; color: #076c85; }
+    .genre-parry { background: #ffe0ec; color: #b51452; }
 
     .card-meta h2 { font-family: 'Fredoka', sans-serif; font-size: 22.5px; line-height: 1.1; color: var(--ink); margin-bottom: 4px; }
     .card-meta p { font-size: 13px; font-weight: 700; color: var(--ink-soft); line-height: 1.3; }
@@ -106,7 +106,7 @@
       padding: 9px 18px; border-radius: 14px; border: 2px solid #fff3bd; white-space: nowrap;
     }
     .cta-pinball { background: linear-gradient(180deg, #ffaa24 0%, #e66a00 100%); box-shadow: 0 4px 0 #944000; }
-    .cta-bolha { background: linear-gradient(180deg, #32d2db 0%, #0d92a8 100%); box-shadow: 0 4px 0 #075f6e; }
+    .cta-parry { background: linear-gradient(180deg, #ff477e 0%, #c81052 100%); box-shadow: 0 4px 0 #7a0831; }
 
     .install-box {
       margin-top: auto; background: rgba(255, 250, 240, 0.92); border: 2px solid var(--gold);
@@ -117,9 +117,9 @@
     .install-text span { font-size: 12px; font-weight: 700; color: var(--ink-soft); line-height: 1.25; display: block; }
     .install-btn {
       padding: 9px 14px; border-radius: 12px; border: 2px solid #fff1b5;
-      background: linear-gradient(180deg, #ff5ca8 0%, #d81b76 100%); color: #fff;
+      background: linear-gradient(180deg, #32d2db 0%, #0d92a8 100%); color: #fff;
       font-family: 'Fredoka', sans-serif; font-size: 13.5px; font-weight: 700;
-      box-shadow: 0 3px 0 #8d0f4c; cursor: pointer; white-space: nowrap;
+      box-shadow: 0 3px 0 #075f6e; cursor: pointer; white-space: nowrap;
     }
     .install-btn.hidden { display: none; }
   </style>
@@ -127,21 +127,21 @@
 <body>
   <main class="hub-wrap">
     <header class="hub-header">
-      <h1>Arcadia Mágica v3</h1>
-      <p>Dois jogos 100% ativos, com progressão permanente e física satisfatória!</p>
+      <h1>Arcadia Mágica v4</h1>
+      <p>Pinball com Dash direcional por arraste + Duelo de Parry em alta velocidade!</p>
     </header>
 
     <section class="cards-stack">
-      <!-- Game 1: Pinball Encantado v3 -->
+      <!-- Game 1: Pinball Encantado v4 (with Swipe Dash!) -->
       <a href="./pinball-magico/index.html" class="game-card" id="card-pinball">
         <div class="card-top">
           <div class="card-icon">
             <img src="./assets/plink-mascot.jpg" alt="Pinball Encantado" />
           </div>
           <div class="card-meta">
-            <span class="card-genre genre-pinball">Pinball • 4 Biomas + Álbum</span>
+            <span class="card-genre genre-pinball">Pinball • Dash Cometa + 4 Biomas</span>
             <h2>Pinball Encantado</h2>
-            <p>Siga as setas LED, capture &amp; evolua 12 bichos, enfrente o Balão Chefe com ímã e libere Multiball!</p>
+            <p>2 flippers + arraste o dedo na mesa para disparar um Dash Cometa, capturar 12 bichos e estourar o Balão Chefe!</p>
           </div>
         </div>
         <div class="card-footer">
@@ -150,21 +150,21 @@
         </div>
       </a>
 
-      <!-- Game 2: Bolha Guardiã -->
-      <a href="./bolha-guardia/index.html" class="game-card" id="card-bolha">
+      <!-- Game 2: Parry Mágico (Blade Ball!) -->
+      <a href="./parry-magico/index.html" class="game-card" id="card-parry">
         <div class="card-top">
           <div class="card-icon">
-            <img src="./assets/miau-mascot.jpg" alt="Bolha Guardiã" />
+            <img src="./assets/miau-mascot.jpg" alt="Parry Mágico" />
           </div>
           <div class="card-meta">
-            <span class="card-genre genre-bolha">Destreza • 1 Dedo + Loja</span>
-            <h2>Bolha Guardiã</h2>
-            <p>Segure para inflar bolhas, feche o caldeirão sem ser tocado, cristalize slimes e evolua na loja!</p>
+            <span class="card-genre genre-parry">Ação • Timing + Blade Ball</span>
+            <h2>Parry Mágico</h2>
+            <p>Rebata a esfera teleguiada no milissegundo certo, acelere rallies insanos e derrote rivais e chefes!</p>
           </div>
         </div>
         <div class="card-footer">
-          <span class="record-line" id="rec-bolha">🏆 Fase 1 • 🪙 0</span>
-          <span class="play-cta cta-bolha">Jogar 🫧</span>
+          <span class="record-line" id="rec-parry">🔥 Rally 0× • 🏆 Onda 1</span>
+          <span class="play-cta cta-parry">Jogar ⚔️</span>
         </div>
       </a>
     </section>
@@ -188,8 +188,8 @@
     } catch (_) {}
 
     try {
-      const bMeta = JSON.parse(localStorage.getItem('bolha_guardia_meta_v1') || '{}');
-      document.getElementById('rec-bolha').textContent = `🏆 Fase ${bMeta.bestLevel || 1} • 🪙 ${bMeta.coins || 0}`;
+      const pm = JSON.parse(localStorage.getItem('parry_magico_meta_v1') || '{}');
+      document.getElementById('rec-parry').textContent = `🔥 Rally ${pm.bestRally || 0}× • 🏆 Onda ${pm.bestWave || 1}`;
     } catch (_) {}
 
     if ('serviceWorker' in navigator) {

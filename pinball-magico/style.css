@@ -415,6 +415,7 @@ html, body {
   padding: 14px;
   z-index: 30;
 }
+#modal-album { z-index: 45; }
 
 .modal-card {
   width: 100%;
