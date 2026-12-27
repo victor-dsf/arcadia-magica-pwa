@@ -8,19 +8,20 @@ button:focus-visible, summary:focus-visible { outline: 3px solid #fff; outline-o
 .hud { display: flex; align-items: center; gap: 6px; height: 44px; flex: none; }
 .round { width: 44px; height: 44px; border-radius: 50%; background: #64209a; font-weight: 700; font-size: 14px; flex: none; }
 .goal { display: flex; align-items: center; gap: 5px; height: 38px; padding: 0 10px; border-radius: 19px; background: #fff; color: #3a0a5e; font-size: 19px; font-variant-numeric: tabular-nums; }
-.goal.done { background: #37d67a; }
-.goal.pop { animation: pop .22s; }
+.pop { animation: pop .22s; }
 @keyframes pop { 50% { transform: scale(1.18); } }
-.ico { width: 18px; height: 18px; display: block; }
-.ico.gem { background: #12bfe6; clip-path: polygon(25% 5%, 75% 5%, 100% 38%, 50% 100%, 0 38%); }
-.ico.vault { border-radius: 50%; background: #ffb800; border: 4px solid #b85c00; }
+#acts { display: flex; gap: 4px; }
+#acts i { width: 20px; height: 20px; border-radius: 50%; background: #e4d8ee; border: 4px solid #b9a3cc; }
+#acts i.done { background: #ffd23f; border-color: #b85c00; }
+.meter { width: 64px; height: 12px; border-radius: 6px; background: #e4d8ee; overflow: hidden; }
+.meter u { display: block; height: 100%; background: #ff3d7f; transform: scaleX(0); transform-origin: left; }
 .score { margin-left: auto; text-align: right; line-height: 1; font-variant-numeric: tabular-nums; }
 .score b { font-size: 20px; display: block; }
 .score span { color: #ffd23f; font-size: 14px; font-weight: 600; }
 .balls { display: flex; gap: 3px; }
 .balls i { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #b9c6dd 70%); }
 .balls i.off { background: #64209a; }
-#stage { position: relative; flex: 1; min-height: 0; }
+#stage { position: relative; touch-action: none; flex: 1; min-height: 0; }
 #cv { position: absolute; inset: 0; margin: auto; touch-action: none; display: block; }
 #banner { position: absolute; left: 0; right: 0; top: 58%; text-align: center; font-weight: 700; font-size: 32px; color: #fff; pointer-events: none; opacity: 0;
   -webkit-text-stroke: 7px #3a0a5e; paint-order: stroke fill; }
@@ -51,4 +52,4 @@ button:focus-visible, summary:focus-visible { outline: 3px solid #fff; outline-o
 .row { display: flex; gap: 8px; }
 .ghost { flex: 1; min-height: 44px; padding: 0 12px; border-radius: 14px; background: #f1e6fa; font-size: 15px; font-weight: 600; }
 details { font-size: 14px; } summary { cursor: pointer; padding: 6px; } details p { font-size: 14px; margin-bottom: 8px; }
-@media (prefers-reduced-motion: reduce) { .goal.pop, #banner.on { animation-timing-function: step-end; } }
+@media (prefers-reduced-motion: reduce) { .pop, #banner.on { animation-timing-function: step-end; } }

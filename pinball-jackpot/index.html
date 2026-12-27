@@ -14,15 +14,14 @@
   <div class="shell">
     <header class="hud">
       <button class="round" id="btn-pause" aria-label="Pausar">II</button>
-      <div class="goal" id="goal-gems"><i class="ico gem"></i><b id="gems-left">0</b></div>
-      <div class="goal" id="goal-jack"><i class="ico vault"></i><b id="jacks-left">0</b></div>
+      <div class="goal"><div id="acts" aria-label="Cofres"></div><div class="meter"><u id="fill"></u></div></div>
       <div class="score"><b id="score">0</b><span id="mult">x1</span></div>
       <div class="balls" id="balls" aria-label="Bolas restantes"></div>
     </header>
     <main id="stage"><canvas id="cv"></canvas><div id="banner" aria-live="polite"></div></main>
     <footer class="dock">
       <button class="flip" id="btn-l" aria-label="Flipper esquerdo">◀</button>
-      <div class="dash"><span>Arraste na mesa</span><div class="pips"><i id="pip0"><u></u></i><i id="pip1"><u></u></i></div></div>
+      <div class="dash" id="dash"><span>Arraste na mesa</span><div class="pips"><i id="pip0"><u></u></i><i id="pip1"><u></u></i></div></div>
       <button class="flip" id="btn-r" aria-label="Flipper direito">▶</button>
     </footer>
   </div>
