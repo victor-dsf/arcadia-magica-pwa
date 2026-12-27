@@ -27,7 +27,7 @@ window.Actions = (G) => {
     down(p) {
       const S = G.S, q = G.targets().filter((z) => Math.hypot(z.x - p.x, z.y - p.y) < (z.r || 14) + 26).sort((m, n) => Math.hypot(m.x - p.x, m.y - p.y) - Math.hypot(n.x - p.x, n.y - p.y))[0];
       if (!q || S.open || q.lock || !spend(0.8)) return;
-      G.ring(p.x, p.y, 60); G.burst(p.x, p.y, '#ffd23f', 16); G.quake(5); G.place();
+      G.ring(p.x, p.y, 60); G.burst(p.x, p.y, '#f2cc69', 16); G.quake(5); G.place();
       if (S.M.touch) S.M.touch(S, q); else S.M.strike(S, q);
     }
   };
@@ -52,44 +52,45 @@ window.Actions = (G) => {
     }
   };
 
-  // A Casa joga fichas em direção aos flippers. Tocar na ficha devolve; no anel certo, vale mais.
+  // O Barão joga pedras de ônix em direção aos flippers. Tocar na pedra devolve; no anel certo, vale mais.
   const PERFECT = [0.58, 0.9];
-  const chips = {
+  const stones = {
     step(g, every) {
-      const S = G.S; S.chipT -= g;
-      if (S.chipT <= 0 && !S.open) { S.chipT = every * (0.85 + Math.random() * 0.3); S.chips.push({ t: 0, d: 1.95 - S.f * 0.06, tx: 95 + Math.random() * 210, x: VAULT.x, y: VAULT.y, rot: 0 }); G.tick(); }
-      for (const c of S.chips) {
+      const S = G.S; S.stoneT -= g;
+      if (S.stoneT <= 0 && !S.open) { S.stoneT = every * (0.85 + Math.random() * 0.3); S.stones.push({ t: 0, d: 1.95 - S.f * 0.06, tx: 95 + Math.random() * 210, x: VAULT.x, y: VAULT.y, rot: 0 }); G.tick(); }
+      for (const c of S.stones) {
         if (c.back != null) { c.back += g * 4; c.x += (VAULT.x - c.x) * Math.min(1, c.back); c.y += (VAULT.y - c.y) * Math.min(1, c.back); if (c.back >= 1) { c.done = true; this.land(S, c); } continue; }
         c.t += g / c.d; c.rot += g * 5; c.x = VAULT.x + (c.tx - VAULT.x) * c.t; c.y = VAULT.y + 300 * c.t;
-        if (c.t >= 1) { c.done = true; S.parry = 0; if (S.action.id === 'rebate') S.energy = 0; if (!S.pet) { S.fill = Math.max(0, S.fill - 0.06); G.word('A Casa levou!', 200, 470, 28, '#ff8fc0'); } G.burst(c.x, c.y, '#ff3d5f', 16); G.quake(6); G.hurt(); }
+        if (c.t >= 1) { c.done = true; S.parry = 0; if (S.action.id === 'rebate') S.energy = 0; if (!S.pet) { S.fill = Math.max(0, S.fill - 0.06); G.word('O Barão levou!', 200, 470, 28, '#ff8fc0'); } G.burst(c.x, c.y, '#ff3d5f', 16); G.quake(6); G.hurt(); }
       }
-      S.chips = S.chips.filter((c) => !c.done);
+      S.stones = S.stones.filter((c) => !c.done);
     },
     land(S, c) {
-      G.ring(VAULT.x, VAULT.y, 90); G.burst(VAULT.x, VAULT.y, '#ffd23f', 18); G.coinPop(VAULT.x, VAULT.y, c.good ? 14 : 6); G.quake(c.good ? 9 : 5); G.hit(c.good ? 400 : 150, VAULT.x, VAULT.y - 44);
+      G.ring(VAULT.x, VAULT.y, 90); G.burst(VAULT.x, VAULT.y, '#f2cc69', 18); G.coinPop(VAULT.x, VAULT.y, c.good ? 14 : 6); G.quake(c.good ? 9 : 5); G.hit(c.good ? 400 : 150, VAULT.x, VAULT.y - 44);
       G.gain(S.need * (c.good ? 0.075 : 0.035), VAULT.x, VAULT.y);
       const L = G.targets(); if (c.good && !S.open && !S.endT && L.length) { const q = L[Math.floor(Math.random() * L.length)]; G.bolt(VAULT.x, VAULT.y, q.x, q.y); S.M.strike(S, q); }
     },
     parry(p) {
-      const S = G.S, c = S.chips.filter((z) => z.back == null && z.t > 0.18 && Math.hypot(z.x - p.x, z.y - p.y) < 58).sort((a, b) => b.t - a.t)[0]; if (!c) return false;
+      const S = G.S, c = S.stones.filter((z) => z.back == null && z.t > 0.18 && Math.hypot(z.x - p.x, z.y - p.y) < 58).sort((a, b) => b.t - a.t)[0]; if (!c) return false;
       c.good = c.t > PERFECT[0] && c.t < PERFECT[1]; c.back = 0; G.used(); if (c.good) G.blink(0.35); G.burst(c.x, c.y, '#fff', 14); G.ring(c.x, c.y, 60); G.freeze(0.05); G.place();
-      S.parry = c.good ? S.parry + 1 : 0; G.word(c.good ? (S.parry > 1 ? `Perfeito x${S.parry}!` : 'Perfeito!') : 'Rebateu!', 200, 470, c.good ? 36 : 26, c.good ? '#ffe27a' : '#fff');
+      S.parry = c.good ? S.parry + 1 : 0; G.word(c.good ? (S.parry > 1 ? `Perfeito x${S.parry}!` : 'Perfeito!') : 'Rebateu!', 200, 470, c.good ? 36 : 26, c.good ? '#ffe9a8' : '#fff');
       if (S.action.id === 'rebate') { S.energy = Math.min(2, S.parry * 0.67); if (S.parry >= 3 && !S.pet && !S.open) { S.parry = 0; S.energy = 0; G.power(200, 330); } }
       return true;
     },
     draw(ctx) {
-      for (const c of G.S.chips) {
+      for (const c of G.S.stones) {
         const k = c.back != null ? 1 : 0.7 + c.t * 0.5, good = c.t > PERFECT[0] && c.t < PERFECT[1];
         if (c.back == null) { ctx.strokeStyle = good ? '#7dffb0' : '#fff'; ctx.lineWidth = good ? 6 : 3; ctx.beginPath(); ctx.arc(c.x, c.y, 20 * k + 3 + Math.max(0, 0.72 - c.t) * 60, 0, TAU); ctx.stroke(); }
         ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); ctx.scale(k, k);
-        G.disc(ctx, 0, 0, 20, '#fff'); G.disc(ctx, 0, 0, 18, c.back != null ? '#d98200' : '#1a0b26'); ctx.strokeStyle = '#ff3d5f'; ctx.lineWidth = 6; ctx.setLineDash([7, 8.7]); ctx.beginPath(); ctx.arc(0, 0, 15, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
-        G.disc(ctx, 0, 0, 10, '#fff'); G.star(0, 0, 8, '#d8232f'); ctx.restore();
+const oct = (r) => Array.from({ length: 8 }, (_, i) => [Math.cos((i + 0.5) * Math.PI / 4) * r, Math.sin((i + 0.5) * Math.PI / 4) * r]), O = oct(17), I = oct(9.5), lit = c.back != null;
+        G.poly(oct(21), '#fff0b8'); G.poly(oct(19), '#a8741f');   // ônix lapidado com aro de ouro
+        O.forEach((p, i) => G.poly([p, O[(i + 1) % 8], I[(i + 1) % 8], I[i]], (lit ? ['#ffe9a8', '#e6b347', '#c98f2c', '#f2cc69'] : ['#4b3a5c', '#1d1028', '#0c0512', '#2c1b3b'])[i % 4])); G.poly(I, lit ? '#fff6d8' : '#120819'); G.star(0, 0, 7, lit ? '#a8741f' : '#ff3d5f'); ctx.restore();
       }
     }
   };
-  const rebate = { id: 'rebate', name: 'Contra-ataque', label: 'Rebata as fichas', how: 'A Casa joga fichas. Toque nelas para devolver; com o anel verde, vale o dobro. Três perfeitas soltam o poder.' };
+  const rebate = { id: 'rebate', name: 'Contra-ataque', label: 'Rebata as pedras', how: 'O Barão joga pedras de ônix. Toque nelas para devolver; com o anel verde, vale o dobro. Três perfeitas soltam o poder.' };
 
-  return { list: { impulso, golpe, dedo, ima, rebate }, chips, reset() { hold = null; } };
+  return { list: { impulso, golpe, dedo, ima, rebate }, stones, reset() { hold = null; } };
 };
 
 // Os estágios: seis fases cada. A fase N dá sempre a carta N do estágio; a sexta é o chefe.

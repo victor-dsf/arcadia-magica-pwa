@@ -3,21 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#3a0a5e" />
+  <meta name="theme-color" content="#14061f" />
   <meta name="robots" content="noindex" />
   <title>Pinball Jackpot (protótipo)</title>
   <link rel="icon" href="./icon-192.png" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="preload" href="./font/fredoka.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="./style.css?v=8" />
+  <link rel="preload" href="./font/limelight.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="./style.css?v=9" />
 </head>
 <body>
   <div class="shell">
     <header class="hud">
       <button class="round" id="btn-pause" aria-label="Pausar">II</button>
       <div class="goal" id="goal"><div id="acts" aria-label="Cofres"></div><div class="meter"><u id="fill"></u></div></div>
-      <div class="score"><b id="score">0</b><span><i id="bet"></i> <em id="mult">x1</em></span></div>
+      <div class="score"><b id="score">0</b><span><i id="prize"></i> <em id="mult">x1</em></span></div>
       <div class="balls" id="balls" aria-label="Bolas restantes"></div>
     </header>
     <main id="stage"><canvas id="cv"></canvas><div id="banner" aria-live="polite"></div><div id="ready" aria-live="polite" hidden></div></main>
@@ -29,12 +30,12 @@
   </div>
   <div class="modal" id="modal"></div>
   <script src="../shared/audio.js"></script>
-  <script src="./sfx.js?v=8"></script>
-  <script src="./cards.js?v=8"></script>
-  <script src="./modes.js?v=8"></script>
-  <script src="./actions.js?v=8"></script>
-  <script src="./meta.js?v=8"></script>
-  <script src="./screens.js?v=8"></script>
-  <script src="./game.js?v=8"></script>
+  <script src="./sfx.js?v=9"></script>
+  <script src="./cards.js?v=9"></script>
+  <script src="./modes.js?v=9"></script>
+  <script src="./actions.js?v=9"></script>
+  <script src="./meta.js?v=9"></script>
+  <script src="./screens.js?v=9"></script>
+  <script src="./game.js?v=9"></script>
 </body>
 </html>

@@ -5,11 +5,11 @@ window.Cards = (() => {
     { id: 'r', name: 'Rara', weight: 15 }, { id: 'l', name: 'Lendária', weight: 5 }
   ];
   const THEMES = [
-    { name: 'Selva', full: 'Selva Dourada', color: '#1c9a52', dark: '#0b4a35', light: '#d6f8c0', power: 'Fôlego', about: 'Recarrega a sua ação.', sky: [['#b6f06a', '#18a558', '#0b4a56'], ['#ffe27a', '#4fb84a', '#0b5a3c']] },
-    { name: 'Pérolas', full: 'Mar de Pérolas', color: '#1583e0', dark: '#0d2f7a', light: '#c6ecff', power: 'Onda', about: 'Empurra tudo em volta.', sky: [['#3ff0e0', '#1583e0', '#3b1aa8'], ['#7dd3ff', '#2f5be0', '#1a1270']] },
-    { name: 'Rubi', full: 'Dinastia Rubi', color: '#d8232f', dark: '#6e0a22', light: '#ffdcae', power: 'Bola de fogo', about: 'A bola fica imparável.', sky: [['#ffb03a', '#e8322f', '#7a0a34'], ['#ff8a6b', '#d01f55', '#560a48']] },
-    { name: 'Néon', full: 'Noite Néon', color: '#7440e8', dark: '#24106e', light: '#e6d8ff', power: 'Raio', about: 'Raios acertam os alvos.', sky: [['#c49bff', '#6a35e0', '#1f0f6b'], ['#ff9be8', '#8a2be2', '#1b0b57']] },
-    { name: 'Cofre', full: 'Cofre Real', color: '#d98a00', dark: '#6b2a00', light: '#fff0b0', power: 'Chuva de ouro', about: 'Carrega o cofre na hora.', sky: [['#ff5fa8', '#c026b8', '#5a129a'], ['#ffcf4a', '#e0245e', '#6a0f5c']] }
+    { name: 'Selva', full: 'Selva Dourada', color: '#1c9a52', dark: '#0b4a35', light: '#d6f8c0', power: 'Fôlego', about: 'Recarrega a sua ação.', sky: [['#3ecf86', '#0c7048', '#04251c'], ['#a9c95a', '#1f7a43', '#06281a']] },
+    { name: 'Pérolas', full: 'Mar de Pérolas', color: '#1583e0', dark: '#0d2f7a', light: '#c6ecff', power: 'Onda', about: 'Empurra tudo em volta.', sky: [['#4fc3e8', '#14559f', '#0a123c'], ['#7fa6f5', '#27429f', '#0b0f3c']] },
+    { name: 'Rubi', full: 'Dinastia Rubi', color: '#d8232f', dark: '#6e0a22', light: '#ffdcae', power: 'Bola de fogo', about: 'A bola fica imparável.', sky: [['#f0604c', '#9c1530', '#2c0417'], ['#f28560', '#8f1545', '#28041d']] },
+    { name: 'Gala', full: 'Noite de Gala', color: '#7440e8', dark: '#24106e', light: '#e6d8ff', power: 'Raio', about: 'Raios acertam os alvos.', sky: [['#ab7ff0', '#4d239c', '#150939'], ['#e282cc', '#6a2098', '#180834']] },
+    { name: 'Cofre', full: 'Cofre Real', color: '#d98a00', dark: '#6b2a00', light: '#fff0b0', power: 'Chuva de ouro', about: 'Carrega o cofre na hora.', sky: [['#a98238', '#2b1a26', '#0b050c'], ['#cf4274', '#5e113a', '#1b0612']] }
   ];
   // nome, título, raridade, [pelo, contorno, claro, juba], orelhas, rosto, marca, lados, olhos, enfeite, frase
   const LIST = [
@@ -33,9 +33,9 @@ window.Cards = (() => {
     ['Dragão Rubi', 'Chama da Fortuna', 3, ['#e8283a', '#5a0616', '#ffd98a'], 'dragon', 'teeth', 'freckles', 'bat', 'sly', 'crown', 'Dorme em ouro porque acha macio.'],
     ['Morceguito', '', 0, ['#8a6ad8', '#2f1a6e', '#e8dcff'], 'cat', 'fang', '', 'bat', 'big', '', 'Só sai quando os letreiros acendem.'],
     ['Gato Treze', '', 0, ['#3a3050', '#120a24', '#ff9be8'], 'cat', 'muzzle', '', '', 'two', 'bow', 'Dá azar só para quem duvida.'],
-    ['Guaxinim Blefe', '', 1, ['#9aa0b8', '#33344e', '#f2f4ff'], 'round', 'muzzle', 'mask', '', 'sly', 'hat', 'Ninguém viu a carta. Nem ele.'],
-    ['Raposa Néon', '', 1, ['#ff6ad0', '#7a1468', '#fff0fb'], 'cat', 'muzzle', '', '', 'two', 'shades', 'Brilha mais que a avenida inteira.'],
-    ['Coruja Croupier', 'Olhos da Noite', 2, ['#6a55c8', '#241460', '#efe6ff'], 'cat', 'beak', 'owl', 'feather', 'big', 'hat', 'Embaralha em silêncio e nunca pisca.'],
+    ['Guaxinim Galã', '', 1, ['#9aa0b8', '#33344e', '#f2f4ff'], 'round', 'muzzle', 'mask', '', 'sly', 'hat', 'Entrou na festa sem convite. Duas vezes.'],
+    ['Raposa Diva', '', 1, ['#ff6ad0', '#7a1468', '#fff0fb'], 'cat', 'muzzle', '', '', 'two', 'shades', 'Brilha mais que a avenida inteira.'],
+    ['Coruja Maestrina', 'Olhos da Noite', 2, ['#6a55c8', '#241460', '#efe6ff'], 'cat', 'beak', 'owl', 'feather', 'big', 'hat', 'Rege o salão em silêncio e nunca pisca.'],
     ['Lobo da Meia-Noite', 'Uivo de Diamante', 3, ['#5a6ae0', '#141a5e', '#e2f0ff'], 'cat', 'muzzle', 'blaze', '', 'sly', 'crown', 'Uivou para a lua e ela pagou.'],
     ['Rato Tostão', '', 0, ['#b8b4c8', '#4a4460', '#ffd4e0'], 'mouse', 'muzzle', '', '', 'big', 'coin', 'Junta de um em um desde sempre.'],
     ['Porquinho Cofre', '', 0, ['#ff9ab4', '#a03058', '#ffd0dc'], 'cat', 'snout', '', '', 'two', 'coin', 'Balança e faz tilintar.'],

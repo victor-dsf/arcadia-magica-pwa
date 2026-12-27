@@ -5,9 +5,9 @@ window.Screens = (C) => {
   const $ = (id) => document.getElementById(id), box = $('modal');
   const fmt = (n) => Math.round(n).toLocaleString('pt-BR'), mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const svg = (d, k = 'ic') => `<svg class="${k}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-  const COIN = svg('<circle cx="12" cy="12" r="10" fill="#b85c00"/><circle cx="12" cy="11.4" r="8.6" fill="#ffb800"/><circle cx="12" cy="11.4" r="6" fill="#ffe27a"/><path d="M12 8v7" stroke="#d98200" stroke-width="2.6"/>');
+  const COIN = svg('<circle cx="12" cy="12" r="10.5" fill="#6b4415"/><circle cx="12" cy="11.5" r="9.3" fill="#ffe9a8"/><circle cx="12" cy="12" r="8.4" fill="#d99f35"/><circle cx="12" cy="12" r="6.6" fill="#f2cc69"/><path d="M12 7l3.6 5-3.6 5z" fill="#8f5a14"/><path d="M12 7l-3.6 5 3.6 5z" fill="#fff6d8"/>');
   const FIRE = svg('<path d="M12 1c1 5 7 7 7 14a7 7 0 0 1-14 0c0-3 2-4 2.5-7 1.5 1 2 2 2.5 3.5C11.5 9 12.5 5 12 1z" fill="#ff5a1f"/><path d="M12 12c.5 2.5 3 3 3 6a3 3 0 0 1-6 0c0-2.5 2.5-3 3-6z" fill="#ffe27a"/>');
-  const SAFE = svg('<rect x="2" y="3" width="20" height="17" rx="3" fill="#64209a"/><rect x="4.5" y="5.5" width="15" height="12" rx="2" fill="#ffb800"/><circle cx="12" cy="11.5" r="4" fill="#fff3c4" stroke="#7a3a00" stroke-width="1.8"/><path d="M12 7.5v8M8 11.5h8" stroke="#7a3a00" stroke-width="1.5"/><path d="M5 20v2.5M19 20v2.5" stroke="#64209a" stroke-width="3"/>');
+  const SAFE = svg('<rect x="2" y="3" width="20" height="17" rx="3" fill="#8f5a14"/><rect x="4.5" y="5.5" width="15" height="12" rx="2" fill="#f2cc69"/><circle cx="12" cy="11.5" r="4" fill="#fff3c4" stroke="#7a3a00" stroke-width="1.8"/><path d="M12 7.5v8M8 11.5h8" stroke="#7a3a00" stroke-width="1.5"/><path d="M5 20v2.5M19 20v2.5" stroke="#8f5a14" stroke-width="3"/>');
   const LOCK = svg('<path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="10" width="16" height="11" rx="3" fill="currentColor"/>', 'lk');
   const PIG = '<svg class="pig" viewBox="0 0 120 96" aria-hidden="true"><g stroke="#8a2450" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M30 78v12h14V80M76 80v10h14V76" fill="#ff8fb4"/><path d="M104 40q10-2 8-12" fill="none"/><path d="M28 24L22 8l20 8z" fill="#ff8fb4"/><ellipse cx="62" cy="50" rx="46" ry="34" fill="#ffaccb"/><ellipse cx="20" cy="54" rx="11" ry="13" fill="#ff8fb4"/><path d="M54 18h22" stroke-width="6"/></g><g fill="#8a2450"><circle cx="17" cy="52" r="2.5"/><circle cx="24" cy="52" r="2.5"/><circle cx="38" cy="40" r="4.5"/></g><path d="M40 28q14-8 26-7" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/></svg>';
   const NAV = [['jogar', 'Jogar', '<path d="M7 4l13 8-13 8z" fill="currentColor"/>'], ['desafios', 'Desafios', '<path d="M7 3h10v5a5 5 0 0 1-10 0zM10.5 13h3v4h-3zM7 17h10v4H7z" fill="currentColor"/><path d="M7 5H3q0 6 5 6M17 5h4q0 6-5 6" fill="none" stroke="currentColor" stroke-width="2"/>'],
@@ -44,27 +44,25 @@ window.Screens = (C) => {
   // ---------- Jogar ----------
   const stageOpen = (i) => save.all || !i || (save.done[i - 1] || 0) >= 6, phaseOpen = (i, p) => stageOpen(i) && (save.all || p <= (save.done[i] || 0));
   const comboName = (k) => k.split(' ').map((q) => { const [t, a] = q.split('+'); return `${MODES[t].name} + ${ACTS.list[a].name}`; }).join(', ');
-  const betCost = (x) => RULES.bets.find((b) => b.x === x).cost;
   function home() {
     C.toMenu(); const ev = meta.event(), st = save.stage, open = stageOpen(st), done = save.done[st] || 0, g = STAGES[st];
     if (!phaseOpen(st, save.phase)) save.phase = Math.min(5, open ? done : 0);
-    if (m.coins < betCost(m.bet)) m.bet = 1;
     const ph = save.phase, k = LIST[st * 6 + ph], n = save.own[k.i], rec = m.rec[`${st}:${ph}`];
     screen(`<div class="card home">${top()}<h1>Pinball Jackpot</h1>
 <div class="themes">${THEMES.map((t, i) => `<button class="${i === st ? 'sel' : ''}" style="--c:${t.color}" aria-label="Estágio ${i + 1}, ${t.name}${stageOpen(i) ? '' : ', bloqueado'}"><img src="${Cards.sprite(i * 6 + 5)}" alt="" />${stageOpen(i) ? '' : LOCK}${t.name}<small>${save.done[i] || 0}/6</small></button>`).join('')}</div>
 <p><b>Estágio ${st + 1}: ${THEMES[st].full}</b>${g.mix ? 'Mesas e ações misturadas' : `${MODES[g.table].name} + ${ACTS.list[g.act].name}`}</p>
 <div class="path" style="--c:${THEMES[st].color}">${Array.from({ length: 6 }, (_, p) => { const i = st * 6 + p, ok = phaseOpen(st, p); return `<button class="${p === ph ? 'sel ' : ''}${p < done ? 'done' : ''}" ${ok ? '' : 'disabled'} aria-label="${p === 5 ? 'Chefe' : `Fase ${p + 1}`}${ok ? '' : ', bloqueada'}">${save.own[i] ? `<img src="${Cards.sprite(i)}" alt="" />` : ok ? `<span>${p + 1}</span>` : LOCK}<small>${p === 5 ? 'Chefe' : save.own[i] ? p + 1 : ''}</small></button>`; }).join('')}</div>
 <p>${open ? `${C.newsOf(st, ph)}\n${n ? `Carta: ${k.name} (${n} cópia${n > 1 ? 's' : ''})` : `Carta ${RARITY[k.rarity].name.toLowerCase()}, ainda não encontrada`}${rec ? `. Recorde: ${fmt(rec)}` : ''}` : `Vença o chefe do estágio ${st} para abrir.`}</p>
-${open ? `<div class="bets" role="group" aria-label="Risco da fase">${RULES.bets.map((b) => `<button class="${b.x === m.bet ? 'sel' : ''}" ${m.coins < b.cost ? 'disabled' : ''} aria-pressed="${b.x === m.bet}"><b>×${b.x}</b><small>${b.cost ? `${COIN}${b.cost}` : 'Grátis'}</small></button>`).join('')}</div>
-<p class="tip">${m.bet > 1 ? `Vitória paga ×${m.bet}. Derrota custa ${betCost(m.bet)} moedas.` : 'Arrisque moedas e multiplique o prêmio.'}</p>` : ''}
-<div class="cta"><button class="primary" id="go" ${open ? '' : 'disabled'}>${open ? `Jogar ${ph === 5 ? 'o chefe' : `fase ${ph + 1}`}` : 'Bloqueado'}${open && m.bet > 1 ? `<small>Risco ×${m.bet}: ${betCost(m.bet)} moedas</small>` : ''}</button></div>
+${open ? `<div class="levels" role="group" aria-label="Desafio">${RULES.levels.map((q, i) => `<button class="${i === m.lv ? 'sel' : ''}" aria-pressed="${i === m.lv}"><b>${q.name}</b><small>${q.balls} bola${q.balls > 1 ? 's' : ''}</small><small>Prêmio ×${q.x}</small></button>`).join('')}</div>` : ''}
+<div class="cta"><button class="primary" id="go" ${open ? '' : 'disabled'}>${open ? `Jogar ${ph === 5 ? 'o chefe' : `fase ${ph + 1}`}` : 'Bloqueado'}${open ? lvNote() : ''}</button></div>
 <button class="evline" data-go="desafios">${bar(evBar(ev))}</button></div>`, {
       '.themes button': (_, i) => { save.stage = i; save.phase = Math.min(5, save.done[i] || 0); persist(); Sfx.tap(); home(); },
       '.path button': (_, i) => { save.phase = i; persist(); Sfx.tap(); home(); },
-      '.bets button': (_, i) => { m.bet = RULES.bets[i].x; persist(); Sfx.gem(i * 3); home(); },
+      '.levels button': (_, i) => { m.lv = i; persist(); Sfx.gem(i * 3); home(); },
       '#go': () => C.start()
     }, 'jogar');
   }
+  const lvNote = () => (m.lv ? `<small>${meta.level().name}: prêmio ×${meta.level().x}</small>` : '');
   const leftTxt = (n) => (n === 1 ? 'termina hoje' : `faltam ${n} dias`);
   const evBar = (ev) => { const lo = ev.got ? ev.marks[ev.got - 1].at : 0, k = ev.next ? (ev.pts - lo) / (ev.next.at - lo) : 1; return { name: `${ev.name}, ${leftTxt(ev.left)}`, txt: ev.next ? `${ev.pts}/${ev.next.at}` : 'Completo', a: k, b: k }; };
 
@@ -74,7 +72,7 @@ ${open ? `<div class="bets" role="group" aria-label="Risco da fase">${RULES.bets
     const prize = (k) => (k.skin ? `<img src="${C.ballPic(ev.skin)}" alt="Bola ${SKINS[ev.skin].name}" />` : k.vault ? SAFE : COIN);
     screen(`<div class="card">${top()}<h1>Desafios</h1>
 ${m.vaults ? `<button class="primary" id="vault">Abrir Cofre Secreto (${m.vaults})</button>` : ''}
-<section><h2>${ev.name}<small>${leftTxt(ev.left)}</small></h2><p>${ev.how} O risco multiplica.</p>${bar({ ...evBar(ev), name: ev.next ? 'Próximo prêmio' : 'Todos os prêmios ganhos' })}
+<section><h2>${ev.name}<small>${leftTxt(ev.left)}</small></h2><p>${ev.how} Difícil e Mestre multiplicam.</p>${bar({ ...evBar(ev), name: ev.next ? 'Próximo prêmio' : 'Todos os prêmios ganhos' })}
 <ol class="marks">${ev.marks.map((k, i) => `<li class="${i < ev.got ? 'done' : ''}">${prize(k)}<span>${k.skin ? 'Bola' : k.vault ? 'Cofre' : k.coins}</span><small>${i < ev.got ? 'Ganho' : k.at}</small></li>`).join('')}</ol></section>
 <section><h2>Missões de hoje<small>as três dão um Cofre</small></h2>${L.map((q) => bar({ name: `${q.t} (+${q.pay})`, txt: q.done ? 'Feito' : q.n > 999 ? `${Math.floor(q.at / 1000)}/${q.n / 1000} mil` : `${q.at}/${q.n}`, a: q.at / q.n, b: q.at / q.n })).join('')}</section>
 <section><h2>Sequência: ${m.streak}<small>recorde ${m.best}</small></h2><div class="steps">${[1, 2, 3].map((i) => `<div class="${lv >= i ? 'on' : ''}">${FIRE}<b>${i === 3 ? '3 ou mais' : i}</b><small>Cofre ${Math.round(RULES.streakFill[i] * 100)}% cheio</small></div>`).join('')}</div>
@@ -150,7 +148,7 @@ ${m.vaults ? `<button class="primary" id="vault">Abrir Cofre Secreto (${m.vaults
   function offer(S) {
     const left = Math.max(1, Math.round((1 - S.fill) * 100)), n = m.streak, near = S.fill >= 0.6, guard = RULES.guard(n), online = navigator.onLine; meta.log('viu_oferta'); persist(); Sfx.tension(2);
     screen(`<div class="card end">${top()}<h1>${near ? `Faltaram só ${left}%!` : 'Última bola perdida'}</h1>${bar({ name: `Cofre ${S.act + 1} de ${S.rounds}`, txt: `${100 - left}%`, a: 0, b: 1 - left / 100 })}
-<p>${[n >= 2 ? `Sequência de ${n} vitórias em jogo.` : '', S.bet > 1 ? `Risco ×${S.bet} em jogo.` : ''].filter(Boolean).join(' ') || 'Você continua de onde parou.'}</p>
+<p>${[n >= 2 ? `Sequência de ${n} vitórias em jogo.` : '', S.lv.x > 1 ? `Prêmio ×${S.lv.x} à espera.` : ''].filter(Boolean).join(' ') || 'Você continua de onde parou.'}</p>
 <button class="primary" id="ball" ${m.coins < RULES.extraBall ? 'disabled' : ''}>Mais uma bola<small>${RULES.extraBall} moedas</small></button>
 <button class="ghost" id="ad" ${online ? '' : 'disabled'}>Mais uma bola<small>${online ? 'Assistindo a um anúncio (simulado)' : 'O anúncio precisa de internet'}</small></button>
 ${n >= 2 ? `<button class="ghost" id="guard" ${m.coins < guard ? 'disabled' : ''}>Só guardar a sequência<small>${guard} moedas</small></button>` : ''}<button class="ghost" id="stop">Encerrar a fase</button></div>`, {
@@ -168,11 +166,11 @@ ${n >= 2 ? `<button class="ghost" id="guard" ${m.coins < guard ? 'disabled' : ''
     const title = c ? (!c.was ? 'Nova carta!' : c.now > c.was ? `Subiu para o nível ${c.now}!` : k.name) : isLab && S.caught ? 'Carta conquistada!' : won ? 'A carta escapou' : left === 1 && S.fill >= 0.6 ? 'Quase lá!' : 'Não foi desta vez';
     const text = c ? (c.n > 1 ? 'Mega Jackpot: valeu por duas cópias.' : c.now < 3 ? `${save.own[c.i]} cópia${save.own[c.i] > 1 ? 's' : ''}. Próximo nível com ${c.now === 1 ? 2 : 4}.` : 'Nível máximo.')
       : isLab ? comboName(key) : won ? 'Fase vencida. Se voltar, a carta estará mais fácil.' : `Faltou abrir ${left} cofre${left > 1 ? 's' : ''}.`;
-    const next = won && !isLab && !last, boss = won && S.boss, bet = m.coins >= betCost(m.bet) ? m.bet : 1;
+    const next = won && !isLab && !last, boss = won && S.boss;
     const streak = q && (q.streak.kept ? `Sequência de ${m.streak} guardada` : won ? `Sequência: ${m.streak}` : q.streak.was > 1 ? `A sequência de ${q.streak.was} acabou` : '');
     screen(`<div class="card end">${q ? top() : ''}<h1>${title}</h1>${c ? `<div class="cc zoom won g${RARITY[k.rarity].id}">${Cards.face(c.i, c.now)}</div>` : ''}<p>${boss ? `<b>Estágio ${S.stage + 1} completo!</b>` : ''}${text}\n${fmt(S.score)} pontos${q && q.record ? ', novo recorde' : ''}</p>
-${q ? `<div class="earn">${COIN}<b>+${fmt(q.coins)}</b><small>${[q.bet > 1 ? `Risco ×${q.bet}` : S.bet > 1 && !won ? 'Risco perdido' : '', q.bonus ? `bônus de ${Math.round(q.bonus * 100)}%` : ''].filter(Boolean).join(', ')}${streak ? `<br />${streak}` : ''}</small></div>${q.bars.slice(0, 3).map(bar).join('')}${q.notes.length ? `<ul class="notes">${q.notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}` : ''}
-<div class="cta">${q && m.vaults ? `<button class="ghost gold" id="vault">Abrir Cofre Secreto (${m.vaults})</button>` : ''}<button class="primary" id="go">${next ? (boss ? 'Próximo estágio' : 'Próxima fase') : 'Jogar de novo'}${!isLab && bet > 1 ? `<small>Risco ×${bet}: ${betCost(bet)} moedas</small>` : ''}</button></div>
+${q ? `<div class="earn">${COIN}<b>+${fmt(q.coins)}</b><small>${[q.x > 1 ? `${S.lv.name} ×${q.x}` : '', q.bonus ? `bônus de ${Math.round(q.bonus * 100)}%` : ''].filter(Boolean).join(', ')}${streak ? `<br />${streak}` : ''}</small></div>${q.bars.slice(0, 3).map(bar).join('')}${q.notes.length ? `<ul class="notes">${q.notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}` : ''}
+<div class="cta">${q && m.vaults ? `<button class="ghost gold" id="vault">Abrir Cofre Secreto (${m.vaults})</button>` : ''}<button class="primary" id="go">${next ? (boss ? 'Próximo estágio' : 'Próxima fase') : 'Jogar de novo'}${isLab ? '' : lvNote()}</button></div>
 <div class="row">${next ? `<button class="ghost" id="re">${c ? 'Repetir a fase' : 'Tentar a carta de novo'}</button>` : ''}<button class="ghost" id="hm">${isLab ? 'Laboratório' : 'Mapa'}</button></div>
 <div class="row vote" role="group" aria-label="O que achou desta combinação?"><button class="ghost">Chata</button><button class="ghost">Mais ou menos</button><button class="ghost">Divertida</button></div></div>`, {
       '#go': () => { if (next) { if (boss) { save.stage++; save.phase = 0; } else save.phase++; persist(); } C.start(isLab); }, '#re': () => C.start(), '#hm': () => (isLab ? lab() : home()), '#vault': () => vault(() => { S.sum = { ...q, bars: q.bars.map((z) => ({ ...z, a: z.b })), seen: true }; result(S); }),
@@ -184,7 +182,7 @@ ${q ? `<div class="earn">${COIN}<b>+${fmt(q.coins)}</b><small>${[q.bet > 1 ? `Ri
   // ---------- Teste ----------
   let install = null; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); install = e; });
   const soundLabel = () => `Som: ${Sfx.isMuted() ? 'desligado' : 'ligado'}`;
-  const LOGS = { risco1: 'Fases sem risco', risco2: 'Fases com risco ×2', risco5: 'Fases com risco ×5', viu_oferta: 'Viu a oferta de bola extra', bola_moedas: 'Pagou com moedas', bola_anuncio: 'Viu o anúncio', guardou: 'Guardou a sequência', viu_cofrinho: 'Tocou no cofrinho', cofrinho: 'Simulou a compra', bolas: 'Bolas compradas' };
+  const LOGS = { Normal: 'Fases no Normal', 'Difícil': 'Fases no Difícil', Mestre: 'Fases no Mestre', viu_oferta: 'Viu a oferta de bola extra', bola_moedas: 'Pagou com moedas', bola_anuncio: 'Viu o anúncio', guardou: 'Guardou a sequência', viu_cofrinho: 'Tocou no cofrinho', cofrinho: 'Simulou a compra', bolas: 'Bolas compradas' };
   const stats = () => [...new Set(save.runs.map((x) => x.k))].map((k) => {
     const q = save.runs.filter((x) => x.k === k), t = q.map((x) => x.s).sort((a, b) => a - b), v = save.votes[k] || [0, 0, 0];
     return `${comboName(k)}: ${q.length}x, ${mmss(t[t.length >> 1])}, ${Math.round(q.filter((x) => x.v).length / q.length * 100)}% vitórias. Votos: ${v[2]} divertida, ${v[1]} mais ou menos, ${v[0]} chata`;
@@ -210,8 +208,8 @@ ${q ? `<div class="earn">${COIN}<b>+${fmt(q.coins)}</b><small>${[q.bet > 1 ? `Ri
     }, 'teste');
   }
   function pause(S, hint) {
-    const lose = !S.lab && S.launched && (m.streak > 0 || S.bet > 1);
-    screen(`<div class="card"><h1>Pausado</h1><p>${hint}</p><button class="primary" id="go">Continuar</button><div class="row"><button class="ghost" id="hm">Sair</button><button class="ghost" id="snd">${soundLabel()}</button></div>${lose ? `<p class="tip">Sair conta como derrota${m.streak > 0 ? ` e zera a sequência de ${m.streak}` : ''}.</p>` : ''}</div>`, {
+    const lose = !S.lab && S.launched && m.streak > 0;
+    screen(`<div class="card"><h1>Pausado</h1><p>${hint}</p><button class="primary" id="go">Continuar</button><div class="row"><button class="ghost" id="hm">Sair</button><button class="ghost" id="snd">${soundLabel()}</button></div>${lose ? `<p class="tip">Sair conta como derrota e zera a sequência de ${m.streak}.</p>` : ''}</div>`, {
       '#go': () => C.resume(), '#hm': () => C.quit(), '#snd': (e) => { Sfx.toggleMute(); e.textContent = soundLabel(); }
     });
   }
