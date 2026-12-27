@@ -1,7 +1,7 @@
 {
-  "name": "Arcadia Mágica — Protótipos",
+  "name": "Arcadia Mágica — Protótipos v2",
   "short_name": "Arcadia Mágica",
-  "description": "Dois joguinhos mágicos offline para celular: Miau Rúnico e Plink Zero!",
+  "description": "Dois jogos de física 2D offline para Android: Pinball Mágico e Máquina de Moedas!",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

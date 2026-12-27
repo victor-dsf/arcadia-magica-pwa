@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#310e4e" />
+  <title>Pinball Mágico — Coelho Mágico</title>
+  <meta name="description" content="Pinball roguelite com 2 flippers, bumpers musicais, multiball e poderes mágicos!" />
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="icon" href="../assets/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="top-actions">
+        <a href="../index.html" class="icon-btn" id="btn-home" aria-label="Voltar ao Hub">←</a>
+        <button class="icon-btn" id="btn-sound" aria-label="Som">🔊</button>
+        <button class="mode-pill" id="btn-mode" title="Alternar Modo">🎩 Show</button>
+      </div>
+      <div class="stats-row">
+        <div class="stat-pill">
+          <span class="stat-label">FASE</span>
+          <strong id="stage-val">1</strong>
+        </div>
+        <div class="stat-pill stat-score">
+          <span class="stat-label">MOEDAS</span>
+          <strong id="score-val">0</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- Rabbit Mascot Status Banner -->
+    <section class="mascot-banner">
+      <div class="mascot-avatar-wrap" id="mascot-wrap">
+        <img src="../assets/plink-mascot.jpg" alt="Coelho Mágico" class="mascot-img" />
+      </div>
+      <div class="mascot-info">
+        <div class="speech-bubble" id="mascot-speech">Estoure todas as Gemas Douradas e ative o Multiball! 🎩</div>
+        <div class="status-meta">
+          <div class="orbs-bar" id="orbs-bar" aria-label="Orbes restantes"></div>
+          <div class="gems-left-pill" id="gems-left-pill">💎 0/10</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pinball Table Canvas -->
+    <main class="board-stage">
+      <canvas id="game-canvas"></canvas>
+      <div class="event-banner" id="event-banner" aria-live="polite"></div>
+    </main>
+
+    <!-- Dedicated 2-Flipper Arcade Buttons (Multitouch Ready!) -->
+    <footer class="flipper-dock">
+      <button class="flipper-btn left" id="btn-left" aria-label="Flipper Esquerdo">
+        <span class="flip-arrow">◀</span>
+        <span class="flip-txt">ESQ</span>
+      </button>
+      <button class="launch-mini-btn hidden" id="btn-launch" aria-label="Lançar Orbe">✨ LANÇAR</button>
+      <button class="flipper-btn right" id="btn-right" aria-label="Flipper Direito">
+        <span class="flip-txt">DIR</span>
+        <span class="flip-arrow">▶</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Start Modal -->
+  <div class="modal-backdrop" id="modal-start">
+    <div class="modal-card">
+      <div class="modal-mascot-ring">
+        <img src="../assets/plink-mascot.jpg" alt="Coelho Mágico" />
+      </div>
+      <h1>Pinball Mágico</h1>
+      <p class="modal-subtitle">Rebata, estoure gemas douradas e libere o Multiball!</p>
+      <ul class="howto-list">
+        <li><span class="howto-ico">🕹️</span><span><strong>1 botão para cada flipper</strong> (ESQ e DIR) — pode apertar os dois juntos ou segurar para mirar!</span></li>
+        <li><span class="howto-ico">💎</span><span>Estoure todas as <strong>Gemas Douradas</strong> para avançar de fase e escolher um <strong>Poder Mágico</strong>.</span></li>
+        <li><span class="howto-ico">🔔</span><span>Acerte o <strong>Sino no topo 3×</strong> para disparar <strong>MULTIBALL (3 orbes ao mesmo tempo!)</strong>.</span></li>
+      </ul>
+      <div class="modal-btn-stack">
+        <button class="btn-primary" id="btn-play-show">🎩 Jogar Pinball</button>
+        <button class="btn-secondary" id="btn-play-daily">📅 Mesa Diária</button>
+      </div>
+      <div class="best-footnote" id="start-best-note"></div>
+    </div>
+  </div>
+
+  <!-- Stage Clear Upgrade Modal -->
+  <div class="modal-backdrop hidden" id="modal-upgrade">
+    <div class="modal-card">
+      <div class="badge-ribbon" id="upgrade-badge">FASE 1 LIMPA! 🏆</div>
+      <h2>Poderes do Coelho</h2>
+      <p class="modal-subtitle">Escolha 1 melhoria para a próxima mesa:</p>
+      <div class="upgrade-list" id="upgrade-list"></div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="modal-backdrop hidden" id="modal-gameover">
+    <div class="modal-card">
+      <div class="modal-mascot-ring small">
+        <img src="../assets/plink-mascot.jpg" alt="Coelho Mágico" />
+      </div>
+      <h2 id="go-title">Fim de Jogo!</h2>
+      <p class="modal-subtitle" id="go-subtitle">Que espetáculo de ricochetes!</p>
+      <div class="summary-grid">
+        <div class="summary-box gold">
+          <span>MOEDAS 🪙</span>
+          <strong id="go-score">0</strong>
+        </div>
+        <div class="summary-box">
+          <span>RECORDE</span>
+          <strong id="go-best">0</strong>
+        </div>
+        <div class="summary-box">
+          <span>FASES</span>
+          <strong id="go-stage">1</strong>
+        </div>
+        <div class="summary-box">
+          <span>MAX COMBO</span>
+          <strong id="go-combo">0</strong>
+        </div>
+      </div>
+      <div class="modal-btn-stack">
+        <button class="btn-primary" id="btn-restart">🎩 Jogar de Novo</button>
+        <button class="btn-secondary" id="btn-share">📲 Compartilhar Recorde</button>
+      </div>
+      <p class="share-feedback" id="share-feedback"></p>
+    </div>
+  </div>
+
+  <script src="../shared/audio.js"></script>
+  <script src="../shared/daily.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>

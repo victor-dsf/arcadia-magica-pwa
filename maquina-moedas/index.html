@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#321459" />
+  <title>Máquina de Moedas — Gato Bruxo</title>
+  <meta name="description" content="Monte sua máquina mágica de Plinko com trampolins, clonadores e bombas, solte as bolas e exploda a meta de moedas!" />
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="icon" href="../assets/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="top-actions">
+        <a href="../index.html" class="icon-btn" id="btn-home" aria-label="Voltar ao Hub">←</a>
+        <button class="icon-btn" id="btn-sound" aria-label="Som">🔊</button>
+        <button class="mode-pill" id="btn-mode" title="Alternar Modo">✨ Show 8</button>
+      </div>
+      <div class="stats-row">
+        <div class="stat-pill">
+          <span class="stat-label">RODADA</span>
+          <strong id="round-val">1/8</strong>
+        </div>
+        <div class="stat-pill stat-score">
+          <span class="stat-label">TOTAL 🪙</span>
+          <strong id="total-val">0</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- Wizard Cat Banner + Round Coin Target Bar -->
+    <section class="mascot-banner">
+      <div class="mascot-avatar-wrap" id="mascot-wrap">
+        <img src="../assets/miau-mascot.jpg" alt="Gato Bruxo" class="mascot-img" />
+      </div>
+      <div class="mascot-info">
+        <div class="speech-bubble" id="mascot-speech">Arraste suas peças para montar combos e aperte SOLTAR! ✨</div>
+        <div class="status-meta">
+          <div class="goal-wrap">
+            <div class="goal-bar">
+              <div class="goal-fill" id="goal-fill"></div>
+            </div>
+            <strong class="goal-text" id="goal-text">0 / 280 🪙</strong>
+          </div>
+          <div class="hearts-bar" id="hearts-bar">❤️❤️❤️</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Plinko Machine Stage -->
+    <main class="board-stage">
+      <canvas id="game-canvas"></canvas>
+      <div class="event-banner" id="event-banner" aria-live="polite"></div>
+    </main>
+
+    <!-- Bottom Action Bar -->
+    <footer class="controls-dock">
+      <button class="drop-btn" id="btn-drop">
+        <span class="drop-ico">✨</span>
+        <span id="drop-label">SOLTAR 3 BOLAS!</span>
+      </button>
+      <div class="running-chip hidden" id="running-chip">🔒 Mesa travada • Assistindo combos! 🪙</div>
+    </footer>
+  </div>
+
+  <!-- Start Modal -->
+  <div class="modal-backdrop" id="modal-start">
+    <div class="modal-card">
+      <div class="modal-mascot-ring">
+        <img src="../assets/miau-mascot.jpg" alt="Gato Bruxo" />
+      </div>
+      <h1>Máquina de Moedas</h1>
+      <p class="modal-subtitle">Monte combos malucos de Plinko e faça chover ouro!</p>
+      <ul class="howto-list">
+        <li><span class="howto-ico">🧩</span><span><strong>Antes de soltar:</strong> arraste suas peças mágicas (<strong>🍄 Trampolim</strong>, <strong>🌀 Clonador</strong>, <strong>🔔 Sino ×2</strong>, <strong>💥 Bomba</strong>, <strong>🍯 Cofre</strong>) pelos pinos da mesa!</span></li>
+        <li><span class="howto-ico">🔒</span><span>Na hora da queda a <strong>mesa trava</strong> — é física pura e explosão de moedas!</span></li>
+        <li><span class="howto-ico">🎯</span><span>Bata a <strong>Meta de Moedas</strong> da rodada para ganhar novas peças e deixar sua máquina ainda mais insana!</span></li>
+      </ul>
+      <div class="modal-btn-stack">
+        <button class="btn-primary" id="btn-play-show">✨ Jogar Show (8 Rodadas)</button>
+        <button class="btn-secondary" id="btn-play-daily">📅 Máquina Diária (6 Rodadas)</button>
+      </div>
+      <div class="best-footnote" id="start-best-note"></div>
+    </div>
+  </div>
+
+  <!-- Between-Rounds Piece Draft Modal -->
+  <div class="modal-backdrop hidden" id="modal-shop">
+    <div class="modal-card">
+      <div class="badge-ribbon" id="shop-badge">META BATIDA!! 🪙</div>
+      <h2 id="shop-title">Nova Peça Mágica!</h2>
+      <p class="modal-subtitle" id="shop-subtitle">Escolha 1 peça para adicionar à sua máquina:</p>
+      <div class="upgrade-list" id="shop-list"></div>
+    </div>
+  </div>
+
+  <!-- Game Over / Victory Modal -->
+  <div class="modal-backdrop hidden" id="modal-gameover">
+    <div class="modal-card">
+      <div class="modal-mascot-ring small">
+        <img src="../assets/miau-mascot.jpg" alt="Gato Bruxo" />
+      </div>
+      <h2 id="go-title">Show Completo! 🏆</h2>
+      <p class="modal-subtitle" id="go-subtitle">Que chuva lendária de moedas!</p>
+      <div class="summary-grid">
+        <div class="summary-box gold">
+          <span>TOTAL 🪙</span>
+          <strong id="go-score">0</strong>
+        </div>
+        <div class="summary-box">
+          <span>RECORDE</span>
+          <strong id="go-best">0</strong>
+        </div>
+        <div class="summary-box">
+          <span>RODADAS</span>
+          <strong id="go-rounds">0</strong>
+        </div>
+        <div class="summary-box">
+          <span>MELHOR RODADA</span>
+          <strong id="go-best-round">0</strong>
+        </div>
+      </div>
+      <div class="modal-btn-stack">
+        <button class="btn-primary" id="btn-restart">✨ Montar Nova Máquina</button>
+        <button class="btn-secondary" id="btn-share">📲 Compartilhar Recorde</button>
+      </div>
+      <p class="share-feedback" id="share-feedback"></p>
+    </div>
+  </div>
+
+  <script src="../shared/audio.js"></script>
+  <script src="../shared/daily.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>

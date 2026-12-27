@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#381661" />
-  <title>Arcadia Mágica — Protótipos Mobile</title>
-  <meta name="description" content="Teste direto no celular dois joguinhos mágicos offline: Miau Rúnico e Plink Zero!" />
+  <title>Arcadia Mágica — Protótipos v2</title>
+  <meta name="description" content="Teste direto no celular dois jogos mágicos de física 2D: Pinball Mágico e Máquina de Moedas!" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./assets/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -59,7 +59,6 @@
       font-family: 'Fredoka', sans-serif;
       font-size: 32px;
       line-height: 1.08;
-      letter-spacing: 0.3px;
       text-shadow: 0 4px 0 rgba(48, 12, 82, 0.65), 0 8px 20px rgba(32, 6, 56, 0.45);
       margin-bottom: 6px;
     }
@@ -89,12 +88,12 @@
       text-decoration: none;
       color: inherit;
       box-shadow: 0 7px 0 var(--gold-deep), 0 14px 28px rgba(26, 6, 48, 0.42);
-      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     .game-card:active {
       transform: translateY(4px);
-      box-shadow: 0 3px 0 var(--gold-deep), 0 6px 14px rgba(26, 6, 48, 0.35);
+      box-shadow: 0 3px 0 var(--gold-deep);
     }
 
     .card-top {
@@ -138,19 +137,19 @@
       margin-bottom: 5px;
     }
 
-    .genre-miau {
-      background: #ffe0f0;
-      color: #b51763;
-    }
-
-    .genre-plink {
+    .genre-pinball {
       background: #fff0c2;
       color: #9e5200;
     }
 
+    .genre-maquina {
+      background: #ffe0f0;
+      color: #b51763;
+    }
+
     .card-meta h2 {
       font-family: 'Fredoka', sans-serif;
-      font-size: 24px;
+      font-size: 23px;
       line-height: 1.1;
       color: var(--ink);
       margin-bottom: 4px;
@@ -189,14 +188,14 @@
       white-space: nowrap;
     }
 
-    .cta-miau {
-      background: linear-gradient(180deg, #ff5ca8 0%, #d81b76 100%);
-      box-shadow: 0 4px 0 #8d0f4c;
-    }
-
-    .cta-plink {
+    .cta-pinball {
       background: linear-gradient(180deg, #ffaa24 0%, #e66a00 100%);
       box-shadow: 0 4px 0 #944000;
+    }
+
+    .cta-maquina {
+      background: linear-gradient(180deg, #ff5ca8 0%, #d81b76 100%);
+      box-shadow: 0 4px 0 #8d0f4c;
     }
 
     .install-box {
@@ -249,44 +248,44 @@
 <body>
   <main class="hub-wrap">
     <header class="hub-header">
-      <h1>Arcadia Mágica</h1>
-      <p>Dois protótipos originais 100% offline para testar com 1 mão direto no celular!</p>
+      <h1>Arcadia Mágica v2</h1>
+      <p>Zero matemática, física 2D pura e viciante — escolha qual testar primeiro!</p>
     </header>
 
     <section class="cards-stack">
-      <!-- Game 1 -->
-      <a href="./miau-runico/index.html" class="game-card" id="card-miau">
+      <!-- New Game 1: Pinball Mágico -->
+      <a href="./pinball-magico/index.html" class="game-card" id="card-pinball">
         <div class="card-top">
           <div class="card-icon">
-            <img src="./assets/miau-mascot.jpg" alt="Miau Rúnico" />
+            <img src="./assets/plink-mascot.jpg" alt="Pinball Mágico" />
           </div>
           <div class="card-meta">
-            <span class="card-genre genre-miau">Turnos • Selos Mágicos</span>
-            <h2>Miau Rúnico</h2>
-            <p>Sincronize cristais 3-2-1 para fechar selos arco-íris e limpar os slimes travessos!</p>
+            <span class="card-genre genre-pinball">Pinball • 2 Flippers</span>
+            <h2>Pinball Mágico</h2>
+            <p>Controle os 2 flippers, estoure gemas douradas, ative Multiball e ganhe poderes!</p>
           </div>
         </div>
         <div class="card-footer">
-          <span class="record-line" id="rec-miau">🏆 Sem recorde ainda</span>
-          <span class="play-cta cta-miau">Jogar ✨</span>
+          <span class="record-line" id="rec-pinball">🪙 Sem recorde ainda</span>
+          <span class="play-cta cta-pinball">Jogar 🎩</span>
         </div>
       </a>
 
-      <!-- Game 2 -->
-      <a href="./plink-zero/index.html" class="game-card" id="card-plink">
+      <!-- New Game 2: Máquina de Moedas -->
+      <a href="./maquina-moedas/index.html" class="game-card" id="card-maquina">
         <div class="card-top">
           <div class="card-icon">
-            <img src="./assets/plink-mascot.jpg" alt="Plink Zero" />
+            <img src="./assets/miau-mascot.jpg" alt="Máquina de Moedas" />
           </div>
           <div class="card-meta">
-            <span class="card-genre genre-plink">Física • Pinball Mágico</span>
-            <h2>Plink Zero</h2>
-            <p>Arraste gemas em câmera lenta enquanto a orbe quica e crave 0 para o Jackpot!</p>
+            <span class="card-genre genre-maquina">Plinko Roguelite • Sinergias</span>
+            <h2>Máquina de Moedas</h2>
+            <p>Monte combos de trampolins, clonadores e bombas antes de soltar — e assista chover ouro!</p>
           </div>
         </div>
         <div class="card-footer">
-          <span class="record-line" id="rec-plink">🪙 Sem recorde ainda</span>
-          <span class="play-cta cta-plink">Jogar 🎩</span>
+          <span class="record-line" id="rec-maquina">🪙 Sem recorde ainda</span>
+          <span class="play-cta cta-maquina">Jogar ✨</span>
         </div>
       </a>
     </section>
@@ -302,25 +301,22 @@
 
   <script src="./shared/daily.js"></script>
   <script>
-    // Show local records
-    const mBest = MagicDaily.getBest('miau_endless');
-    const mDay = MagicDaily.getDailyScore('miau');
-    if (mBest > 0 || mDay > 0) {
-      document.getElementById('rec-miau').textContent = `🏆 ${mBest} pts • 📅 Hoje: ${mDay}`;
-    }
-
-    const pBest = MagicDaily.getBest('plink_show');
-    const pDay = MagicDaily.getDailyScore('plink');
+    const pBest = MagicDaily.getBest('pinball_show');
+    const pDay = MagicDaily.getDailyScore('pinball');
     if (pBest > 0 || pDay > 0) {
-      document.getElementById('rec-plink').textContent = `🪙 ${pBest} • 📅 Hoje: ${pDay}`;
+      document.getElementById('rec-pinball').textContent = `🪙 ${pBest} • 📅 Hoje: ${pDay}`;
     }
 
-    // Service Worker for offline play
+    const mBest = MagicDaily.getBest('maquina_show');
+    const mDay = MagicDaily.getDailyScore('maquina');
+    if (mBest > 0 || mDay > 0) {
+      document.getElementById('rec-maquina').textContent = `🪙 ${mBest} • 📅 Hoje: ${mDay}`;
+    }
+
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
-    // Native PWA Install Prompt on Android Chrome
     let deferredPrompt = null;
     const btnInstall = document.getElementById('btn-install');
     const installHint = document.getElementById('install-hint');
