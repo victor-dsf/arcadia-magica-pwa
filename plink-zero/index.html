@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#3c1154" />
+  <title>Plink Zero — Coelho Mágico</title>
+  <meta name="description" content="Arraste gemas mágicas em tempo real enquanto a orbe quica e crave exatamente ZERO para explodir o Jackpot!" />
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="icon" href="../assets/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="top-actions">
+        <a href="../index.html" class="icon-btn" id="btn-home" aria-label="Voltar ao Hub">←</a>
+        <button class="icon-btn" id="btn-sound" aria-label="Som">🔊</button>
+        <button class="mode-pill" id="btn-mode" title="Alternar Modo">🎩 Show 10</button>
+      </div>
+      <div class="stats-row">
+        <div class="stat-pill">
+          <span class="stat-label">RODADA</span>
+          <strong id="round-val">1/10</strong>
+        </div>
+        <div class="stat-pill stat-score">
+          <span class="stat-label">MOEDAS</span>
+          <strong id="score-val">0</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- Rabbit Mascot & Shield Banner -->
+    <section class="mascot-banner">
+      <div class="mascot-avatar-wrap" id="mascot-wrap">
+        <img src="../assets/plink-mascot.jpg" alt="Coelho Mágico" class="mascot-img" />
+      </div>
+      <div class="mascot-info">
+        <div class="speech-bubble" id="mascot-speech">Arraste as gemas na mesa e solte a Orbe para cravar ZERO! 🎩</div>
+        <div class="status-meta">
+          <div class="shield-wrap">
+            <span class="shield-ico">🛡️</span>
+            <div class="shield-bar">
+              <div class="shield-fill" id="shield-fill"></div>
+            </div>
+            <strong class="shield-text" id="shield-text">20/20</strong>
+          </div>
+          <div class="zero-counter" id="zero-counter">🎯 0 Zeros</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pinball Velvet Stage -->
+    <main class="board-stage">
+      <canvas id="game-canvas"></canvas>
+      <div class="jackpot-banner" id="jackpot-banner" aria-live="polite"></div>
+    </main>
+
+    <!-- Bottom 1-Hand Action Bar -->
+    <footer class="controls-dock">
+      <button class="action-btn primary" id="btn-drop">
+        <span class="btn-ico">✨</span>
+        <span class="btn-label" id="btn-drop-label">SOLTAR ORBE!</span>
+      </button>
+      <button class="action-btn boost hidden" id="btn-boost">
+        <span class="btn-ico">💨</span>
+        <span class="btn-label">Pulo Mágico (<span id="boost-count">1</span>)</span>
+      </button>
+      <div class="slowmo-chip hidden" id="slowmo-chip">⏳ Segure uma gema = Câmera Lenta</div>
+    </footer>
+  </div>
+
+  <!-- Start Modal -->
+  <div class="modal-backdrop" id="modal-start">
+    <div class="modal-card">
+      <div class="modal-mascot-ring">
+        <img src="../assets/plink-mascot.jpg" alt="Coelho Mágico" />
+      </div>
+      <h1>Plink Zero</h1>
+      <p class="modal-subtitle">A mesa mágica onde cravar ZERO paga Jackpot!</p>
+      <ul class="howto-list">
+        <li><span class="howto-ico">💎</span><span><strong>Arraste as gemas</strong> (<code>÷2</code>, <code>−5</code>, <code>+3</code>, <code>⇄</code>) em qualquer lugar da mesa — antes ou <strong>durante</strong> a queda!</span></li>
+        <li><span class="howto-ico">⏳</span><span>Segurar uma gema enquanto a orbe cai ativa <strong>Câmera Lenta Mágica</strong>!</span></li>
+        <li><span class="howto-ico">🪙</span><span>Faça a Orbe chegar em <strong>0 exato</strong> para estourar a chuva de moedas e ganhar novas gemas!</span></li>
+      </ul>
+      <div class="modal-btn-stack">
+        <button class="btn-primary" id="btn-play-show">🎩 Jogar Show (10 Rodadas)</button>
+        <button class="btn-secondary" id="btn-play-daily">📅 Desafio Diário (8 Orbes)</button>
+      </div>
+      <div class="best-footnote" id="start-best-note"></div>
+    </div>
+  </div>
+
+  <!-- Between-Rounds Gem Shop Modal -->
+  <div class="modal-backdrop hidden" id="modal-upgrade">
+    <div class="modal-card">
+      <div class="badge-ribbon" id="round-result-badge">JACKPOT ZERO!! 🪙</div>
+      <h2 id="upgrade-title">Oficina do Coelho</h2>
+      <p class="modal-subtitle" id="upgrade-subtitle">Escolha 1 nova gema ou truque para sua mesa:</p>
+      <div class="upgrade-list" id="upgrade-list"></div>
+    </div>
+  </div>
+
+  <!-- Game Over / Victory Modal -->
+  <div class="modal-backdrop hidden" id="modal-gameover">
+    <div class="modal-card">
+      <div class="modal-mascot-ring small">
+        <img src="../assets/plink-mascot.jpg" alt="Coelho Mágico" />
+      </div>
+      <h2 id="go-title">Espetáculo Encerrado!</h2>
+      <p class="modal-subtitle" id="go-subtitle">O público aplaudiu de pé!</p>
+      <div class="summary-grid">
+        <div class="summary-box gold">
+          <span>MOEDAS 🪙</span>
+          <strong id="go-score">0</strong>
+        </div>
+        <div class="summary-box">
+          <span>RECORDE</span>
+          <strong id="go-best">0</strong>
+        </div>
+        <div class="summary-box">
+          <span>ZEROS 🎯</span>
+          <strong id="go-zeros">0</strong>
+        </div>
+        <div class="summary-box">
+          <span>RODADAS</span>
+          <strong id="go-rounds">0</strong>
+        </div>
+      </div>
+      <div class="modal-btn-stack">
+        <button class="btn-primary" id="btn-restart">🎩 Novo Espetáculo</button>
+        <button class="btn-secondary" id="btn-share">📲 Compartilhar Resultado</button>
+      </div>
+      <p class="share-feedback" id="share-feedback"></p>
+    </div>
+  </div>
+
+  <script src="../shared/audio.js"></script>
+  <script src="../shared/daily.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>

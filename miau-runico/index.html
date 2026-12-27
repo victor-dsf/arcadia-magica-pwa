@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#3c1b66" />
+  <title>Miau Rúnico — Selos Mágicos</title>
+  <meta name="description" content="Sincronize cristais mágicos 3-2-1 para fechar selos arco-íris e proteger o caldeirão do Gato Bruxo!" />
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="icon" href="../assets/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="top-actions">
+        <a href="../index.html" class="icon-btn" id="btn-home" aria-label="Voltar ao Hub">←</a>
+        <button class="icon-btn" id="btn-sound" aria-label="Som">🔊</button>
+        <button class="mode-pill" id="btn-mode" title="Alternar Modo">✨ Infinito</button>
+      </div>
+      <div class="stats-row">
+        <div class="stat-pill stat-wave">
+          <span class="stat-label" id="wave-label">ONDA</span>
+          <strong id="wave-val">1</strong>
+        </div>
+        <div class="stat-pill stat-score">
+          <span class="stat-label">PONTOS</span>
+          <strong id="score-val">0</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mascot & Cauldron Status Banner -->
+    <section class="mascot-banner">
+      <div class="mascot-avatar-wrap" id="mascot-wrap">
+        <img src="../assets/miau-mascot.jpg" alt="Miau Bruxo" class="mascot-img" />
+      </div>
+      <div class="mascot-info">
+        <div class="speech-bubble" id="mascot-speech">Plante 3 cristais que zerem juntos para criar um Selo Mágico! ✨</div>
+        <div class="status-meta">
+          <div class="hearts-bar" id="hearts-bar" aria-label="Vidas do Caldeirão"></div>
+          <div class="wave-progress-wrap">
+            <div class="wave-progress-bar">
+              <div class="wave-progress-fill" id="wave-fill"></div>
+            </div>
+            <span class="wave-progress-text" id="wave-progress-text">0/8</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Board Canvas -->
+    <main class="board-stage">
+      <canvas id="game-canvas"></canvas>
+      <div class="combo-banner" id="combo-banner" aria-live="polite"></div>
+    </main>
+
+    <!-- Bottom 1-Hand Controls -->
+    <footer class="controls-dock">
+      <div class="crystal-tray" id="crystal-tray" role="group" aria-label="Cristais disponíveis"></div>
+      <button class="tick-btn" id="btn-tick">
+        <span class="tick-icon">⏳</span>
+        <span class="tick-text">
+          <strong>Avançar</strong>
+          <small id="tick-charges">3 cargas</small>
+        </span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Start / Quick How-To Overlay -->
+  <div class="modal-backdrop" id="modal-start">
+    <div class="modal-card">
+      <div class="modal-mascot-ring">
+        <img src="../assets/miau-mascot.jpg" alt="Miau Bruxo" />
+      </div>
+      <h1>Miau Rúnico</h1>
+      <p class="modal-subtitle">Proteja o caldeirão fechando Selos Mágicos!</p>
+      <ul class="howto-list">
+        <li><span class="howto-ico">💎</span><span>Escolha um cristal (<strong>3</strong>, <strong>2</strong> ou <strong>1</strong>) e toque no tabuleiro.</span></li>
+        <li><span class="howto-ico">🌈</span><span>Quando <strong>3+ cristais</strong> chegam a <strong>0 juntos</strong>, eles fecham um <strong>Selo Arco-Íris</strong> e limpam todos os slimes dentro!</span></li>
+        <li><span class="howto-ico">⏳</span><span>Use <strong>Avançar</strong> para disparar seus cristais na hora exata!</span></li>
+      </ul>
+      <div class="modal-btn-stack">
+        <button class="btn-primary" id="btn-play-endless">✨ Jogar Infinito</button>
+        <button class="btn-secondary" id="btn-play-daily">📅 Desafio Diário (12 turnos)</button>
+      </div>
+      <div class="best-footnote" id="start-best-note"></div>
+    </div>
+  </div>
+
+  <!-- Wave Upgrade Modal -->
+  <div class="modal-backdrop hidden" id="modal-upgrade">
+    <div class="modal-card">
+      <div class="badge-ribbon" id="upgrade-wave-badge">ONDA 1 CONCLUÍDA!</div>
+      <h2>Escolha um Amuleto</h2>
+      <p class="modal-subtitle">O Gato Bruxo abençoa sua próxima onda:</p>
+      <div class="upgrade-list" id="upgrade-list"></div>
+    </div>
+  </div>
+
+  <!-- Game Over / Daily Finish Modal -->
+  <div class="modal-backdrop hidden" id="modal-gameover">
+    <div class="modal-card">
+      <div class="modal-mascot-ring small">
+        <img src="../assets/miau-mascot.jpg" alt="Miau Bruxo" />
+      </div>
+      <h2 id="go-title">Fim da Magia!</h2>
+      <p class="modal-subtitle" id="go-subtitle">Os slimes alcançaram o caldeirão!</p>
+      <div class="summary-grid">
+        <div class="summary-box">
+          <span>PONTOS</span>
+          <strong id="go-score">0</strong>
+        </div>
+        <div class="summary-box gold">
+          <span>RECORDE</span>
+          <strong id="go-best">0</strong>
+        </div>
+        <div class="summary-box">
+          <span>SELOS 🌈</span>
+          <strong id="go-seals">0</strong>
+        </div>
+        <div class="summary-box">
+          <span>MAX COMBO</span>
+          <strong id="go-combo">0</strong>
+        </div>
+      </div>
+      <div class="modal-btn-stack">
+        <button class="btn-primary" id="btn-restart">✨ Jogar de Novo</button>
+        <button class="btn-secondary" id="btn-share">📲 Compartilhar Resultado</button>
+      </div>
+      <p class="share-feedback" id="share-feedback"></p>
+    </div>
+  </div>
+
+  <script src="../shared/audio.js"></script>
+  <script src="../shared/daily.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>

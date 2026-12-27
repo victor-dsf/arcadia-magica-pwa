@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#381661" />
+  <title>Arcadia Mágica — Protótipos Mobile</title>
+  <meta name="description" content="Teste direto no celular dois joguinhos mágicos offline: Miau Rúnico e Plink Zero!" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./assets/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-top: #321459;
+      --bg-mid: #632482;
+      --bg-warm: #c95879;
+      --bg-glow: #f2a154;
+      --cream: #fffaf0;
+      --gold: #ffd24c;
+      --gold-deep: #c97700;
+      --ink: #34164a;
+      --ink-soft: #6e4a87;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(168deg, var(--bg-top) 0%, var(--bg-mid) 44%, var(--bg-warm) 80%, var(--bg-glow) 100%);
+      color: var(--ink);
+    }
+
+    .hub-wrap {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: max(20px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .hub-header {
+      text-align: center;
+      color: #fff;
+      padding-top: 4px;
+    }
+
+    .hub-header h1 {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 32px;
+      line-height: 1.08;
+      letter-spacing: 0.3px;
+      text-shadow: 0 4px 0 rgba(48, 12, 82, 0.65), 0 8px 20px rgba(32, 6, 56, 0.45);
+      margin-bottom: 6px;
+    }
+
+    .hub-header p {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff2dc;
+      line-height: 1.35;
+      max-width: 340px;
+      margin: 0 auto;
+    }
+
+    .cards-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .game-card {
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #fffdf8 0%, #f8eeff 100%);
+      border: 3.5px solid var(--gold);
+      border-radius: 26px;
+      padding: 14px;
+      text-decoration: none;
+      color: inherit;
+      box-shadow: 0 7px 0 var(--gold-deep), 0 14px 28px rgba(26, 6, 48, 0.42);
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+    }
+
+    .game-card:active {
+      transform: translateY(4px);
+      box-shadow: 0 3px 0 var(--gold-deep), 0 6px 14px rgba(26, 6, 48, 0.35);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card-icon {
+      width: 88px;
+      height: 88px;
+      border-radius: 22px;
+      border: 3px solid var(--gold);
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 5px 14px rgba(52, 18, 88, 0.35);
+      background: #471c72;
+    }
+
+    .card-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .card-genre {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 99px;
+      margin-bottom: 5px;
+    }
+
+    .genre-miau {
+      background: #ffe0f0;
+      color: #b51763;
+    }
+
+    .genre-plink {
+      background: #fff0c2;
+      color: #9e5200;
+    }
+
+    .card-meta h2 {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 24px;
+      line-height: 1.1;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .card-meta p {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      line-height: 1.3;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 2px dashed #e5cef7;
+    }
+
+    .record-line {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink-soft);
+    }
+
+    .play-cta {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 14px;
+      border: 2px solid #fff3bd;
+      white-space: nowrap;
+    }
+
+    .cta-miau {
+      background: linear-gradient(180deg, #ff5ca8 0%, #d81b76 100%);
+      box-shadow: 0 4px 0 #8d0f4c;
+    }
+
+    .cta-plink {
+      background: linear-gradient(180deg, #ffaa24 0%, #e66a00 100%);
+      box-shadow: 0 4px 0 #944000;
+    }
+
+    .install-box {
+      margin-top: auto;
+      background: rgba(255, 250, 240, 0.92);
+      border: 2px solid var(--gold);
+      border-radius: 18px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 5px 16px rgba(24, 6, 46, 0.3);
+    }
+
+    .install-text strong {
+      display: block;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 15px;
+      color: var(--ink);
+    }
+
+    .install-text span {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      line-height: 1.25;
+      display: block;
+    }
+
+    .install-btn {
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 2px solid #fff1b5;
+      background: linear-gradient(180deg, #32d2db 0%, #0d92a8 100%);
+      color: #fff;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: 0 3px 0 #075f6e;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .install-btn.hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="hub-wrap">
+    <header class="hub-header">
+      <h1>Arcadia Mágica</h1>
+      <p>Dois protótipos originais 100% offline para testar com 1 mão direto no celular!</p>
+    </header>
+
+    <section class="cards-stack">
+      <!-- Game 1 -->
+      <a href="./miau-runico/index.html" class="game-card" id="card-miau">
+        <div class="card-top">
+          <div class="card-icon">
+            <img src="./assets/miau-mascot.jpg" alt="Miau Rúnico" />
+          </div>
+          <div class="card-meta">
+            <span class="card-genre genre-miau">Turnos • Selos Mágicos</span>
+            <h2>Miau Rúnico</h2>
+            <p>Sincronize cristais 3-2-1 para fechar selos arco-íris e limpar os slimes travessos!</p>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span class="record-line" id="rec-miau">🏆 Sem recorde ainda</span>
+          <span class="play-cta cta-miau">Jogar ✨</span>
+        </div>
+      </a>
+
+      <!-- Game 2 -->
+      <a href="./plink-zero/index.html" class="game-card" id="card-plink">
+        <div class="card-top">
+          <div class="card-icon">
+            <img src="./assets/plink-mascot.jpg" alt="Plink Zero" />
+          </div>
+          <div class="card-meta">
+            <span class="card-genre genre-plink">Física • Pinball Mágico</span>
+            <h2>Plink Zero</h2>
+            <p>Arraste gemas em câmera lenta enquanto a orbe quica e crave 0 para o Jackpot!</p>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span class="record-line" id="rec-plink">🪙 Sem recorde ainda</span>
+          <span class="play-cta cta-plink">Jogar 🎩</span>
+        </div>
+      </a>
+    </section>
+
+    <aside class="install-box">
+      <div class="install-text">
+        <strong>📲 Jogue como App no Android</strong>
+        <span id="install-hint">No Chrome, toque em ⋮ → "Adicionar à tela inicial" para jogar em tela cheia offline!</span>
+      </div>
+      <button class="install-btn hidden" id="btn-install">Instalar</button>
+    </aside>
+  </main>
+
+  <script src="./shared/daily.js"></script>
+  <script>
+    // Show local records
+    const mBest = MagicDaily.getBest('miau_endless');
+    const mDay = MagicDaily.getDailyScore('miau');
+    if (mBest > 0 || mDay > 0) {
+      document.getElementById('rec-miau').textContent = `🏆 ${mBest} pts • 📅 Hoje: ${mDay}`;
+    }
+
+    const pBest = MagicDaily.getBest('plink_show');
+    const pDay = MagicDaily.getDailyScore('plink');
+    if (pBest > 0 || pDay > 0) {
+      document.getElementById('rec-plink').textContent = `🪙 ${pBest} • 📅 Hoje: ${pDay}`;
+    }
+
+    // Service Worker for offline play
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    // Native PWA Install Prompt on Android Chrome
+    let deferredPrompt = null;
+    const btnInstall = document.getElementById('btn-install');
+    const installHint = document.getElementById('install-hint');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      btnInstall.classList.remove('hidden');
+      installHint.textContent = 'Instale na tela inicial para rodar em tela cheia e 100% offline!';
+    });
+
+    btnInstall.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      btnInstall.classList.add('hidden');
+    });
+  </script>
+</body>
+</html>
