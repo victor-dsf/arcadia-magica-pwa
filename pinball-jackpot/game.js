@@ -317,7 +317,7 @@
     if (S.tapT > 0) { S.tapT -= dt; if (S.tapT <= 0) jackpot(); hud(); return; }
     if (S.hold > 0) { S.hold -= dt; if (S.glide) { const k = Math.min(1, Math.max(0, 1.15 - S.hold / TUNE.hold)), e = k * k * (3 - 2 * k), [x, y] = S.glide; VAULT.x = x + (S.L.v[0] - x) * e; VAULT.y = y + (S.L.v[1] - y) * e; if (S.hold <= 0) S.glide = null; } if (M.idle) M.step(S, dt); if (S.hold <= 0 && S.final && S.prize < 0) { S.endT = 0.5; hud(); return; } if (S.hold <= 0) { parts = parts.filter((p) => !p.coin); if (S.final) { const b = Scene.BUILD[S.theme]; S.intro = { title: 'Agora, a carta!', built: `${b[Scene.levelOf(S.rounds - 1, S.rounds)]} virou ${b[3]}`, how: M.goal }; } wait('vault'); } hud(); return; }
     if (S.ready) { S.readyT += dt; if (M.idle && !S.pet) M.step(S, dt); hud(); return; }
-    if (aim) { aim.t += dt; if (aim.t > TUNE.aimMax) { dash(aim.dx, aim.dy); aim = null; } }
+    if (aim) { aim.t += dt; if (aim.q && S.balls.length) toward(aim.q, dashBall()); if (aim.t > TUNE.aimMax) { dash(aim.dx, aim.dy); aim = null; } }
     S.mark = Math.max(0, S.mark - dt); S.ease = Math.max(0, S.ease - dt);
     S.slow = Math.max(0, S.slow - dt); zoom += ((S.slow > 0 && !REDUCED ? 1.3 : 1) - zoom) * Math.min(1, dt * 9);
     if (!S.open && !S.pet && S.balls.length) { S.roundT += g; const rage = S.roundT > TUNE.rage; if (rage && !S.rage) banner('Carga em dobro!'); S.rage = rage; }
@@ -437,8 +437,35 @@
     e.addEventListener('contextmenu', (ev) => ev.preventDefault());
   });
   const KEYS = { ArrowLeft: 0, a: 0, ArrowRight: 1, d: 1 };
-  addEventListener('keydown', (e) => { if (e.key in KEYS && !e.repeat) press(KEYS[e.key], true); if (e.key === 'Escape') pause(); });
-  addEventListener('keyup', (e) => { if (e.key in KEYS) press(KEYS[e.key], false); });
+  // Teclado: a barra de espaço faz o papel do dedo na mesa. Sem dedo para apontar, ela escolhe o alvo mais perto da bola.
+  let space = false;
+  const toward = (q, b) => { const d = Math.hypot(q.x - b.x, q.y - b.y) || 1; aim.q = q; aim.dx = (q.x - b.x) / d; aim.dy = (q.y - b.y) / d; };
+  const closest = (b) => targets().filter((q) => !q.lock).sort((m, n) => Math.hypot(m.x - b.x, m.y - b.y) - Math.hypot(n.x - b.x, n.y - b.y))[0];
+  function spaceDown() {
+    if (S.tapT > 0) { tap(); return; }
+    if (S.ready) { releaseBall(); return; }
+    if (S.hold > 0 || S.endT || drag) return;
+    const only = S.action.id === 'rebate', c = actions() && S.stones.filter((z) => z.back == null && z.t > (only ? 0.18 : 0.5)).sort((m, n) => n.t - m.t)[0];
+    if (c && ACTS.stones.parry(c)) return;
+    const b = dashBall(); if (!b || only) return;
+    space = true;
+    if (S.action.id === 'golpe') { const q = closest(b); if (S.energy >= 1 && !b.rail && q) { aim = { t: 0 }; toward(q, b); Sfx.tick(); } else pop('dash'); return; }
+    const q = S.action.id === 'impulso' ? b : closest(b); if (q) S.action.down({ x: q.x, y: q.y });
+  }
+  function spaceUp() {
+    if (!space) return; space = false; if (!S) return;
+    if (S.action.up) S.action.up();
+    if (aim && aim.q) { if (mode === 'play') dash(aim.dx, aim.dy); aim = null; }
+  }
+  // Mirando o Golpe com o espaço, as setas trocam de alvo.
+  function nextAim(d) { const b = dashBall(), L = targets().slice().sort((m, n) => m.x - n.x); if (!b || !L.length) return; toward(L[(L.indexOf(aim.q) + d + L.length) % L.length], b); Sfx.tick(); }
+  addEventListener('keydown', (e) => {
+    if (e.key === ' ' && mode === 'play') { e.preventDefault(); if (!e.repeat) spaceDown(); return; }
+    if (e.key in KEYS && !e.repeat) { if (aim && aim.q) nextAim(KEYS[e.key] ? 1 : -1); else press(KEYS[e.key], true); }
+    if (e.key === 'Escape') pause();
+  });
+  addEventListener('keyup', (e) => { if (e.key === ' ') { if (mode === 'play') e.preventDefault(); spaceUp(); } if (e.key in KEYS) press(KEYS[e.key], false); });
+  addEventListener('blur', () => { spaceUp(); for (const i of [0, 1]) press(i, false); });
 
   // A mesa é só da ação da fase; os flippers ficam só nos botões.
   const cv = $('cv'), ctx = cv.getContext('2d');
