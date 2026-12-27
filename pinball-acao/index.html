@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2d1052" />
+  <title>Arcadia Pinball Ação — Modelos A, B e C</title>
+  <meta name="description" content="Pinball de Ação com 2 flippers, Parry de golpes inimigos, Dash Cometa, 4 biomas, 2 heróis e chefes!" />
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="icon" href="../assets/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <!-- Top Bar: Home, Sound, Mode Switcher A/B/C, Album & Shop -->
+    <header class="top-bar">
+      <div class="top-left">
+        <a href="../index.html" class="icon-btn" id="btn-home" aria-label="Voltar ao Hub">←</a>
+        <button class="icon-btn" id="btn-sound" aria-label="Som">🔊</button>
+        <div class="mode-switcher" id="mode-switcher" role="tablist" aria-label="Escolher Modelo">
+          <button class="mode-tab active" data-mode="a" role="tab" aria-selected="true">A</button>
+          <button class="mode-tab" data-mode="b" role="tab" aria-selected="false">B</button>
+          <button class="mode-tab" data-mode="c" role="tab" aria-selected="false">C</button>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <button class="mini-pill-btn" id="btn-album" title="Álbum de Criaturas">📖 <span id="album-count">0/12</span></button>
+        <button class="mini-pill-btn gold-pill" id="btn-shop" title="Oficina Mágica">🪙 <span id="coins-val">0</span></button>
+        <div class="score-pill">
+          <span class="score-lbl">PTS</span>
+          <strong id="score-val">0</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- Compact Hero + Mission + Shield/Ball Status Banner -->
+    <section class="status-banner" id="status-banner">
+      <button class="hero-avatar-btn" id="btn-hero-quick" title="Trocar Herói">
+        <img src="../assets/plink-mascot.jpg" alt="Herói" id="hud-hero-img" />
+        <span class="hero-badge" id="hud-hero-badge">🎩</span>
+      </button>
+
+      <div class="status-body">
+        <div class="status-top-row">
+          <span class="mode-chip" id="hud-mode-chip">MODELO A</span>
+          <span class="biome-chip" id="hud-biome-chip">🌿 Bosque • Onda 1</span>
+          <span class="combo-chip hidden" id="hud-combo-chip">×2</span>
+        </div>
+        <div class="hint-line" id="hud-hint">Defenda tiros vermelhos e toque no alvo para Dash!</div>
+        <div class="bars-row">
+          <div class="hearts-group" id="hearts-bar" aria-label="Escudo"></div>
+          <div class="balls-group" id="balls-bar" aria-label="Bolas"></div>
+          <div class="dash-meter-wrap" title="Energia do Dash">
+            <span class="dash-ico" id="hud-dash-ico">☄️</span>
+            <div class="dash-bar">
+              <div class="dash-fill" id="hud-dash-fill"></div>
+            </div>
+            <span class="dash-txt" id="hud-dash-txt">1/2</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Action Pinball Playfield -->
+    <main class="board-stage">
+      <canvas id="game-canvas"></canvas>
+      <div class="event-banner" id="event-banner" aria-live="polite"></div>
+    </main>
+
+    <!-- Bottom Controls: 2 Dedicated Flippers + Dynamic Center Action Button -->
+    <footer class="control-dock">
+      <button class="flipper-btn left" id="btn-left" aria-label="Flipper Esquerdo">
+        <span class="flip-arrow">◀</span>
+        <span class="flip-txt">ESQ</span>
+      </button>
+
+      <button class="center-btn mode-a" id="btn-center" aria-label="Ação Central">
+        <span class="center-ico" id="center-ico">🛡️</span>
+        <span class="center-title" id="center-title">PARRY</span>
+        <span class="center-sub" id="center-sub">PRONTO</span>
+      </button>
+
+      <button class="flipper-btn right" id="btn-right" aria-label="Flipper Direito">
+        <span class="flip-txt">DIR</span>
+        <span class="flip-arrow">▶</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Start / Mode Briefing Modal -->
+  <div class="modal-backdrop" id="modal-start">
+    <div class="modal-card">
+      <div class="modal-mode-tabs" id="start-mode-tabs">
+        <button class="start-tab active" data-mode="a">Modelo A</button>
+        <button class="start-tab" data-mode="b">Modelo B</button>
+        <button class="start-tab" data-mode="c">Modelo C</button>
+      </div>
+
+      <h1 id="start-title">Modelo A: Escudo + Toque</h1>
+      <p class="modal-subtitle" id="start-subtitle">Defenda golpes inimigos no botão central e toque no alvo para dar Dash!</p>
+
+      <!-- Hero Selector (Reusing both existing mascots!) -->
+      <div class="hero-picker">
+        <button class="hero-opt active" data-hero="rabbit" id="pick-rabbit">
+          <img src="../assets/plink-mascot.jpg" alt="Coelho Mágico" />
+          <div class="hero-opt-txt">
+            <strong>🎩 Coelho Mágico</strong>
+            <span>Dash Cometa ×2 de dano</span>
+          </div>
+        </button>
+        <button class="hero-opt" data-hero="cat" id="pick-cat">
+          <img src="../assets/miau-mascot.jpg" alt="Gato Bruxo" />
+          <div class="hero-opt-txt">
+            <strong>🐱 Gato Bruxo</strong>
+            <span>Janela de Parry +25%</span>
+          </div>
+        </button>
+      </div>
+
+      <ul class="howto-list" id="start-howto"></ul>
+
+      <div class="modal-btn-stack">
+        <button class="btn-primary" id="btn-play">⚡ Jogar Agora</button>
+        <div class="btn-row-2">
+          <button class="btn-secondary" id="btn-open-album-start">📖 Álbum (<span id="start-album-count">0/12</span>)</button>
+          <button class="btn-secondary gold-sec" id="btn-open-shop-start">🛒 Oficina (<span id="start-coins-count">0</span>🪙)</button>
+        </div>
+      </div>
+      <div class="best-footnote" id="start-best-note"></div>
+    </div>
+  </div>
+
+  <!-- Persistent Collection Album Modal -->
+  <div class="modal-backdrop hidden stack-top" id="modal-album">
+    <div class="modal-card modal-scroll-card">
+      <div class="modal-header-row">
+        <h2>📖 Álbum Mágico</h2>
+        <button class="close-x" id="btn-close-album" aria-label="Fechar">✕</button>
+      </div>
+      <p class="modal-subtitle" id="album-bonus-summary">Cada criatura capturada dá bônus permanente!</p>
+      <div class="album-grid" id="album-grid"></div>
+    </div>
+  </div>
+
+  <!-- Permanent Upgrade Shop Modal -->
+  <div class="modal-backdrop hidden stack-top" id="modal-shop">
+    <div class="modal-card modal-scroll-card">
+      <div class="modal-header-row">
+        <h2>🛒 Oficina Mágica</h2>
+        <button class="close-x" id="btn-close-shop" aria-label="Fechar">✕</button>
+      </div>
+      <div class="shop-balance">Suas moedas: <strong id="shop-coins">0 🪙</strong></div>
+      <div class="shop-list" id="shop-list"></div>
+    </div>
+  </div>
+
+  <!-- Biome Travel Modal (after defeating Biome Boss) -->
+  <div class="modal-backdrop hidden" id="modal-biome">
+    <div class="modal-card">
+      <div class="badge-ribbon">CHEFE DERROTADO! 🏆</div>
+      <h2>Viajar de Bioma</h2>
+      <p class="modal-subtitle">+1 Bola Extra e Escudo Restaurado! Escolha o próximo bioma:</p>
+      <div class="biome-choice-list" id="biome-choice-list"></div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="modal-backdrop hidden" id="modal-gameover">
+    <div class="modal-card">
+      <div class="go-mascot-ring">
+        <img src="../assets/plink-mascot.jpg" alt="Mascote" id="go-hero-img" />
+      </div>
+      <h2 id="go-title">Batalha Encerrada!</h2>
+      <p class="modal-subtitle" id="go-subtitle">Teste outro modelo ou melhore seu herói na Oficina!</p>
+
+      <div class="summary-grid">
+        <div class="summary-box gold">
+          <span>PONTOS</span>
+          <strong id="go-score">0</strong>
+        </div>
+        <div class="summary-box">
+          <span>RECORDE</span>
+          <strong id="go-best">0</strong>
+        </div>
+        <div class="summary-box">
+          <span>PARRIES 🛡️</span>
+          <strong id="go-parries">0</strong>
+        </div>
+        <div class="summary-box">
+          <span>CHEFES 🏆</span>
+          <strong id="go-bosses">0</strong>
+        </div>
+      </div>
+
+      <div class="go-switch-row">
+        <span>Testar outro modelo:</span>
+        <div class="go-switch-btns">
+          <button class="go-mode-btn" data-mode="a">Modelo A</button>
+          <button class="go-mode-btn" data-mode="b">Modelo B</button>
+          <button class="go-mode-btn" data-mode="c">Modelo C</button>
+        </div>
+      </div>
+
+      <div class="modal-btn-stack">
+        <button class="btn-primary" id="btn-restart">⚡ Jogar de Novo</button>
+        <div class="btn-row-2">
+          <button class="btn-secondary gold-sec" id="btn-go-shop">🛒 Oficina</button>
+          <button class="btn-secondary" id="btn-share">📲 Compartilhar</button>
+        </div>
+      </div>
+      <p class="share-feedback" id="share-feedback"></p>
+    </div>
+  </div>
+
+  <script src="../shared/audio.js"></script>
+  <script src="../shared/daily.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>

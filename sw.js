@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arcadia-magica-v4';
+const CACHE_NAME = 'arcadia-magica-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -9,12 +9,9 @@ const ASSETS = [
   './assets/plink-mascot.jpg',
   './shared/audio.js',
   './shared/daily.js',
-  './pinball-magico/index.html',
-  './pinball-magico/style.css',
-  './pinball-magico/game.js',
-  './parry-magico/index.html',
-  './parry-magico/style.css',
-  './parry-magico/game.js'
+  './pinball-acao/index.html',
+  './pinball-acao/style.css',
+  './pinball-acao/game.js'
 ];
 
 self.addEventListener('install', (event) => {
