@@ -10,7 +10,7 @@
     ballSave: 7,       // segundos em que a bola perdida volta de graça
     gemSave: 3.5,      // cada diamante protege a bola por mais alguns segundos
     loose: 9,          // segundos sem diamante até o último se soltar e flutuar pela mesa (com mais de um, 12 a mais)
-    meter: [4200, 0.5], // pontos para o primeiro jackpot e quanto cada um seguinte pede a mais
+    meter: [3300, 0.5], // pontos para o primeiro jackpot e quanto cada um seguinte pede a mais
     assist: 0.6,       // quanto o flipper corrige a mira para um diamante próximo (0 desliga)
     tapTime: 2.8,      // duração do toque rápido no jackpot
     tapMax: 16,        // toques para o jackpot máximo
@@ -31,9 +31,12 @@
     [10, 570, 118, 650], [390, 570, 282, 650]
   ];
 
+  // Quinas de cima como limites: [ponto x, y, direção para dentro x, y]. Uma bola que escape para fora volta para a mesa.
+  const CORNERS = WALLS.slice(3, 7).map(([a, b, c, d]) => { const l = Math.hypot(c - a, d - b), nx = (b - d) / l, ny = (c - a) / l, s = nx * (200 - a) + ny * (300 - b) < 0 ? -1 : 1; return [a, b, nx * s, ny * s]; });
+
   // ---------- Dados salvos ----------
-  // own[i]: cópias da carta; done[estágio]: fases vencidas; miss[carta]: fugas seguidas; runs e votes: dados do teste por combinação.
-  let save = { stage: 0, phase: 0, done: {}, all: false, own: {}, miss: {}, eq: null, lab: 'bloco', runs: [], votes: {} };
+  // own[i]: cópias da carta; done[estágio]: fases vencidas; miss[carta]: fugas seguidas; stars[fase]: melhor marca de estrelas; pick[fase]: carta já pega ali; runs e votes: dados do teste por combinação.
+  let save = { stage: 0, phase: 0, done: {}, all: false, own: {}, miss: {}, stars: {}, pick: {}, eq: null, lab: 'bloco', runs: [], votes: {} };
   try {
     save = { ...save, ...JSON.parse(localStorage.getItem(SAVE) || '{}') };
   } catch (_) {}
@@ -63,7 +66,7 @@
     S = {
       lab, stage: st, theme: st, phase: ph, boss: P.boss, plan: list, rounds: list.length, key: [...new Set(list.map((q) => q.t))].join(' '), prize: P.card, act: 0, score: 0, combo: 0, comboT: 0, mult: 1,
       ballsLeft: lv.balls - 1, balls: [], launchT: 0.7, saveT: 0, time: 0, roundT: 0,
-       goals: [], pot: 0, openT: 0, jacks: 0, meter: 0, need: TUNE.meter[0], extra: 0, over: 0, show: 0, fin: null, loose: null, hat: null, trick: null, again: false, party: false, rain: 0, win: 0, line: null, kick: [0, 0], comet: 0, gems: 0, broken: 0, fill: 0, open: false, slow: 0, hold: 0, ease: 0, mark: 0, ready: '', readyT: 0, intro: null, tapT: 0, taps: 0, turboT: 0, freeze: 0, endT: 0, won: false,
+       goals: [], pot: 0, jacks: 0, meter: 0, need: TUNE.meter[0], extra: 0, over: 0, show: 0, fin: null, loose: null, party: false, rain: 0, win: 0, kick: [0, 0], comet: 0, gun: 0, gunT: 0, stars: 0, starT: 0, starFx: null, marks: Levels.marks(st, ph), gems: 0, broken: 0, fill: 0, open: false, slow: 0, hold: 0, ease: 0, mark: 0, ready: '', readyT: 0, intro: null, tapT: 0, taps: 0, turboT: 0, freeze: 0, endT: 0, won: false,
       caught: false, mega: 0, gem: 0, lv, boost, top: 1, shown: 0, launched: false, cont: false, sum: null
     };
     parts = []; floats = []; flying = []; rings = []; bolts = []; words = []; zoom = 1; shake = flash = 0;
@@ -79,9 +82,7 @@
   const total = () => S.goals.reduce((a, q) => a + q.n, 0), share = () => S.goals.reduce((a, q) => a + q.got, 0) / total(), missing = () => S.goals.reduce((a, q) => a + q.n - q.got, 0);
   function round() {
     const spec = S.plan[S.act]; M.init(S, spec); place(spec, S.act > 0); S.goals = spec.need.map((q) => ({ ...q, got: 0 })); S.dry = 0; S.loose = null; S.over = 0;
-    // A cartola da carta fica na última mesa da fase. Cada tentativa anterior sem carta já vale um acerto.
-    S.hat = S.prize >= 0 && S.act === S.rounds - 1 ? HAT.make(S, S.lab ? 0 : save.miss[S.prize] || 0) : null;
-    const more = S.act < S.rounds - 1, where = (q) => Levels.place(q, spec), goal = more ? 'Pegue os diamantes para abrir a próxima mesa.' : `Pegue todos os diamantes${S.prize < 0 ? '' : `. Acerte a cartola ${HAT.NEED} vezes para tentar a carta`}.`;
+    const more = S.act < S.rounds - 1, where = (q) => Levels.place(q, spec), goal = more ? 'Pegue os diamantes para abrir a próxima mesa.' : 'Pegue todos os diamantes. Com 3 estrelas, você tenta a carta no final.';
     S.intro = S.act ? { title: spec.name, small: `Mesa ${S.act + 1} de ${S.rounds}`, need: S.goals, where, goal }
       : { title: spec.name, small: S.lab ? M.MATS[spec.t].name : `${THEMES[S.stage].name} ${S.phase + 1}`, need: S.goals, where, news: S.lab ? '' : newsOf(S.stage, S.phase), goal };
   }
@@ -99,12 +100,14 @@
     if (!back) { S.balls.push(b); S.saveT = S.saved ? 0 : TUNE.ballSave; } else { S.balls = [b]; S.saveT = Math.max(S.saveT, 9); if (S.party) S.turboT = TUNE.turbo; }
     S.saved = false; S.party = false; cannon(i, b);
   }
-  // Canhões nos cantos de baixo. A bola sai por cima das peças e recolhe a fila de moedas do lado escolhido.
-  const MOUTH = (i) => [i ? 373 : 27, 536], SHOT = [64, -900], LINE = [0.07, 0.14, 0.21, 0.28, 0.36, 0.45, 0.55];
-  const lineOf = (i) => LINE.map((t) => ({ x: MOUTH(i)[0] + (i ? -1 : 1) * SHOT[0] * t, y: MOUTH(i)[1] + SHOT[1] * t + TUNE.gravity * t * t / 2 }));
+  // Canhões nos cantos de baixo: surgem quando há bola para lançar e somem depois do tiro.
+  // A bola sobe por cima de tudo, sem tocar em nada, e só entra em jogo quando chega ao topo.
+  const MOUTH = (i) => [i ? 373 : 27, 536], SHOT = [64, -900];
+  const pathAt = (i, t) => [MOUTH(i)[0] + (i ? -1 : 1) * SHOT[0] * t, MOUTH(i)[1] + SHOT[1] * t + TUNE.gravity * t * t / 2];
+  function smoke(x, y, n, up = 40) { for (let k = 0; k < n; k++) parts.push({ x: x + (Math.random() - 0.5) * 18, y: y + (Math.random() - 0.5) * 18, vx: (Math.random() - 0.5) * 120, vy: -up - Math.random() * 60, t: 0, life: 0.4 + Math.random() * 0.35, r: 7 + Math.random() * 7, smoke: true }); }
   function cannon(i, b) {
-    const [x, y] = MOUTH(i), d = i ? -1 : 1; b.x = x; b.y = y; b.vx = d * SHOT[0]; b.vy = SHOT[1]; b.trail = []; b.ghost = 0.56; b.rail = b.hole = null; b.loop = b.still = 0;
-    S.line = lineOf(i); S.kick[i] = 1; S.comet = 1; S.mark = 0.9;
+    const [x, y] = MOUTH(i), d = i ? -1 : 1; b.x = x; b.y = y; b.vx = d * (SHOT[0] + (Math.random() - 0.5) * 34); b.vy = SHOT[1]; b.trail = []; b.up = true; b.ghost = 0; b.rail = b.hole = null; b.loop = b.still = 0;
+    S.kick[i] = 1; S.comet = 1; S.mark = 0; S.gun = 1; S.gunT = 0.4;
     for (let k = 0; k < 9; k++) parts.push({ x, y, vx: d * 20 + (Math.random() - 0.5) * 130, vy: -40 - Math.random() * 150, t: 0, life: 0.5 + Math.random() * 0.4, r: 7 + Math.random() * 8, smoke: true });
     for (let k = 0; k < 22; k++) { const a = -Math.PI / 2 + d * 0.1 + (Math.random() - 0.5) * 1.1, v = 200 + Math.random() * 420; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.3 + Math.random() * 0.4, color: ['#fff', '#ffe98a', '#ffb02e', '#ff5a3d'][k % 4], r: 2 + Math.random() * 3 }); }
     for (let k = 0; k < 8; k++) parts.push({ x, y, vx: d * 40 + (Math.random() - 0.5) * 240, vy: -160 - Math.random() * 260, t: 0, life: 0.7 + Math.random() * 0.4, coin: true, r: 6 + Math.random() * 4 });
@@ -112,6 +115,14 @@
   }
 
   // ---------- Pontuação ----------
+  // Estrelas: só dependem dos pontos. As três liberam a chance de pegar a carta no fim da fase.
+  const starsOf = () => S.marks.filter((n) => S.score >= n).length;
+  function award(dt) {
+    S.starT = Math.max(0, S.starT - dt); if (S.starFx && (S.starFx.t += dt) > 1.15) S.starFx = null;
+    if (S.stars > 2 || S.starT > 0 || S.tapT > 0 || S.show > 0 || S.score < S.marks[S.stars]) return;
+    S.stars++; S.starT = 1.2; S.starFx = { n: S.stars, t: 0 }; Sfx.star(S.stars); if (S.stars === 3) banner('3 estrelas: carta liberada!');
+    for (let k = 0; k < 14 && room(); k++) { const a = k * TAU / 14; parts.push({ x: 200, y: 150, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190 - 60, t: 0, life: 0.6, color: k % 2 ? '#ffe98a' : '#fff', r: 3.5 }); }
+  }
   let lastSound = 0;
   function sound(n, kind = 'pegHit') { const t = performance.now(); if (t - lastSound < 38) return; lastSound = t; Sfx[kind](Math.max(0, Math.min(9, Math.floor(n)))); }
   function hit(points, x, y, quiet) {
@@ -125,8 +136,8 @@
   }
   // Todo ponto enche o jackpot. Cheio, o cofre do Coelho abre. É um bônus: não depende dos diamantes nem termina a fase.
   function charge(n) {
-    if (S.open || S.trick || S.fin || S.over || S.tapT > 0 || S.hold > 0) return; S.meter += n; S.fill = Math.min(1, S.meter / S.need); if (S.fill < 1) return;
-    S.open = true; S.slow = 0.55; S.freeze = 0.1; S.openT = 0; blink(0.55); coinsOut(24, 280); rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 100 }); banner('Jackpot liberado!'); word('Acerte o Coelho!', 200, 540, 30, '#ffe98a'); Sfx.seal(5);
+    if (S.open || S.fin || S.over || S.tapT > 0 || S.hold > 0) return; S.meter += n; S.fill = Math.min(1, S.meter / S.need); if (S.fill < 1) return;
+    S.open = true; S.slow = 0.55; S.freeze = 0.1; blink(0.55); coinsOut(24, 280); rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 100 }); banner('Jackpot liberado!'); word('Acerte o Coelho!', 200, 540, 30, '#ffe98a'); Sfx.seal(5);
   }
   // A câmera nunca se mexe: sem tremor, zoom ou clarão (davam enjoo). O impacto aparece na própria peça e na vibração.
   // Diamante solto: voa para o alto da tela e conta para o objetivo da fase.
@@ -151,6 +162,8 @@
   function drift(g) {
     const q = S.loose; q.t += g; const x = 200 + Math.sin(q.t * 0.55) * 95, y = 340 + Math.sin(q.t * 0.9) * 62, k = Math.min(1, g * 2.4); q.x += (x - q.x) * k; q.y += (y - q.y) * k;
   }
+  // Chegou ao topo: a partir daqui a bola bate, quebra e pontua.
+  function land(b) { b.up = false; S.comet = 0.3; S.mark = 0.7; rings.push({ x: b.x, y: b.y, t: 0, r: 70 }); Sfx.table('lane'); }
   const newBall = () => ({ x: 200, y: 520, vx: 0, vy: 0, trail: [], still: 0, ghost: 0 });
   // Força da carta em uso: raridade + nível.
   const level = (i) => Cards.levelOf(save.own[i] || 0);
@@ -208,7 +221,7 @@
   }
   // Carta conquistada: o jogo para um instante, ela cresce, vira e a bola continua de onde estava.
   function gotCard(x, y) {
-    if (S.caught) return; S.caught = S.again = true; S.show = 1.9; coinsOut(0, 0); blink(0.5); S.from = [x, y]; words = []; banner('Carta conquistada!'); Sfx.card(); Sfx.upgrade(); notes(60, x, y); S.score += 5000;
+    if (S.caught) return; S.caught = true; S.show = 1.9; S.from = [x, y]; words = []; banner('Carta conquistada!'); Sfx.card(); Sfx.upgrade(); notes(60, x, y); S.score += 5000;
   }
 
   // ---------- Física ----------
@@ -220,9 +233,11 @@
       if (now < kick) { b.vx += (kick - now) * nx; b.vy += (kick - now) * ny; }
     }
   }
+  // Fim da fase com 3 estrelas: a carta está na mesa e os flippers voltam a valer.
+  const inCard = () => !!(S && S.fin && S.fin.k === 'card');
   const size = () => R;
-  const targets = () => (S.open ? [VAULT] : S.loose ? [S.loose] : TAB.targets(S, S.tab, M.targets(S)));
-  const aimed = (q) => (q === S.loose ? takeLoose() : q === VAULT ? 0 : q.part ? TAB.strike(S, S.tab, q) : M.strike(S, q)), all = () => (S && S.fin ? [] : S && S.tab ? [...flips, ...S.tab.flips] : flips);
+  const targets = () => (inCard() ? [S.fin.card] : S.loose ? [S.loose] : TAB.targets(S, S.tab, M.targets(S)));
+  const aimed = (q) => (q === S.loose ? takeLoose() : q.part ? TAB.strike(S, S.tab, q) : M.strike(S, q)), all = () => (S && S.fin && !inCard() ? [] : S && S.tab ? [...flips, ...S.tab.flips] : flips);
   const takeLoose = () => { const q = S.loose; S.loose = null; collect(q.c, q.x, q.y); };
   // Colisão com retângulo de centro (x, y).
   function rect(b, q, rest, kick) {
@@ -249,7 +264,7 @@
   // Depois de alguns segundos sem achar nenhum, a ajuda cresce e o tiro sai mais forte: ninguém fica preso no último diamante.
   function assist(b) {
     const lost = S.dry > 7, v = Math.max(Math.hypot(b.vx, b.vy), lost ? 850 : 600); if (b.vy > -160 || !TUNE.assist) return;
-    const now = Math.atan2(b.vx, -b.vy), L = [...targets(), ...HAT.target(S)].filter((q) => TAB.sees(S.tab, b.x, b.y, q.x, q.y)).map((q) => Math.atan2(q.x - b.x, b.y - q.y) - now).filter((a) => Math.abs(a) < (lost ? 0.8 : 0.3)).sort((a, c) => Math.abs(a) - Math.abs(c));
+    const now = Math.atan2(b.vx, -b.vy), L = targets().filter((q) => TAB.sees(S.tab, b.x, b.y, q.x, q.y)).map((q) => Math.atan2(q.x - b.x, b.y - q.y) - now).filter((a) => Math.abs(a) < (lost ? 0.8 : 0.3)).sort((a, c) => Math.abs(a) - Math.abs(c));
     const a = now + (L.length ? L[0] * (lost ? 0.9 : TUNE.assist) : 0); b.vx = Math.sin(a) * v; b.vy = -Math.cos(a) * v;
   }
   function sub(dt) {
@@ -270,6 +285,9 @@
       }
       if (b.y < 570) b.x = Math.max(10 + R, Math.min(W - 10 - R, b.x));
       b.y = Math.max(10 + R, b.y);
+      if (b.y < 100) for (const [x, y, nx, ny] of CORNERS) { const d = (b.x - x) * nx + (b.y - y) * ny; if (d < R - 0.5) { b.x += (R - d) * nx; b.y += (R - d) * ny; bounce(b, nx, ny, 0.45); } }
+
+      if (b.up) { if (b.y > 62 && b.vy < -60) continue; land(b); }
 
       for (const f of all()) {
         const [tx, ty] = tip(f), [qx, qy] = nearest(b.x, b.y, f.x, f.y, tx, ty);
@@ -280,17 +298,10 @@
         b.x = qx + nx * (R + FR); b.y = qy + ny * (R + FR);
         b.vx -= sx; b.vy -= sy; bounce(b, nx, ny, 0.3); b.vx += sx; b.vy += sy; if (f.on && !b.aided) { b.aided = 0.25; assist(b); }
       }
-      if (S.fin) { TAB.ball(S, S.tab, b, dt); FIN.ball(S, b); circle(b, VAULT, 0.6, 260) && hit(100, VAULT.x, VAULT.y - 40); if (b.y < 570) b.x = Math.max(10 + R, Math.min(W - 10 - R, b.x)); continue; }
+      if (S.fin) { TAB.ball(S, S.tab, b, dt); if (FIN.ball(S, b)) return; circle(b, VAULT, 0.6, 260) && hit(100, VAULT.x, VAULT.y - 40); if (b.y < 570) b.x = Math.max(10 + R, Math.min(W - 10 - R, b.x)); continue; }
       if (!S.endT) TAB.ball(S, S.tab, b, dt); if (b.rail || b.hole) continue;
-      if (S.loose && Math.hypot(S.loose.x - b.x, S.loose.y - b.y) < 30) takeLoose(); if (HAT.ball(S, b, dt)) return;
-      if (S.line) S.line = S.line.filter((z) => { if (Math.hypot(z.x - b.x, z.y - b.y) > 20) return true; hit(50, z.x, z.y, true); Sfx.coin(); API.coinPop(z.x, z.y, 4); });
+      if (S.loose && Math.hypot(S.loose.x - b.x, S.loose.y - b.y) < 30) takeLoose();
       if (!S.endT && !b.ghost) M.ball(S, b, S.turboT > 0);
-      if (S.open) {   // cofre aberto puxa a bola que passa perto, cada vez de mais longe
-        const far = 170 + Math.max(0, S.openT - 5) * 40;
-        const dx = VAULT.x - b.x, dy = VAULT.y - b.y, d = Math.hypot(dx, dy);
-        if (S.openT > 8) { b.ghost = 0.1; b.vx -= b.vx * 2.5 * dt; b.vy -= b.vy * 2.5 * dt; }   // demorou: vem por cima das barreiras e perde velocidade, para não ficar em órbita
-        if (d < far && d > 1 && (S.openT > 8 || TAB.sees(S.tab, b.x, b.y, VAULT.x, VAULT.y))) { b.vx += dx / d * 1700 * dt; b.vy += dy / d * 1700 * dt; }
-      }
       if (circle(b, VAULT, 0.6, 330)) {
         if (S.open) { enterVault(b); return; }
         hit(100, VAULT.x, VAULT.y - 44); burst(b.x, b.y, '#ffd54a', 5);
@@ -302,16 +313,15 @@
     clock += dt;
     if (mode !== 'play') return;
     if (S.freeze > 0) { S.freeze -= dt; vfx(dt); return; }
-    vfx(dt);
-    if (S.show > 0) { S.show -= dt; if (S.show <= 0) { S.show = 0; if (S.again) { S.again = false; S.intro = null; wait('vault'); } } hud(); return; }   // a carta está sendo mostrada
+    vfx(dt); award(dt);
+    if (S.show > 0) { S.show = Math.max(0, S.show - dt); hud(); return; }   // a carta está sendo mostrada
     if (S.endT > 0) {
       S.endT -= dt;
       if (S.endT <= 0) { finish(); return; }
     } else if (!S.ready && !S.fin) S.time += dt;
-    if (S.fin) { if (S.comboT > 0) { S.comboT -= dt; if (S.comboT <= 0) { S.combo = 0; S.mult = 1; } } TAB.step(S, S.tab, dt); M.step(S, dt); FIN.step(S, dt); hud(); return; }
+    if (S.fin) { if (S.comboT > 0) { S.comboT -= dt; if (S.comboT <= 0) { S.combo = 0; S.mult = 1; } } TAB.step(S, S.tab, dt); M.step(S, dt); if (S.ready) S.readyT += dt; else for (const k of ['saveT', 'comet', 'mark']) S[k] = Math.max(0, S[k] - dt); for (const b of S.balls) b.aided = Math.max(0, (b.aided || 0) - dt); FIN.step(S, dt); hud(); return; }
     const g = (S.slow > 0 ? 0.3 : S.ease > 0 ? 1 - S.ease * 0.45 : 1) * dt;
 
-    if (S.trick) { HAT.play(S, dt, turn[1] - turn[0]); hud(); return; }
     if (S.tapT > 0) { S.tapT -= dt; if (S.tapT <= 0) jackpot(); hud(); return; }
     if (S.hold > 0) {
       S.hold -= dt; if (S.rain > 0) pour(dt); if (S.glide) { const k = Math.min(1, Math.max(0, 1.15 - S.hold / TUNE.hold)), e = k * k * (3 - 2 * k), [x, y] = S.glide; VAULT.x = x + (S.v[0] - x) * e; VAULT.y = y + (S.v[1] - y) * e; if (S.hold <= 0) { VAULT.x = S.v[0]; VAULT.y = S.v[1]; S.glide = null; } }
@@ -321,9 +331,9 @@
     if (S.over > 0) { S.over -= dt; if (S.over <= 0) { S.over = 0; done(); hud(); return; } }
     S.mark = Math.max(0, S.mark - dt); S.ease = Math.max(0, S.ease - dt);
     S.slow = Math.max(0, S.slow - dt);
-    if (S.balls.length && !S.over && !S.endT) { S.dry += S.open ? 0 : g; if (S.loose) drift(g); else if (S.dry > TUNE.loose + (missing() > 1 ? 12 : 0)) setFree(); }
+    if (S.balls.length && !S.over && !S.endT) { S.dry += g; if (S.loose) drift(g); else if (S.dry > TUNE.loose + (missing() > 1 ? 12 : 0)) setFree(); }
     for (const b of S.balls) b.aided = Math.max(0, (b.aided || 0) - g);
-    TAB.step(S, S.tab, g); M.step(S, g); HAT.step(S, g); S.comet = Math.max(0, S.comet - g); if (S.line && S.comet <= 0) S.line = null; S.openT = S.open ? S.openT + g : 0;
+    TAB.step(S, S.tab, g); M.step(S, g); S.comet = Math.max(0, S.comet - g);
     S.turboT = Math.max(0, S.turboT - g);
     if (S.launchT > 0) { S.launchT -= dt; if (S.launchT <= 0) wait('launch'); }
     S.saveT = Math.max(0, S.saveT - g);
@@ -334,8 +344,7 @@
   }
   // Move as bolas e solta as que ficaram presas.
   function roll(g) {
-    const n = Math.max(1, Math.ceil(g * 300)); for (let i = 0; i < n && !(S.tapT > 0) && !S.show && !S.trick; i++) sub(g / n);
-    if (S.trick) return;
+    const free = S.fin && !inCard(), n = Math.max(1, Math.ceil(g * 300)); for (let i = 0; i < n && !(S.tapT > 0) && !S.show; i++) sub(g / n);
     for (const b of S.balls) {
       b.trail.push([b.x, b.y]); if (b.trail.length > 8) b.trail.shift();
       b.still = !b.rail && !b.hole && Math.hypot(b.vx, b.vy) < 22 && !flips.some((f) => f.on) ? b.still + g : 0;
@@ -344,8 +353,11 @@
       if (b.nest > 1.8) { b.vx = side * 150; b.vy = -460; b.nest = 0; }
       // Presa num canto da mesa: depois de 3,5 s rodando no mesmo lugar, sai por cima das barreiras em direção ao centro.
       if (b.rail || b.hole || !b.at || Math.hypot(b.x - b.at[0], b.y - b.at[1]) > 58) { b.at = [b.x, b.y]; b.loop = 0; } else if (b.y < 600) b.loop += g;
-      if (b.loop > (S.fin ? 1.4 : 3.5)) { const a = Math.atan2(200 - b.x, 90); b.vx = Math.sin(a) * 330; b.vy = b.y > 300 && !S.fin ? -330 : 120; b.ghost = 0.45; b.loop = 0; }
-      if (b.still > (S.fin ? 0.5 : 1.2)) { b.vy = S.fin ? -160 : -380; b.vx = (Math.random() - 0.5) * 260; b.still = 0; }
+      if (b.loop > (free ? 1.4 : 3.5)) { const a = Math.atan2(200 - b.x, 90); b.vx = Math.sin(a) * 330; b.vy = b.y > 300 && !free ? -330 : 120; b.ghost = 0.45; b.loop = 0; }
+      // Quicando há 8 s num bolso da mesa: sai do mesmo jeito, rumo aos flippers.
+      if (b.rail || b.hole || !b.zone || Math.hypot(b.x - b.zone[0], b.y - b.zone[1]) > 125) { b.zone = [b.x, b.y]; b.pen = 0; } else if (b.y < 560) b.pen += g;
+      if (b.pen > 8) { const a = Math.atan2(200 - b.x, 480 - b.y); b.vx = Math.sin(a) * 420; b.vy = Math.cos(a) * 420; b.ghost = 0.5; b.pen = 0; }
+      if (b.still > (free ? 0.5 : 1.2)) { b.vy = free ? -160 : -380; b.vx = (Math.random() - 0.5) * 260; b.still = 0; }
     }
     S.balls = S.balls.filter((b) => b.y < H + 30);
   }
@@ -368,13 +380,13 @@
     mode = 'end'; S.card = null; const st = S.stage, ph = S.phase;
     save.runs.push({ k: S.key, e: S.lab ? 0 : st + 1, f: S.lab ? 0 : ph + 1, v: S.won ? 1 : 0, c: S.caught ? 1 : 0, s: Math.round(S.time), n: S.lv.name }); save.runs = save.runs.slice(-400);
     if (!S.lab) {
-      if (S.won) save.done[st] = Math.max(save.done[st] || 0, ph + 1);
+      if (S.won) { S.stars = Math.max(1, starsOf()); save.done[st] = Math.max(save.done[st] || 0, ph + 1); save.stars[`${st}:${ph}`] = Math.max(save.stars[`${st}:${ph}`] || 0, S.stars); }
       const i = S.prize;
       if (S.caught) {   // dois Mega Jackpots na fase: a carta conta em dobro. A carta é do jogador mesmo se ele perder a fase.
         const was = level(i), n = S.mega >= 2 ? 2 : 1;
-        save.own[i] = (save.own[i] || 0) + n; delete save.miss[i];
+        save.own[i] = (save.own[i] || 0) + n; delete save.miss[i]; save.pick[`${st}:${ph}`] = 1;
         S.card = { i, was, now: level(i), n }; if (save.eq == null) save.eq = i;
-      } else if (i >= 0 && S.won) save.miss[i] = Math.min(3, (save.miss[i] || 0) + 1);
+      } else if (S.won && S.stars > 2) save.miss[i] = Math.min(3, (save.miss[i] || 0) + 1);
     }
     if (!S.lab) S.sum = meta.finish({ won: S.won, caught: S.caught, boss: S.boss, phase: ph, key: `${st}:${ph}`, act: S.jacks, mega: S.mega, extra: S.won ? S.extra : 0, mult: S.top, uses: S.broken, gems: S.gems, score: S.score, x: S.lv.x, guard }), meta.log(S.lv.name);
     showReady(); persist();
@@ -386,7 +398,7 @@
     if (!S.launched) { ui.home(); return; } if (S.fin) S.balls = [];
     settle(false); ui.home();
   }
-  const hintNow = () => [...S.goals.filter((q) => q.got < q.n).map((q) => (q.src === '#' ? M.MATS[S.mat].hint : Levels.TELL[q.src])), ...(S.hat && !S.caught ? [`Acerte a cartola ${HAT.NEED} vezes para tentar a carta.`] : [])].slice(0, 3).join(' ');
+  const hintNow = () => [...S.goals.filter((q) => q.got < q.n).map((q) => (q.src === '#' ? M.MATS[S.mat].hint : Levels.TELL[q.src])), ...(S.stars < 3 ? [`Com ${ui.fmt(S.marks[2])} pontos você ganha a terceira estrela, que libera a carta.`] : [])].slice(0, 3).join(' ');
   function pause() {
     if (mode !== 'play') return;
     mode = 'pause'; flips.forEach((_, i) => press(i, false)); ui.pause(S, hintNow());
@@ -401,16 +413,18 @@
     const e = $('ready'), q = S && S.intro, on = S && S.ready && mode === 'play'; e.hidden = !on; if (!on) return;
     e.innerHTML = `${q ? `<div>${q.small ? `<small>${q.small}</small>` : ''}<b>${q.title}</b>${q.need && S.rounds > 1 ? Scene.way(S.act, S.rounds, false, S.prize >= 0) : ''}${q.built ? `<p class="built">${q.built}</p>` : ''}${q.need ? Gems.list(q.need, q.where) : ''}${q.how ? `<p>${q.how}</p>` : ''}${q.news ? `<p>${q.news}</p>` : ''}${q.goal ? `<p class="aim">${q.goal}</p>` : ''}</div>` : ''}<strong>${'Escolha o lado!'}</strong>`;
   }
-  const last = {};
+  const last = {}, TOPS = 0.93, spotOf = (k) => S.marks[k] / S.marks[2] * TOPS;   // lugar de cada estrela na barra de pontos
   const put = (id, v) => { if (last[id] !== v) { last[id] = v; $(id).textContent = v; } };
   function hud() {
     if (window.__noHud) return;
     put('score', ui.fmt(S.shown)); put('mult', S.turboT > 0 ? 'TURBO' : S.mult > 1 ? `x${S.mult}` : '');
-    const full = S.open || S.tapT > 0, bar = full ? 1 : Math.round(S.fill * 100) / 100; if (last.bar !== bar) { last.bar = bar; $('fill').style.transform = `scaleX(${bar})`; $('meter').classList.toggle('full', full); $('meter').setAttribute('aria-label', full ? 'Jackpot liberado' : `Jackpot em ${Math.round(bar * 100)}%`); }
-    const acts = `${S.act}:${S.goals.map((q) => q.got)}:${S.hat ? S.caught ? 9 : S.hat.got : -1}`;
+    const full = S.open || S.tapT > 0, bar = full ? 1 : Math.round(S.fill * 100) / 100; if (last.bar !== `${bar}${full}`) { last.bar = `${bar}${full}`; $('fill').style.transform = `scaleX(${bar})`; $('meter').classList.toggle('full', full); $('meter').setAttribute('aria-label', full ? 'Jackpot liberado' : `Jackpot em ${Math.round(bar * 100)}%`); }
+    const acts = `${S.act}:${S.goals.map((q) => q.got)}`;
+    const fill = Math.round(Math.min(1, S.shown / S.marks[2]) * 200) / 200, mk = S.marks.join(); if (last.marks !== mk) { last.marks = mk; [...$('stars').querySelectorAll('i')].forEach((e, k) => { e.style.left = `${spotOf(k) * 100}%`; }); }
+    if (last.stars !== `${fill}${S.stars}`) { last.stars = `${fill}${S.stars}`; $('sfill').style.transform = `scaleX(${fill * TOPS})`; [...$('stars').querySelectorAll('i')].forEach((e, k) => e.classList.toggle('on', k < S.stars)); $('prize').classList.toggle('on', S.stars > 2); $('stars').setAttribute('aria-label', `${S.stars} de 3 estrelas`); }
     if (last.acts !== acts) {
       last.acts = acts; $('goal').setAttribute('aria-label', S.goals.map((q) => (q.got < q.n ? `Faltam ${Gems.say(q.c, q.n - q.got)}` : '')).filter(Boolean).join(', ') || 'Todos os diamantes');
-      $('acts').innerHTML = S.goals.map((q) => `<span class="need${q.got >= q.n ? ' ok' : ''}${q.pop ? ' pop' : ''}">${Gems.svg(q.c)}<b>${q.got >= q.n ? '✓' : q.n - q.got}</b></span>`).join('') + (S.hat ? `<i class="${S.caught ? 'got' : S.hat.got ? 'on' : ''}">${S.caught ? '✓' : '★'}</i>` : '');
+      $('acts').innerHTML = S.goals.map((q) => `<span class="need${q.got >= q.n ? ' ok' : ''}${q.pop ? ' pop' : ''}">${Gems.svg(q.c)}<b>${q.got >= q.n ? '✓' : q.n - q.got}</b></span>`).join('');
       for (const q of S.goals) q.pop = false;
     }
     const dots = `${S.ballsLeft}/${S.lv.balls}`; if (last.balls !== dots) {
@@ -423,17 +437,15 @@
   function press(i, on) {
     if (on && mode !== 'play') return;
     if (on && S.tapT > 0) { tap(); return; }
-    if (S && S.trick) { turn[i] = +on; return; }
     if (on && S.ready) { releaseBall(i); return; }
-    if (S && S.fin) { if (on) FIN.tap(S); return; }
+    if (S && S.fin && !inCard()) { if (on) FIN.tap(S); return; }
     if (on && !flips[i].on) Sfx.tick();
     if (on && S.tab && !flips[i].on) TAB.shift(S.tab, i);
     for (const f of all()) if ((f.side ?? (f.dir > 0 ? 0 : 1)) === i) f.on = on;
   }
-  const turn = [0, 0];
   const KEYS = { ArrowLeft: 0, a: 0, ArrowRight: 1, d: 1 };
   addEventListener('keydown', (e) => {
-    if (e.key === ' ' && mode === 'play') { e.preventDefault(); if (!e.repeat) { if (S.tapT > 0) tap(); else if (S.trick) HAT.key(S); else if (S.ready) releaseBall(); else if (S.fin) FIN.tap(S); else for (const i of [0, 1]) press(i, true); } return; }
+    if (e.key === ' ' && mode === 'play') { e.preventDefault(); if (!e.repeat) { if (S.tapT > 0) tap(); else if (S.ready) releaseBall(); else if (S.fin && !inCard()) FIN.tap(S); else for (const i of [0, 1]) press(i, true); } return; }
     if (e.key in KEYS && !e.repeat) press(KEYS[e.key], true);
     if (e.key === 'Escape') pause();
   });
@@ -442,15 +454,11 @@
 
   // A mesa é o botão: a metade esquerda e a direita movem o flipper de cada lado. Os cantos de baixo mostram onde tocar.
   const cv = $('cv'), ctx = cv.getContext('2d'), fingers = new Map();
-  const spot = (e) => { const q = cv.getBoundingClientRect(); return [(e.clientX - q.left) / q.width * W, (e.clientY - q.top) / q.height * H]; };
-  $('stage').addEventListener('pointermove', (e) => { if (mode === 'play' && S.trick) HAT.move(S, ...spot(e)); });
-  for (const t of ['pointerup', 'pointercancel']) $('stage').addEventListener(t, () => { if (mode === 'play' && S.trick) HAT.up(S); });
   $('stage').addEventListener('pointerdown', (e) => {
     if (mode !== 'play') return;
     if (S.tapT > 0) { tap(); return; }
-    if (S.trick) { $('stage').setPointerCapture(e.pointerId); HAT.down(S, ...spot(e)); return; }
     if (S.ready) { releaseBall(e.clientX < innerWidth / 2 ? 0 : 1); return; }
-    if (S.fin) { FIN.tap(S); return; }
+    if (S.fin && !inCard()) { FIN.tap(S); return; }
     const i = e.clientX < innerWidth / 2 ? 0 : 1; $('stage').setPointerCapture(e.pointerId); fingers.set(e.pointerId, i); press(i, true);
   });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('stage').addEventListener(t, (e) => { if (fingers.has(e.pointerId)) { press(fingers.get(e.pointerId), false); fingers.delete(e.pointerId); } });
@@ -472,6 +480,7 @@
     for (const q of bolts) q.t += dt * 3.5; bolts = bolts.filter((q) => q.t < 1);
     for (const w of words) { if (w.hold > 0 && w.t > 0.4) w.hold -= dt; else w.t += dt; } words = words.filter((w) => w.t < 0.9);
     grow = Math.min(1, grow + dt / 1.1); shake = Math.max(0, shake - dt * 22); flash = Math.max(0, flash - dt * 3.4); S.kick = S.kick.map((k) => Math.max(0, k - dt * 3));
+    if (S.ready) S.gun = Math.min(1, S.gun + dt * 3.6); else if (S.gunT > 0) { S.gunT -= dt; if (S.gunT <= 0) for (const x of [24, 376]) smoke(x, 556, 7); } else S.gun = Math.max(0, S.gun - dt * 3);
     const near = REDUCED ? 1 : S.tapT > 0 ? 1.12 : S.slow > 0 && S.open ? 1.2 : 1; zoom += (near - zoom) * Math.min(1, dt * 8); if (Math.abs(zoom - 1) < 0.002) zoom = 1; if (S) S.gem = Math.max(0, S.gem - dt * 1.4);
   }
 
@@ -525,7 +534,7 @@
   function spr(s, x, y, size, k = 1) { ctx.drawImage(s, x - size * k / 2, y - size * k / 2, size * k, size * k); }
   function draw() {
     if (!bg) return;
-    ctx.setTransform(1, 0, 0, 1, 0, 0); const place = S ? S.theme : save.stage; if (!sky || !S) scenery(place, levelNow());
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); const place = S ? S.theme : save.stage; if (!sky || !S) scenery(place, levelNow());
     const zx = VAULT.x * scale * (1 - zoom) + (Math.random() - 0.5) * shake * 2 * scale, zy = VAULT.y * scale * (1 - zoom) + (Math.random() - 0.5) * shake * 2 * scale, z = S ? zoom * (1 + shake * 0.004) : 1;
     ctx.setTransform(z, 0, 0, z, S ? zx : 0, S ? zy : 0); ctx.drawImage(old || sky, 0, 0);
     if (old) { ctx.globalAlpha = grow; ctx.drawImage(sky, 0, 0); ctx.globalAlpha = 1; if (grow >= 1) old = null; }   // o cenário novo aparece aos poucos
@@ -537,8 +546,7 @@
     BULBS.forEach(([x, y], i) => { if ((i + tick) % 3 === 0) spr(lamps[place], x, y, 20); });   // as apagadas já estão no fundo
     if (!S) { drawVault(0, false); return; }
 
-    if (S.trick) { flat(); HAT.scene(S, ctx, cardImg.back, glowOf(), REDUCED ? 0 : clock, REDUCED); drawRings(); drawParts(); drawFloats(); drawWords(); drawFlash(); return; }
-    TAB.under(S, S.tab, ctx, cv.width, cv.height, REDUCED ? 0 : clock); M.draw(S, ctx); drawVault(S.fill, open); HAT.draw(S, ctx, cardImg.back, glowOf(), REDUCED ? 0 : clock); if (S.loose) drawLoose();
+    TAB.under(S, S.tab, ctx, cv.width, cv.height, REDUCED ? 0 : clock); M.draw(S, ctx); drawVault(S.fill, open); if (S.loose) drawLoose();
     if (S.party && S.hold > 0) drawRays(); drawRings();
     for (const q of bolts) {
       if (q.t < 0) continue;
@@ -546,17 +554,17 @@
       ctx.lineTo((q.x + q.x2) / 2 + 9, (q.y + q.y2) / 2 - 9); ctx.lineTo((q.x + q.x2) / 2 - 7, (q.y + q.y2) / 2 + 7); ctx.lineTo(q.x2, q.y2); ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    if (S.saveT > 0 && !S.fin) { ctx.globalAlpha = S.saveT < 3 && tick % 2 ? 0.35 : 1; ctx.fillStyle = '#9be8ff'; ctx.beginPath(); ctx.roundRect(150, H - 16, 100, 7, 4); ctx.fill(); ctx.globalAlpha = 1; }
+    if (S.saveT > 0 && (!S.fin || inCard())) { ctx.globalAlpha = S.saveT < 3 && tick % 2 ? 0.35 : 1; ctx.fillStyle = '#9be8ff'; ctx.beginPath(); ctx.roundRect(150, H - 16, 100, 7, 4); ctx.fill(); ctx.globalAlpha = 1; }
 
     ctx.lineCap = 'round';
     for (const f of all()) {
       const [tx, ty] = tip(f);
       for (const [w, c] of [[FR * 2 + 5, '#2b0a4a'], [FR * 2, '#c9780e'], [FR * 2 - 4, '#ffdc50'], [5, '#5a1f9a']]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(tx, ty); ctx.stroke(); }
     }
-    for (const i of [0, 1]) drawCannon(i); drawLine(); drawParts();
+    if (S.gun > 0) for (const i of [0, 1]) drawCannon(i); if (S.ready) drawPath(); drawParts();
     for (const f of flying) if (f.t > 0) { const e = f.t * f.t; ctx.save(); ctx.translate(f.x + (f.to[0] - f.x) * e, f.y + (f.to[1] - f.y) * e); Gems.draw(ctx, f.c, 1.05 - e * 0.3); ctx.restore(); }
     drawFloats();
-    if (S.fin) FIN.draw(S, ctx, REDUCED ? 0 : clock);
+    if (S.fin) FIN.draw(S, ctx, REDUCED ? 0 : clock, cardImg.back, glowOf());
     drawBalls(false); TAB.over(S, S.tab, ctx, REDUCED ? 0 : clock); drawBalls(true);
     if (S.tapT > 0) {
       ctx.fillStyle = 'rgba(43,10,74,.66)'; ctx.fillRect(-60, -60, W + 120, H + 120);
@@ -570,7 +578,7 @@
       big(`+${ui.fmt(S.pot)}`, 200, 524, 34 + S.taps * 1.4, '#ffe98a');
     }
     if (S.hold > 0 && S.party) { flat(); const t = TUNE.party - S.hold, k = Math.min(1, t / 1.1), v = S.win * (1 - (1 - k) ** 3); big(`+${ui.fmt(v)}`, 200, 392, REDUCED ? 52 : 44 + k * 16 + Math.abs(Math.sin(t * 14)) * (1 - k) * 8, '#ffdc50'); }
-    drawWords(); if (S.show > 0) { flat(); drawCard(); } drawFlash();
+    drawWords(); if (S.starFx && !S.show) drawStar(); if (S.show > 0) { flat(); drawCard(); } drawFlash();
   }
   const flat = () => ctx.setTransform(scale, 0, 0, scale, 0, 0);
   function big(t, x, y, size, c) { ctx.font = `700 ${size}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.3; ctx.strokeStyle = '#2b0a4a'; ctx.fillStyle = c; ctx.strokeText(t, x, y); ctx.fillText(t, x, y); }
@@ -590,16 +598,23 @@
     ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#2b0a4a';
     for (const f of floats) { const z = f.n >= 1000 ? 22 : f.n >= 250 ? 18 : 14, t = `+${ui.fmt(f.n)}`; ctx.globalAlpha = Math.min(1, (0.75 - f.t) * 4); ctx.font = `700 ${z}px Fredoka, sans-serif`; ctx.lineWidth = z * 0.32; ctx.fillStyle = f.n >= 1000 ? '#ffdc50' : f.n >= 250 ? '#ffe98a' : '#fff'; ctx.strokeText(t, f.x, f.y - f.t * 34); ctx.fillText(t, f.x, f.y - f.t * 34); ctx.globalAlpha = 1; }
   }
-  // Fila de moedas de cada canhão: as duas à espera do toque, só a escolhida depois.
-  function drawLine() { const L = S.ready ? [0, 1].flatMap((i) => lineOf(i)) : S.line || []; L.forEach((z, i) => spr(coinSpr, z.x, z.y, 24, 0.66 + (REDUCED ? 0 : Math.sin(clock * 5 - (i % LINE.length) * 0.7) * 0.1))); }
+  // Caminho dos dois canhões até o topo, à espera do toque.
+  function drawPath() { for (const i of [0, 1]) for (let k = 0; k < 9; k++) { const z = (k + (REDUCED ? 0.5 : (clock * 1.6) % 1)) / 9, [x, y] = pathAt(i, 0.06 + z * 0.66); ctx.globalAlpha = Math.sin(z * Math.PI) * 0.75 * S.gun; disc(ctx, x, y, 4.4 - z * 1.6, '#ffe98a'); } ctx.globalAlpha = 1; }
+  // Estrela ganha: cresce no alto da mesa e voa para a barra.
+  function star(g, x, y, r, f, line) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * TAU / 10 - Math.PI / 2, q = i % 2 ? r * 0.5 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.lineJoin = 'round'; if (line) { g.lineWidth = line; g.strokeStyle = '#2b0a4a'; g.stroke(); } g.fillStyle = f; g.fill(); }
+  function drawStar() {
+    const { n, t } = S.starFx, u = Math.max(0, (t - 0.75) / 0.4), e = u * u, k = REDUCED ? 1 : t < 0.22 ? t / 0.22 * 1.25 : Math.max(1, 1.25 - (t - 0.22) * 2.5), x = 200 + (spotOf(n - 1) * 232 - 200) * e, y = 150 - 190 * e, r = 44 * k * (1 - e * 0.7); flat();
+    star(ctx, x, y, r, '#c9780e', 12 * (1 - e * 0.5)); star(ctx, x, y - 2, r * 0.94, '#ffd54a'); star(ctx, x - r * 0.05, y - r * 0.08, r * 0.6, '#fff3b8');
+    if (!u) big(n === 3 ? '3 estrelas!' : n === 1 ? '1 estrela!' : '2 estrelas!', 200, 226, 28 * Math.min(1, k), '#ffe98a');
+  }
   // Canhão preso no canto da mesa. Carregado, mostra a bola na boca e pulsa; ao disparar, recua.
   function drawCannon(i) {
-    const m = i ? -1 : 1, load = !!S.ready && mode === 'play', p = load && !REDUCED ? 1 + Math.sin(clock * 6 + i * 3) * 0.06 : 1, [mx, my] = MOUTH(i), back = S.kick[i] ** 2 * 9;
-    if (load) { const k = (clock * 1.3 + i * 0.5) % 1; ctx.strokeStyle = '#ffe98a'; ctx.lineWidth = 5; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(mx, my, 14 + k * 30, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
-    ctx.save(); ctx.translate(i ? 379 : 21, 572); ctx.scale(m, 1); ctx.rotate(0.17); ctx.translate(0, back); ctx.scale(p, p); const box = (x, y, w, h, r, f) => { ctx.fillStyle = f; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); };
+    const m = i ? -1 : 1, load = !!S.ready && mode === 'play', p = load && !REDUCED ? 1 + Math.sin(clock * 6 + i * 3) * 0.06 : 1, [mx, my] = MOUTH(i), back = S.kick[i] ** 2 * 9, g1 = S.gun - 1, pop = Math.max(0, 1 + 2.7 * g1 ** 3 + 1.7 * g1 * g1);   // pop: incha um pouco antes de sumir
+    if (load) { const k = (clock * 1.3 + i * 0.5) % 1; ctx.strokeStyle = '#ffe98a'; ctx.lineWidth = 5; ctx.globalAlpha = (1 - k) * S.gun; ctx.beginPath(); ctx.arc(mx, my, 14 + k * 30, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+    ctx.save(); ctx.translate(i ? 379 : 21, 572); ctx.scale(m * pop, pop); ctx.rotate(0.17 - (1 - S.gun) * (S.ready ? 0.6 : 2.4)); ctx.translate(0, back); ctx.scale(p, p); const box = (x, y, w, h, r, f) => { ctx.fillStyle = f; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); };
     box(-13, -36, 26, 48, 7, '#2b0a4a'); box(-10.5, -33, 21, 43, 5, '#7a35d2'); box(-10.5, -33, 7, 43, 4, '#a872ff'); box(-12, -14, 24, 5, 2, '#ffd54a');
     if (load) drawBall(ctx, 0, -39, R + 1, skinOf(), false); box(-15.5, -40, 31, 11, 5, '#2b0a4a'); box(-13, -37.8, 26, 6.6, 3, '#ffd54a'); box(-13, -37.8, 26, 2.4, 2, '#fff3b8'); ctx.restore();
-    disc(ctx, i ? 379 : 21, 576, 12.5, '#2b0a4a'); disc(ctx, i ? 379 : 21, 576, 10, '#f0a81c'); disc(ctx, i ? 379 : 21, 576, 6, '#fff3b8'); disc(ctx, i ? 379 : 21, 576, 3, '#c9780e');
+    disc(ctx, i ? 379 : 21, 576, 12.5 * pop, '#2b0a4a'); disc(ctx, i ? 379 : 21, 576, 10 * pop, '#f0a81c'); disc(ctx, i ? 379 : 21, 576, 6 * pop, '#fff3b8'); disc(ctx, i ? 379 : 21, 576, 3 * pop, '#c9780e');
     if (S.kick[i] > 0.5) { ctx.globalAlpha = S.kick[i]; for (const [r, c] of [[34, '#ffb02e'], [22, '#ffe98a'], [12, '#fff']]) { ctx.fillStyle = c; ctx.beginPath(); for (let a = 0; a < 16; a++) { const q = a * TAU / 16, z = r * (a % 2 ? 0.5 : 1); ctx.lineTo(mx + Math.cos(q) * z, my - 6 + Math.sin(q) * z); } ctx.fill(); } ctx.globalAlpha = 1; }
   }
   function drawWords() {
@@ -633,11 +648,12 @@
   function drawBalls(high) {
     const hot = S.turboT > 0 || S.comet > 0;
     for (const b of S.balls) {
-      if (b === S.held || !!b.rail !== high) continue; if (b.hole) { ctx.globalAlpha = Math.max(0, b.hole.t * 1.6 - 0.2); drawBall(ctx, b.x, b.y, R * 0.7, skinOf(), false); ctx.globalAlpha = 1; continue; }
-      const fire = hot;
+      if (b === S.held || !!(b.rail || b.up) !== high) continue; if (b.hole) { ctx.globalAlpha = Math.max(0, b.hole.t * 1.6 - 0.2); drawBall(ctx, b.x, b.y, R * 0.7, skinOf(), false); ctx.globalAlpha = 1; continue; }
+      const fire = hot, r = R * (b.up ? 1 + 0.45 * Math.sin(Math.min(1, Math.max(0, (536 - b.y) / 500)) * Math.PI) : 1);   // no voo, a bola passa por cima da mesa
+      if (b.up) { ctx.globalAlpha = 0.28; disc(ctx, b.x + 7, b.y + 14, R, '#14062a'); ctx.globalAlpha = 1; }
       b.trail.forEach(([x, y], i) => { const n = b.trail.length; ctx.globalAlpha = i / n * (fire ? 0.6 : 0.35); disc(ctx, x, y, R * i / n * (fire ? 1.25 : 1), fire ? ['#ff3d5f', '#ff9f1a', '#ffe98a'][Math.min(2, Math.floor(i / n * 3))] : skinOf().trail); }); ctx.globalAlpha = 1;
       if (S.mark > 0) { ctx.globalAlpha = Math.min(1, S.mark * 2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b.x, b.y, 18 + ((S.mark * 2) % 1) * 22, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
-      drawBall(ctx, b.x, b.y, R, skinOf(), fire);
+      drawBall(ctx, b.x, b.y, r, skinOf(), fire);
     }
   }
   const glowOf = () => (S.prize < 0 ? '#fff' : ['#fff', '#a8f3ff', '#dfe8ff', '#ffd54a'][LIST[S.prize].rarity]);
@@ -684,13 +700,14 @@
   // O que as mecânicas podem usar do núcleo.
   const API = {
     W, VAULT, TAU, get S() { return S; }, hit, word, burst, circle, rect, size, power: usePower, sfx: (k) => Sfx.table(k), badge: (g, t, x, y, k) => { g.save(); g.translate(x, y); g.scale(k, k); Scene.badge(g, t); g.restore(); }, disc, collect, sprite, far: (x, y, [a, b, c, d]) => { const [qx, qy] = nearest(x, y, a, b, c, d); return Math.hypot(x - qx, y - qy); }, sees: (a, b, c, d) => TAB.sees(S.tab, a, b, c, d), say: banner, card: () => Sfx.card(), gem: (n) => Sfx.gem(n), got: gotCard,
-    rarity: (S) => LIST[S.prize].rarity, freeze: (t) => { S.freeze = Math.max(S.freeze, t); }, big: (t) => { words = []; word(t, 200, 330, 40, '#ffe98a', 0.4); }, bad: () => Sfx.bad(), coelho: (x, y, k) => { spr(ringSpr[levelNow() ? 1 : 0], x, y, 112, k); if (faceSpr) spr(faceSpr, x, y, 72, k); }, shot: () => Sfx.shot(), back: () => { S.intro = null; wait('vault'); }, ballAt: (x, y) => drawBall(ctx, x, y, R + 3, skinOf(), false), put: spr, scale: () => scale,
+    put: spr, scale: () => scale,
     ring: (x, y, r) => rings.push({ x, y, t: 0, r }), fx: (k, broke, n) => Sfx.smash(k, broke, n), poly: (pts, f) => poly(ctx, pts, f), gemAt: (c, x, y, k) => { ctx.save(); ctx.translate(x, y); Gems.draw(ctx, c, k); ctx.restore(); },
     coinPop: (x, y, n = 1) => { for (let i = 0; i < Math.ceil(n * 0.2) && parts.length < 60; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2, v = 90 + Math.random() * 90; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.35 + Math.random() * 0.35, coin: true, r: 6 + Math.random() * 3 }); } }
   };
-  const TAB = Table(API), M = Blocks(API), HAT = Hat(API);
+  const TAB = Table(API), M = Blocks(API);
   const FIN = Final({
-    big: (t) => { words = []; word(t, 200, 330, 44, '#ffe98a'); words[0].hold = 0.9; }, pop: (p) => { if (!p.out) M.crash(S, p); hit(100, p.x, p.y, true); API.coinPop(p.x, p.y, 6); }, roll, circle, drop: () => Sfx.place(), hold: (x, y) => drawBall(ctx, x, y, R + 2, skinOf(), false),
+    big: (t) => { words = []; word(t, 200, 330, 44, '#ffe98a'); words[0].hold = 0.9; }, pop: (p) => { if (!p.out) M.crash(S, p); hit(100, p.x, p.y, true); API.coinPop(p.x, p.y, 6); }, roll, circle, rarity: () => LIST[S.prize].rarity, miss: () => (S.lab ? 0 : save.miss[S.prize] || 0), stars: starsOf, fmt: (n) => ui.fmt(n), wait, got: gotCard, far: API.far, sees: API.sees, hit, word, ring: API.ring, burst, coinPop: API.coinPop, disc, bad: () => Sfx.bad(), gem: (n) => Sfx.gem(n), show: () => { Sfx.card(); }, say: banner,
+    drop: () => Sfx.place(), hold: (x, y) => drawBall(ctx, x, y, R + 2, skinOf(), false),
     prize(x, y, q, id) { hit(0, x, y, true); floats.pop(); word(`+${ui.fmt(q.pts)}`, Math.max(90, Math.min(310, x)), 470, id === 'x' ? 50 : 36, '#ffe98a'); rings.push({ x, y, t: 0, r: 70 }); for (let i = 0; i < (id === 'x' ? 16 : 7); i++) API.coinPop(x, y, 5); if (id === 'x') Sfx.jackpot(); else Sfx.upgrade(); }
   });
 
@@ -707,7 +724,7 @@
   new ResizeObserver(resize).observe($('stage'));
   resize(); ui.home(); document.fonts?.ready.then(() => { delete pics[4]; });
   const test = new URLSearchParams(location.search).has('teste');
-  if (test) window.__pj = { TUNE, M, TAB, FIN, HAT, takeLoose, setFree, missing, share, hit, got: gotCard, collect, vault: () => VAULT, round(r) { S.act = r; round(); S.glide = null; VAULT.x = S.v[0]; VAULT.y = S.v[1]; }, power: usePower, save, finish, targets, releaseBall, ui, meta, tap, start, step, press, draw, flips, get S() { return S; }, get mode() { return mode; }, get lite() { return lite; }, pace };
+  if (test) window.__pj = { TUNE, M, TAB, FIN, starsOf, land, takeLoose, setFree, missing, share, hit, got: gotCard, collect, vault: () => VAULT, round(r) { S.act = r; round(); S.glide = null; VAULT.x = S.v[0]; VAULT.y = S.v[1]; }, power: usePower, save, finish, targets, releaseBall, ui, meta, tap, start, step, press, draw, flips, get S() { return S; }, get mode() { return mode; }, get lite() { return lite; }, pace };
   if (!test) requestAnimationFrame(loop);
   history.pushState(1, ''); addEventListener('popstate', () => {
     if (mode === 'play') pause(); else if (!ui.back(mode)) { history.back(); return; }

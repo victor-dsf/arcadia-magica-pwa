@@ -119,7 +119,7 @@ window.Blocks = (G) => {
     if (p.hp > p.base) { g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.roundRect(-W / 2 + 2, -H / 2 + 2, W - 4, H - 4, 4); g.stroke(); g.strokeStyle = '#d9e0f2'; g.lineWidth = 2.6; g.stroke(); }
     if (key === 'gem') { G.disc(g, 0, 0, 10.6, 'rgba(43,10,74,.62)'); }
     if (p.kind === 'bomb') { disc('#e0342f'); g.strokeStyle = '#ffe98a'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(3, -6); g.quadraticCurveTo(6, -12, 10, -9); g.stroke(); path(g, [[0, -5], [1.6, -1.6], [5, 0], [1.6, 1.6], [0, 5], [-1.6, 1.6], [-5, 0], [-1.6, -1.6]], '#ffe98a'); }
-    if (p.kind === 'star') { disc('#5a1f9a'); path(g, Array.from({ length: 10 }, (_, i) => { const a = i * TAU / 10 - Math.PI / 2, r = i % 2 ? 3 : 7; return [Math.cos(a) * r, Math.sin(a) * r]; }), '#ffdc50'); }
+    if (p.kind === 'star') { disc('#5a1f9a'); path(g, [[1.5, -7.5], [-5, 1], [-0.8, 1], [-1.8, 7.5], [5, -1.6], [0.8, -1.6]], '#ffdc50'); }
     if (p.kind === 'key') { disc('#fff3c4'); g.strokeStyle = '#a8600a'; g.lineWidth = 2.6; g.lineCap = 'round'; g.beginPath(); g.arc(-3, 0, 2.7, 0, TAU); g.moveTo(0, 0); g.lineTo(6, 0); g.lineTo(6, 3); g.moveTo(3, 0); g.lineTo(3, 2.6); g.stroke(); }
     if (p.kind === 're') { disc('#fff'); g.strokeStyle = '#1f7ac0'; g.lineWidth = 2.6; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, 4.4, -0.4, 4.4); g.stroke(); path(g, [[-4.6, -6.4], [2, -5.8], [-1.6, -1]], '#1f7ac0'); }
     if (lost > 0) { for (const [w, c] of [[3.4, INK], [1.5, '#fff']]) { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-9, -8); g.lineTo(-4, -2); g.lineTo(-8, 3); g.moveTo(-4, -2); g.lineTo(2, -7); g.moveTo(9, -6); g.lineTo(5, 2); g.lineTo(8, 8); g.moveTo(5, 2); g.lineTo(-1, 8); g.stroke(); } }

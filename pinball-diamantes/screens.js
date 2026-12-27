@@ -54,8 +54,8 @@ window.Screens = (C) => {
     return pts.slice(1).reduce((d, [x, y], i) => { const [a, b] = pts[i], m = (b + y) / 2; return `${d}C${a.toFixed(1)} ${m} ${x.toFixed(1)} ${m} ${x.toFixed(1)} ${y}`; }, `M50 ${HIGH}`);
   }
   function node(st, p) {
-    const i = CARDS.indexOf(p), card = i < 0 ? -1 : st * 6 + i, ok = phaseOpen(st, p), done = p < (save.done[st] || 0), now = st === save.stage && p === save.phase, boss = p === PER - 1;
-    return `<button class="node${done ? ' done' : ''}${now ? ' now' : ''}${boss ? ' boss' : ''}" data-n="${st}:${p}" style="left:${xOf(p)}%;bottom:${yOf(p)}px" ${ok ? '' : 'disabled'} aria-label="${THEMES[st].name}, ${boss ? 'fase final' : `fase ${p + 1}`}${done ? ', vencida' : ok ? '' : ', bloqueada'}${card >= 0 ? ', dá carta' : ''}"><b>${p + 1}</b>${boss ? '<small>Final</small>' : ''}${card < 0 ? '' : save.own[card] ? `<img class="got" src="${Cards.sprite(card)}" alt="" />` : '<i class="prize">★</i>'}${now ? '<img class="you" src="../assets/plink-mascot.jpg" alt="" />' : ''}</button>`;
+    const id = `${st}:${p}`, card = phase(st, p).card, got = save.pick[id] || (CARDS.includes(p) && save.own[card]), ok = phaseOpen(st, p), done = p < (save.done[st] || 0), now = st === save.stage && p === save.phase, boss = p === PER - 1;
+    return `<button class="node${done ? ' done' : ''}${now ? ' now' : ''}${boss ? ' boss' : ''}" data-n="${st}:${p}" style="left:${xOf(p)}%;bottom:${yOf(p)}px" ${ok ? '' : 'disabled'} aria-label="${THEMES[st].name}, ${boss ? 'fase final' : `fase ${p + 1}`}${done ? ', vencida' : ok ? '' : ', bloqueada'}${done ? `, ${save.stars[id] || 0} de 3 estrelas` : ''}"><b>${p + 1}</b>${boss ? '<small>Final</small>' : ''}${got ? `<img class="got" src="${Cards.sprite(card)}" alt="" />` : ''}${done ? Scene.stars(save.stars[id] || 0) : ''}${now ? '<img class="you" src="../assets/plink-mascot.jpg" alt="" />' : ''}</button>`;
   }
   function zone(t, st) {
     const open = stageOpen(st), done = save.done[st] || 0;
@@ -83,7 +83,8 @@ ${[2, 5, 9, 12].map((p, lv) => `<figure class="${done > p ? 'up' : ''}" style="l
     const st = save.stage, p = save.phase, P = phase(st, p), k = P.card >= 0 && LIST[P.card], n = k && save.own[P.card], rec = m.rec[`${st}:${p}`], need = P.plan.map((q) => Gems.list(q.need)).join('');
     box.querySelector('.sheet')?.remove(); const e = document.createElement('div'); e.className = 'sheet'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', `${THEMES[st].name} ${p + 1}`);
     e.innerHTML = `<div class="card"><button class="x" aria-label="Fechar">✕</button><h1>${P.boss ? 'Fase final' : `${THEMES[st].name} ${p + 1}`}</h1>${P.plan.length > 1 ? Scene.way(0, P.plan.length, false, !!k) : ''}<p><b>${[...new Set(P.plan.map((q) => q.name))].join(' · ')}</b></p><div class="plan">${need}</div><p>${Levels.news(st, p, MATS)}</p>
-${k || rec ? `<p class="tip">${[k ? (n ? `Carta: ${k.name} (${n} cópia${n > 1 ? 's' : ''})` : `Carta ${RARITY[k.rarity].name.toLowerCase()}, ainda não encontrada`) : '', rec ? `Recorde: ${fmt(rec)}` : ''].filter(Boolean).join('. ')}</p>` : ''}
+<div class="tiers">${Levels.marks(st, p).map((n, i) => `<div class="${i < (save.stars[`${st}:${p}`] || 0) ? 'on' : ''}">${Scene.STAR}<b>${fmt(n)}</b></div>`).join('')}</div>
+${k || rec ? `<p class="tip">${['3 estrelas liberam a carta', k ? (n ? `Carta: ${k.name} (${n} cópia${n > 1 ? 's' : ''})` : `Carta ${RARITY[k.rarity].name.toLowerCase()}, ainda não encontrada`) : '', rec ? `Recorde: ${fmt(rec)}` : ''].filter(Boolean).join('. ')}</p>` : ''}
 <div class="levels" role="group" aria-label="Desafio">${RULES.levels.map((q, i) => `<button class="${i === m.lv ? 'sel' : ''}" aria-pressed="${i === m.lv}"><b>${q.name}</b><small>${q.balls} bola${q.balls > 1 ? 's' : ''}</small><small>Prêmio ×${q.x}</small></button>`).join('')}</div><button class="primary" id="play">Jogar</button></div>`;
     box.append(e); const shut = () => { Sfx.tap(); e.remove(); const b = box.querySelector('.mapgo .primary'); if (b) b.innerHTML = `Jogar ${nameOf(save.phase)}${lvNote()}`; };
     e.onclick = (ev) => { if (ev.target === e) shut(); }; e.querySelector('.x').onclick = shut; e.querySelector('#play').onclick = () => { Sfx.unlock(); C.start(); };
@@ -189,23 +190,23 @@ ${n >= 2 ? `<button class="ghost" id="guard" ${m.coins < guard ? 'disabled' : ''
     screen(`<div class="card end"><h1>Anúncio simulado</h1><p>Aqui entraria um vídeo de até 30 segundos.</p><div class="bar run"><div><i></i></div></div></div>`);
     setTimeout(done, 2500);
   }
-  const cardIn = (st, p) => { const q = CARDS.find((z) => z > p); return q == null ? 'A fase final é a próxima.' : q - p === 1 ? 'A próxima fase dá uma carta.' : `Faltam ${q - p} fases para a próxima carta.`; };
   function result(S) {
-    const won = S.won, v = save.votes, key = S.key, c = S.card, k = c && LIST[c.i], isLab = S.lab, last = S.stage === 4 && S.boss, hasCard = S.prize >= 0, left = C.missing(), q = S.sum;
-    const title = c ? (!c.was ? 'Nova carta!' : c.now > c.was ? `Subiu para o nível ${c.now}!` : k.name) : isLab && S.caught ? 'Carta conquistada!' : won ? hasCard ? 'A carta ficou na cartola' : 'Fase vencida!' : left < 3 && S.act === S.rounds - 1 ? 'Quase lá!' : 'Não foi desta vez';
+    const won = S.won, v = save.votes, key = S.key, c = S.card, k = c && LIST[c.i], isLab = S.lab, last = S.stage === 4 && S.boss, full = S.stars > 2, need = S.marks[2] - S.score, left = C.missing(), q = S.sum;
+    const title = c ? (!c.was ? 'Nova carta!' : c.now > c.was ? `Subiu para o nível ${c.now}!` : k.name) : isLab && S.caught ? 'Carta conquistada!' : won ? full ? 'A carta escapou' : 'Fase vencida!' : left < 3 && S.act === S.rounds - 1 ? 'Quase lá!' : 'Não foi desta vez';
     const text = c ? (c.n > 1 ? 'Dois Mega Jackpots: valeu por duas cópias.' : c.now < 3 ? `${save.own[c.i]} cópia${save.own[c.i] > 1 ? 's' : ''}. Próximo nível com ${c.now === 1 ? 2 : 4}.` : 'Nível máximo.')
-      : isLab ? comboName(key) : won ? hasCard ? 'Fase vencida. Se voltar, a cartola já começa com um acerto.' : cardIn(S.stage, S.phase) : `${left > 1 ? `Faltaram ${left} diamantes` : 'Faltou 1 diamante'} para ${S.act < S.rounds - 1 ? 'a segunda mesa' : 'vencer'}.`;
+      : isLab ? comboName(key) : won ? full ? 'Fase vencida com 3 estrelas. Na próxima, haverá mais tempo para pegá-la.' : `Falt${need === 1 ? 'ou' : 'aram'} ${fmt(need)} pontos para a terceira estrela, que libera a carta.` : `${left > 1 ? `Faltaram ${left} diamantes` : 'Faltou 1 diamante'} para ${S.act < S.rounds - 1 ? 'a segunda mesa' : 'vencer'}.`;
     const next = won && !isLab && !last, boss = won && S.boss;
     const step = () => { if (boss) { save.stage++; save.phase = 0; } else save.phase++; persist(); };
     const streak = q && (q.streak.kept ? `Sequência de ${m.streak} guardada` : won ? `Sequência: ${m.streak}` : q.streak.was > 1 ? `A sequência de ${q.streak.was} acabou` : '');
-    screen(`<div class="card end">${q ? top() : ''}<h1>${title}</h1>${c ? `<div class="cc zoom won g${RARITY[k.rarity].id}">${Cards.face(c.i, c.now)}</div>` : ''}<p>${boss ? `<b>Estágio ${S.stage + 1} completo!</b>` : ''}${text}\n${fmt(S.score)} pontos${q && q.record ? ', novo recorde' : ''}</p>
+    screen(`<div class="card end">${q ? top() : ''}<h1>${title}</h1>${won ? Scene.stars(S.stars, 'big') : ''}${c ? `<div class="cc zoom won g${RARITY[k.rarity].id}">${Cards.face(c.i, c.now)}</div>` : ''}<p>${boss ? `<b>Estágio ${S.stage + 1} completo!</b>` : ''}${text}\n${fmt(S.score)} pontos${q && q.record ? ', novo recorde' : ''}</p>
 ${q ? `<div class="earn">${COIN}<b>+${fmt(q.coins)}</b><small>${[q.x > 1 ? `${S.lv.name} ×${q.x}` : '', q.bonus ? `bônus de ${Math.round(q.bonus * 100)}%` : ''].filter(Boolean).join(', ')}${streak ? `<br />${streak}` : ''}</small></div>${q.bars.slice(0, 3).map(bar).join('')}${q.notes.length ? `<ul class="notes">${q.notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}` : ''}
 <div class="cta">${q && m.vaults ? `<button class="ghost gold" id="vault">Abrir Cofre Secreto (${m.vaults})</button>` : ''}<button class="primary" id="go">${next ? (boss ? 'Próximo estágio' : 'Próxima fase') : 'Jogar de novo'}${isLab ? '' : lvNote()}</button></div>
-<div class="row">${next ? `<button class="ghost" id="re">${c || !hasCard ? 'Repetir a fase' : 'Tentar a carta de novo'}</button>` : ''}<button class="ghost" id="hm">${isLab ? 'Laboratório' : 'Mapa'}</button></div>
+<div class="row">${next ? `<button class="ghost" id="re">${c ? 'Repetir a fase' : full ? 'Tentar a carta de novo' : 'Buscar 3 estrelas'}</button>` : ''}<button class="ghost" id="hm">${isLab ? 'Laboratório' : 'Mapa'}</button></div>
 <div class="row vote" role="group" aria-label="O que achou desta combinação?"><button class="ghost">Chata</button><button class="ghost">Mais ou menos</button><button class="ghost">Divertida</button></div></div>`, {
       '#go': () => { if (next) { step(); if (boss) return home(); } C.start(isLab); }, '#re': () => C.start(), '#hm': () => { if (isLab) return lab(); if (next) step(); home(); }, '#vault': () => vault(() => { S.sum = { ...q, bars: q.bars.map((z) => ({ ...z, a: z.b })), seen: true }; result(S); }),
       '.vote button': (e, i) => { if (box.querySelector('.vote .sel')) return; e.classList.add('sel'); (v[key] = v[key] || [0, 0, 0])[i]++; persist(); Sfx.tap(); }
     });
+    if (won && !(q && q.seen)) for (let i = 1; i <= S.stars; i++) setTimeout(() => { if (box.querySelector('.trio.big')) Sfx.star(i); }, 150 + i * 260);
     if (q && !q.seen) { if (c) Sfx.card(); const e = box.querySelector('.coins b'); if (q.coins) fly(box.querySelector('.earn'), box.querySelector('.coins'), Math.min(14, 4 + Math.floor(q.coins / 40))); roll(e, q.from, m.coins, 1000); roll(box.querySelector('.earn b'), 0, q.coins, 500, '+'); }
   }
 

@@ -2,9 +2,9 @@
 // Cada cor de diamante vem de um lugar da mesa: blocos, rampa, rebatedor, alvos, buraco, catraca ou faixas.
 // Código de uma mesa: [material/]mesa['] pedidos peças-especiais. Mesas da mesma fase separadas por |   ' espelha a mesa.
 //   pedidos: lugar + cor + quantidade. Lugar: # blocos, R rampa, B rebatedor, T alvos, H buraco, G catraca, L faixas. Cor: b azul, y amarelo, g verde, p rosa.
-//   peças: h reforçada, s aço, x dinamite, k trancada (com uma chave), r que volta, t estrela (poder da carta).
+//   peças: h reforçada, s aço, x dinamite, k trancada (com uma chave), r que volta, t raio (poder da carta).
 window.Levels = (() => {
-  const PER = 14, CARDS = [1, 3, 6, 8, 11, 13], W = 400, TALL = 1.18;   // TALL: as mesas foram desenhadas para um campo mais baixo. CARDS: fases (de 0 a 13) que dão carta
+  const PER = 14, CARDS = [1, 3, 6, 8, 11, 13], W = 400, TALL = 1.18;   // TALL: as mesas foram desenhadas para um campo mais baixo. CARDS: última fase (de 0 a 13) que dá cada carta do estágio
   const GRID = { w: 28, h: 25 };
   // ---------- As mesas ----------
   // v: Coelho. g: blocos [x, y, desenho]. w: barreiras (linhas quebradas). I: ilha [x, y, raio].
@@ -95,7 +95,16 @@ window.Levels = (() => {
     for (const w of rest.split(' ')) { const q = w.match(/^([#RBTHGL])([bygp])(\d+)$/); if (q) need.push({ src: q[1], c: COLOR[q[2]], n: +q[3] }); else sp[w[0]] = +w.slice(1); }
     const tab = layout(id, !!mir); return { t: m || mat, tab, name: tab.name, v: tab.v, need, sp };
   }
-  const phase = (st, ph) => { const card = CARDS.indexOf(ph); return { plan: STAGES[st].ph[ph].split('|').map((c, i) => ({ ...parse(c, STAGES[st].mat), st, seed: st * 1000 + ph * 10 + i + 1, deep: ph / (PER - 1) })), card: card < 0 ? -1 : st * 6 + card, boss: ph === PER - 1 }; };
+  const phase = (st, ph) => { const card = CARDS.findIndex((z) => z >= ph); return { plan: STAGES[st].ph[ph].split('|').map((c, i) => ({ ...parse(c, STAGES[st].mat), st, seed: st * 1000 + ph * 10 + i + 1, deep: ph / (PER - 1) })), card: st * 6 + card, boss: ph === PER - 1 }; };
+  // Pontos para 1, 2 e 3 estrelas em cada fase. A terceira libera a carta.
+  const STAR3 = [
+    [20, 24, 28, 31, 36, 71, 36, 27, 43, 68, 29, 43, 59, 81],
+    [40, 41, 46, 34, 30, 47, 36, 33, 43, 47, 46, 57, 43, 90],
+    [24, 33, 33, 30, 48, 33, 36, 36, 38, 47, 38, 41, 41, 54],
+    [28, 29, 41, 36, 30, 36, 33, 50, 46, 40, 47, 33, 32, 55],
+    [32, 28, 40, 59, 28, 33, 38, 40, 55, 33, 46, 39, 39, 40]
+  ];   // em milhares, medidos com robôs: cerca de metade das vitórias chega à terceira
+  const marks = (st, ph) => [0.3, 0.62, 1].map((k) => Math.round(STAR3[st][ph] * k * 2) * 500);
   // Laboratório: material escolhido, numa mesa qualquer do jogo.
   function any(mat) {
     const pick = (a) => a[Math.floor(Math.random() * a.length)], st = Math.floor(Math.random() * 5);
@@ -147,7 +156,7 @@ window.Levels = (() => {
   const TELL = {
     R: 'Entre na rampa e complete a volta: cada volta dá um diamante.', B: 'Bata três vezes no rebatedor para soltar o diamante.', T: 'Derrube todos os alvos da fila para ganhar o diamante.', H: 'Acerte o buraco: ele leva a bola para outro ponto e dá um diamante.', G: 'Passe pela catraca com força: quanto mais ela gira, mais rápido sai o diamante.', L: 'Acenda todas as faixas do topo. Os flippers trocam as luzes de lugar.',
     D: 'Derrube os alvos para abrir a porta.', F: 'Há um flipper extra no alto. Ele mexe junto com o do mesmo lado.', W: 'A correnteza empurra a bola.', c: 'Cata-ventos giram e arremessam a bola.',
-    h: 'Peça com moldura: só racha com mais batidas. Batida forte vale por duas.', s: 'Aço não quebra. Contorne.', x: 'Dinamite: acerte e ela leva tudo em volta.', k: 'Diamante com cadeado: quebre a chave primeiro.', r: 'Peça com seta: volta depois de alguns segundos.', t: 'Peça com estrela: solta o poder da sua carta.'
+    h: 'Peça com moldura: só racha com mais batidas. Batida forte vale por duas.', s: 'Aço não quebra. Contorne.', x: 'Dinamite: acerte e ela leva tudo em volta.', k: 'Diamante com cadeado: quebre a chave primeiro.', r: 'Peça com seta: volta depois de alguns segundos.', t: 'Peça com raio: solta o poder da sua carta.'
   };
   const facts = (r) => [`m${r.t}`, ...r.need.filter((q) => q.src !== '#').map((q) => q.src), ...['D', 'F', 'W', 'o', 'c'].filter((k) => r.tab.parts.some((p) => p.k === k)), ...Object.keys(r.sp)];
   function news(st, ph, mats) {
@@ -157,5 +166,5 @@ window.Levels = (() => {
     if (P.boss) out.unshift('Fase final: duas mesas seguidas.');
     return out.slice(0, 2).join(' ');
   }
-  return { PER, CARDS, STAGES, TABLES, GRID, TELL, phase, any, build, news, layout, place };
+  return { PER, CARDS, marks, STAGES, TABLES, GRID, TELL, phase, any, build, news, layout, place };
 })();

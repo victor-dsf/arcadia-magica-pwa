@@ -181,5 +181,8 @@ window.Scene = (() => {
   // Caminho da fase: um passo por jackpot e, no fim, a carta ou a vitória.
   const way = (act, rounds, got, card = true) => `<ol class="way" aria-label="${act} de ${rounds} mesas">${Array.from({ length: rounds }, (_, i) => `<li class="${i < act ? 'done' : i === act ? 'now' : ''}"><i>${i < act ? '✓' : i + 1}</i><small>${i < act ? 'Feito' : 'Mesa'}</small></li>`).join('')}<li class="prize ${got ? 'done' : act >= rounds ? 'now' : ''}"><i><b>★</b></i><small>${card ? 'Carta' : 'Vitória'}</small></li></ol>`;
 
-  return { BUILD, levelOf, board, corner, cap, bulb, badge, page, vignette, way, disc, poly, metal, cash, note, spark, jewel };
+  // Três estrelas da fase: n ganhas.
+  const STAR = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg>';
+  const stars = (n, k = '') => `<span class="trio ${k}" role="img" aria-label="${n} de 3 estrelas">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}">${STAR}</i>`).join('')}</span>`;
+  return { stars, STAR, BUILD, levelOf, board, corner, cap, bulb, badge, page, vignette, way, disc, poly, metal, cash, note, spark, jewel };
 })();
