@@ -52,11 +52,11 @@ window.Modes = (G) => {
       b.rail = { i: R.i, s: 0, v: 540 + Math.min(4, S.chain) * 50 }; b.ghost = 0;
       if (S.pet) { this.unlock(S, R); return; }
       G.gain((lit ? 3 : 1) + Math.min(3, S.chain - 1) + (fire ? 2 : 0), R.x, R.y); G.hit(200 * S.chain * (lit ? 3 : 1), R.x, R.y - 24);
-      G.quake(4 + S.chain); G.ring(R.x, R.y, 70); G.burst(R.x, R.y, '#f2cc69', 16);
-      G.word(S.chain > 1 ? `Combo x${S.chain}!` : lit ? 'Rampa acesa!' : 'Boa!', 200, 430, 28 + Math.min(5, S.chain) * 4, ['#fff', '#a8f3ff', '#7dffb0', '#ffe9a8', '#ff9f1a'][Math.min(4, S.chain - 1)]);
+      G.quake(4 + S.chain); G.ring(R.x, R.y, 70); G.burst(R.x, R.y, '#ffd54a', 16);
+      G.word(S.chain > 1 ? `Combo x${S.chain}!` : lit ? 'Rampa acesa!' : 'Boa!', 200, 430, 28 + Math.min(5, S.chain) * 4, ['#fff', '#a8f3ff', '#7dffb0', '#ffe98a', '#ff9f1a'][Math.min(4, S.chain - 1)]);
       if (S.chain % 3 === 0) G.power(R.x, R.y);
       if (lit) { S.lit = S.f < 1 ? 2 - S.lit : (S.lit + 1 + Math.floor(Math.random() * 2)) % 3; S.litT = 5; }
-      if (S.f >= 4) { S.tour.add(R.i); if (S.tour.size === 3) { S.tour.clear(); G.word('Volta completa!', 200, 430, 42, '#ffe9a8'); G.gain(9, R.x, R.y); G.coinPop(200, 300, 24); G.fanfare(); } }
+      if (S.f >= 4) { S.tour.add(R.i); if (S.tour.size === 3) { S.tour.clear(); G.word('Volta completa!', 200, 430, 42, '#ffe98a'); G.gain(9, R.x, R.y); G.coinPop(200, 300, 24); G.fanfare(); } }
     },
     ball(S, b) {
       if (b.rail) return;
@@ -64,7 +64,7 @@ window.Modes = (G) => {
       if (!S.pet) for (const q of S.loot) if (!q.dead && Math.hypot(b.x - q.x, b.y - q.y) < 21) { q.dead = 7; G.hit(40, q.x, q.y - 10); G.gain(0.5, q.x, q.y); G.burst(q.x, q.y, G.GEMS[q.c][0], 10); }
     },
     targets(S) { return S.pet ? this.avail(S).filter((R) => !S.pet.locks.find((z) => z.i === R.i).open) : this.avail(S); },
-    strike(S, q) { if (S.pet) return this.unlock(S, q); if (S.f >= 4) S.tour.add(q.i); G.gain(1.5, q.x, q.y); G.hit(150, q.x, q.y); G.burst(q.x, q.y, '#f2cc69', 14); S.railPop[q.i] = 1; },
+    strike(S, q) { if (S.pet) return this.unlock(S, q); if (S.f >= 4) S.tour.add(q.i); G.gain(1.5, q.x, q.y); G.hit(150, q.x, q.y); G.burst(q.x, q.y, '#ffd54a', 14); S.railPop[q.i] = 1; },
     blast(S, x, y, r) { for (const q of S.loot) if (!q.dead && Math.hypot(q.x - x, q.y - y) < r * 1.6) { q.dead = 7; G.gain(0.5, q.x, q.y); G.burst(q.x, q.y, G.GEMS[q.c][0], 10); } G.gain(1.5, x, y); },
     clear() {},
     draw(S, ctx) {
@@ -74,18 +74,18 @@ window.Modes = (G) => {
       for (const R of list) {
         const hot = lit(R) || S.balls.some((b) => b.rail && b.rail.i === R.i), line = () => { ctx.beginPath(); for (let i = 5; i < R.path.length; i += 2) ctx.lineTo(...R.path[i]); ctx.stroke(); };
         ctx.lineWidth = 25; ctx.strokeStyle = 'rgba(38,4,66,.22)'; line();
-        ctx.lineWidth = 21; ctx.strokeStyle = hot ? '#f2cc69' : 'rgba(230,179,71,.5)'; line();
-        ctx.lineWidth = 14; ctx.strokeStyle = hot ? '#3a0b1c' : 'rgba(20,6,31,.72)'; line();
+        ctx.lineWidth = 21; ctx.strokeStyle = hot ? '#ffd54a' : '#d9a032'; line();
+        ctx.lineWidth = 14; ctx.strokeStyle = hot ? '#d81f44' : '#4a1c7c'; line();
         const shift = (T * (hot ? 26 : 8)) % 12;
-        for (let i = 8 + shift; i < R.path.length - 2; i += 12) { const [x, y] = R.path[Math.floor(i)]; if (hot) G.coin(x, y, 0.55); else G.disc(ctx, x, y, 1.8, 'rgba(255,233,168,.55)'); }
+        for (let i = 8 + shift; i < R.path.length - 2; i += 12) { const [x, y] = R.path[Math.floor(i)]; if (hot) G.coin(x, y, 0.55); else G.disc(ctx, x, y, 1.8, 'rgba(255,255,255,.85)'); }
       }
       for (const R of list) {   // bocas por cima de todos os trilhos
         const hot = lit(R) || S.balls.some((b) => b.rail && b.rail.i === R.i);
         const k = 1 + S.railPop[R.i] * 0.4 + (hot ? Math.sin(T * 8) * 0.06 : 0);
         ctx.save(); ctx.translate(R.x, R.y); ctx.scale(k, k);
-        G.disc(ctx, 0, 0, 27, '#14061f'); G.disc(ctx, 0, 0, 24, '#8f5a14'); G.disc(ctx, 0, 0, 22.5, hot ? '#fff0b8' : '#c98f2c'); G.disc(ctx, 0, 0, 17, hot ? '#d3204f' : '#2a0f3d');
+        G.disc(ctx, 0, 0, 27, '#2b0a4a'); G.disc(ctx, 0, 0, 24, '#9a5a0c'); G.disc(ctx, 0, 0, 22.5, hot ? '#fff3b8' : '#e0921a'); G.disc(ctx, 0, 0, 17, hot ? '#e8274f' : '#5a1f9a');
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; for (const dy of [-3, 6]) { ctx.beginPath(); ctx.moveTo(-8, dy + 3); ctx.lineTo(0, dy - 5); ctx.lineTo(8, dy + 3); ctx.stroke(); }
-        if (S.f >= 4 && !S.pet && S.tour.has(R.i)) G.star(19, -19, 9, '#ffe9a8');
+        if (S.f >= 4 && !S.pet && S.tour.has(R.i)) G.star(19, -19, 9, '#ffe98a');
         ctx.restore();
       }
       ctx.globalAlpha = 1;
@@ -155,7 +155,7 @@ window.Modes = (G) => {
       const big = p === VAULT, n = S.pocketN; G.gemSound(n); const hot = S.f >= 4 && p === POCKETS[S.hotP]; if (!big) p.pop = 1;
       G.gain((big ? 2 : hot ? 3 : 1) + (n > 2 ? 1 : 0), p.x, p.y); G.hit((big ? 300 : 150) * n, Math.max(50, Math.min(350, p.x)), p.y - 26);
       G.burst(p.x, p.y, G.GEMS[q.c][0], 14); G.ring(p.x, p.y, big ? 80 : 48); G.quake(3 + n * 1.5); G.coinPop(p.x, p.y, 3);
-      const w = hot ? 'Caçapa acesa! x3' : big && n < 2 ? 'No cofre! x2' : { 2: 'Dupla!', 3: 'Tripla!', 4: 'Quádrupla!', 5: 'INCRÍVEL!', 7: 'LIMPOU A MESA!' }[n]; if (w) G.word(w, 200, 440, 28 + n * 3, ['#fff', '#a8f3ff', '#7dffb0', '#ffe9a8', '#ff9f1a'][Math.min(4, n - 1)]);
+      const w = hot ? 'Caçapa acesa! x3' : big && n < 2 ? 'No cofre! x2' : { 2: 'Dupla!', 3: 'Tripla!', 4: 'Quádrupla!', 5: 'INCRÍVEL!', 7: 'LIMPOU A MESA!' }[n]; if (w) G.word(w, 200, 440, 28 + n * 3, ['#fff', '#a8f3ff', '#7dffb0', '#ffe98a', '#ff9f1a'][Math.min(4, n - 1)]);
       if (q.power) G.power(p.x, p.y);
     },
     ball(S, b, strong) {
@@ -187,7 +187,7 @@ window.Modes = (G) => {
     blast(S, x, y, r) { for (const q of this.targets(S).filter((q) => Math.hypot(q.x - x, q.y - y) < r).slice(0, 3)) q.home = this.best(q); },
     clear(S) { for (const q of S.jewels) { q.t = Math.max(0.01, q.t); q.home = VAULT; } },
     draw(S, ctx) {
-      for (const p of POCKETS) { const hot = S.pet || (S.f >= 4 && p === POCKETS[S.hotP]), r = p.r + p.pop * 7 + (hot ? 2 + Math.sin(G.clock() * 9) * 2 : 0); G.disc(ctx, p.x, p.y, r + (hot ? 8 : 4), hot ? '#e0264f' : '#e6b347'); if (hot) G.disc(ctx, p.x, p.y, r + 3, '#ffe9a8'); G.disc(ctx, p.x, p.y, r, '#14061f'); ctx.globalAlpha = 0.35 + Math.sin(G.clock() * 4) * 0.15; ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, r - 6, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+      for (const p of POCKETS) { const hot = S.pet || (S.f >= 4 && p === POCKETS[S.hotP]), r = p.r + p.pop * 7 + (hot ? 2 + Math.sin(G.clock() * 9) * 2 : 0); G.disc(ctx, p.x, p.y, r + (hot ? 8 : 4), hot ? '#e8274f' : '#f7bb2c'); if (hot) G.disc(ctx, p.x, p.y, r + 3, '#ffe98a'); G.disc(ctx, p.x, p.y, r, '#2b0a4a'); ctx.globalAlpha = 0.35 + Math.sin(G.clock() * 4) * 0.15; ctx.strokeStyle = '#ffe98a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, r - 6, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
       ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 2; ctx.setLineDash([3, 9]); ctx.beginPath(); ctx.moveTo(18, 480); ctx.lineTo(W - 18, 480); ctx.stroke(); ctx.setLineDash([]);
       for (const q of S.jewels) {
         if (q.t < 0) continue;
@@ -200,12 +200,12 @@ window.Modes = (G) => {
     }
   };
 
-  // ---------- C: Vitrines. Três joias giram em expositores; a batida para a que está à mostra ----------
+  // ---------- C: Sacos de dinheiro. A figura estampada em cada saco muda; a batida segura a que está à mostra ----------
   const REELS = [[82, 316], [200, 352], [318, 316]], SYMS = ['ring', 'gem', 'crown', 'card', 'bolt', 'wild'];
   const PRIZE = { ring: ['Chuva de ouro!', 30], gem: ['Três diamantes!', 48], card: ['Poder da carta!', 26], crown: ['Três coroas!', 100], bolt: ['Bola em chamas!', 30], wild: ['Três estrelas!', 120] };
   const trio = {
-    id: 'c', name: 'Vitrines', idle: true, hint: 'Pare três joias iguais nas vitrines para completar o conjunto.', need: (l, act) => 84 + l * 8 + act * 18,
-    news: ['', 'o broche da carta solta o seu poder', 'o broche do raio põe fogo na bola', 'as vitrines se mexem', 'a estrela combina com qualquer joia', ''],
+    id: 'c', name: 'Sacos de dinheiro', idle: true, hint: 'Acerte os sacos e junte três figuras iguais.', need: (l, act) => 84 + l * 8 + act * 18,
+    news: ['', 'três cartas soltam o poder da sua', 'três raios põem fogo na bola', 'os sacos se mexem', 'a estrela combina com qualquer figura', ''],
     goal: 'Pare os três pedaços da carta.', time: 32,
     syms: (S) => SYMS.slice(0, [3, 4, 5, 5, 6, 6][S.f]),
     capture(S, q) { q.hide = true; S.rain = []; S.rainT = 0; S.evalT = 0; this.reset(S); for (let k = 0; k < Math.min(2, q.miss); k++) S.reels[k].lock = 'piece'; },
@@ -213,9 +213,9 @@ window.Modes = (G) => {
       if (S.endT || r.lock || r.miss > 0) return;
       if (!sure && this.sym(S, { ...r, pos: r.pos + 0.5 }) !== 'piece') { r.miss = 0.5; r.hit = 0.5; r.pos += 0.6; G.word('Quase!', r.x, 420, 24); G.sound(1); return; }
       r.lock = 'piece'; r.hit = 1; r.win = 0.6; const left = S.reels.filter((z) => !z.lock).length;
-      G.burst(r.x, r.y, '#f2cc69', 18); G.petHit(left === 1 ? 'Falta um pedaço!' : left ? 'Encaixou!' : ''); if (!left) { S.pet.hide = false; G.caught(); }
+      G.burst(r.x, r.y, '#ffd54a', 18); G.petHit(left === 1 ? 'Falta um pedaço!' : left ? 'Encaixou!' : ''); if (!left) { S.pet.hide = false; G.caught(); }
     },
-    init(S) { S.reels = REELS.map(([x, y], i) => ({ i, x, x0: x, y, w: 74, h: 66, r: 34, pos: Math.random() * 5, v: 1.5, lock: false, hit: 0, cd: 0, win: 0, miss: 0 })); S.evalT = 0; S.rain = []; S.rainT = 0; },
+    init(S) { S.reels = REELS.map(([x, y], i) => ({ i, x, x0: x, y, w: 74, h: 66, r: 34, pos: Math.random() * 5, v: 1.5, lock: false, hit: 0, cd: 0, win: 0, miss: 0, grow: 1 })); S.evalT = 0; S.rain = []; S.rainT = 0; },
     sym(S, r) {   // depois do primeiro travado, o símbolo dele aparece mais vezes
       if (S.pet) return r.lock || (Math.floor(r.pos) % 2 ? 'blank' : 'piece');
       const L = this.syms(S), n = L.length, base = L[((Math.floor(r.pos) % n) + n) % n], want = S.reels.find((q) => q.lock && q.lock !== 'wild' && q.i !== r.i);
@@ -223,8 +223,8 @@ window.Modes = (G) => {
     },
     step(S, g) {
       const speed = S.pet ? 1.3 : 1.45 + S.f * 0.1;
-      for (const r of S.reels) { r.miss = Math.max(0, r.miss - g); r.x = r.x0 + (S.f >= 3 ? Math.sin(G.clock() * 0.9 + r.i * 0.25) * 34 : 0); r.hit = Math.max(0, r.hit - g * 4); r.cd = Math.max(0, r.cd - g); r.win = Math.max(0, r.win - g); if (!r.lock) { r.v += (speed - r.v) * Math.min(1, g * 2.5); r.pos += r.v * g; } }
-      if (S.evalT > 0) { S.evalT -= g; if (S.evalT <= 0) this.reset(S); }
+      for (const r of S.reels) { r.grow = Math.min(1, r.grow + g * 3.5); r.miss = Math.max(0, r.miss - g); r.x = r.x0 + (S.f >= 3 ? Math.sin(G.clock() * 0.9 + r.i * 0.25) * 34 : 0); r.hit = Math.max(0, r.hit - g * 4); r.cd = Math.max(0, r.cd - g); r.win = Math.max(0, r.win - g); if (!r.lock) { r.v += (speed - r.v) * Math.min(1, g * 2.5); r.pos += r.v * g; } }
+      if (S.evalT > 0) { S.evalT -= g; if (S.evalT <= 0) { for (const r of S.reels) { r.grow = 0; G.notes(r.x, r.y, 9); } G.sound(6); this.reset(S); } }
       if (S.rainT > 0) { S.rainT -= g; if (Math.random() < g * 11) S.rain.push({ x: rnd(40, 360), y: 24, vy: rnd(90, 150), r: 10 }); }
       for (const c of S.rain) { c.y += c.vy * g; if (c.y > 455) { c.x += (200 - c.x) * g * 2; } if (c.y > 590) { c.done = true; G.gain(0.6, c.x, 560, true); G.sound(5); } }
       S.rain = S.rain.filter((c) => !c.done);
@@ -235,18 +235,18 @@ window.Modes = (G) => {
       if (r.lock || S.evalT > 0) return;
       const other = S.reels.find((q) => q.lock);
       r.lock = force ? (other ? other.lock : 'gem') : this.sym(S, { ...r, pos: r.pos + 0.5 });
-      r.hit = 1; r.win = 0.5; G.gain(3, r.x, r.y); G.hit(80, r.x, r.y - 40); G.burst(r.x, r.y, '#f2cc69', 14); G.quake(5); G.lockSound(S.reels.filter((q) => q.lock).length);
-      const L = S.reels.filter((q) => q.lock); const eq = (a, b) => a === b || a === 'wild' || b === 'wild'; if (L.length === 2 && eq(L[0].lock, L[1].lock)) G.word('Falta uma!', 200, 440, 32, '#ffe9a8');
+      r.hit = 1; r.win = 0.5; G.gain(3, r.x, r.y); G.hit(80, r.x, r.y - 40); G.burst(r.x, r.y, '#ffd54a', 14); G.quake(5); G.lockSound(S.reels.filter((q) => q.lock).length);
+      const L = S.reels.filter((q) => q.lock); const eq = (a, b) => a === b || a === 'wild' || b === 'wild'; if (L.length === 2 && eq(L[0].lock, L[1].lock)) G.word('Falta uma!', 200, 440, 32, '#ffe98a');
       if (L.length < 3) return;
       const a = S.reels.map((q) => q.lock), same = eq(a[0], a[1]) && eq(a[1], a[2]) && eq(a[0], a[2]), pair = !same && (eq(a[0], a[1]) || eq(a[1], a[2]) || eq(a[0], a[2]));
       S.evalT = same ? 1.5 : 0.75;
       if (same) return this.prize(S, a.find((x) => x !== 'wild') || 'wild');
-      G.word(pair ? 'Par de joias!' : 'Joias diferentes', 200, 440, pair ? 36 : 28, pair ? '#a8f3ff' : '#fff'); G.gain(pair ? 12 : 4, 200, 352); if (pair) G.coinPop(200, 352, 14);
+      G.word(pair ? 'Um par!' : 'Tudo diferente', 200, 440, pair ? 36 : 28, pair ? '#a8f3ff' : '#fff'); G.gain(pair ? 12 : 4, 200, 352); if (pair) G.coinPop(200, 352, 14);
     },
     prize(S, s) {
       const [txt, n] = PRIZE[s];
-      for (const r of S.reels) { r.win = 1.5; G.ring(r.x, r.y, 90); G.burst(r.x, r.y, '#f2cc69', 20); }
-      G.quake(12); G.blink(0.7); G.freeze(0.12); G.word(txt, 200, 440, 44, '#ffe9a8'); G.fanfare(); G.hit(1500, 200, 300); G.coinPop(200, 340, 26);
+      for (const r of S.reels) { r.win = 1.5; G.ring(r.x, r.y, 90); G.burst(r.x, r.y, '#ffd54a', 20); }
+      G.quake(12); G.blink(0.7); G.freeze(0.12); G.word(txt, 200, 440, 44, '#ffe98a'); G.fanfare(); G.hit(1500, 200, 300); G.coinPop(200, 340, 26);
       if (s === 'ring') S.rainT = 3.5; if (s === 'card') G.power(200, 330); if (s === 'bolt') G.fire(5);
       G.gain(n, 200, 330);
     },
@@ -260,41 +260,41 @@ window.Modes = (G) => {
     blast(S) { const f = S.reels.filter((r) => !r.lock); if (f.length > 1) this.lockReel(S, f[0], true); },
     clear(S) { S.rain = []; S.rainT = 0; },
     icon(ctx, s, x, y, k, i) {
-      if (s === 'piece') G.piece(i, x, y); if (s === 'blank') { ctx.strokeStyle = '#cbb8dc'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - 11, y - 11); ctx.lineTo(x + 11, y + 11); ctx.moveTo(x + 11, y - 11); ctx.lineTo(x - 11, y + 11); ctx.stroke(); }
-      if (s === 'wild') { G.star(x, y, 24 * k, '#4a1a66'); G.star(x, y, 18 * k, '#f2cc69'); }
-      if (s === 'ring') { for (const [c, w] of [['#6b4415', 9], ['#e6b347', 6], ['#fff0b8', 2]]) { ctx.strokeStyle = c; ctx.lineWidth = w * k; ctx.beginPath(); ctx.arc(x, y + 6 * k, 13 * k, 0, TAU); ctx.stroke(); } G.gem(3, x, y - 11 * k, 0.75 * k); }
+      if (s === 'piece') G.piece(i, x, y); if (s === 'blank') { ctx.strokeStyle = '#fff'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - 11, y - 11); ctx.lineTo(x + 11, y + 11); ctx.moveTo(x + 11, y - 11); ctx.lineTo(x - 11, y + 11); ctx.stroke(); }
+      if (s === 'wild') { G.star(x, y, 24 * k, '#5a1f9a'); G.star(x, y, 18 * k, '#ffd54a'); }
+      if (s === 'ring') { for (const [c, w] of [['#7a4408', 9], ['#f7bb2c', 6], ['#fff3b8', 2]]) { ctx.strokeStyle = c; ctx.lineWidth = w * k; ctx.beginPath(); ctx.arc(x, y + 6 * k, 13 * k, 0, TAU); ctx.stroke(); } G.gem(3, x, y - 11 * k, 0.75 * k); }
       if (s === 'gem') G.gem(0, x, y, 1.35 * k);
-      if (s === 'card') { ctx.save(); ctx.translate(x, y); ctx.rotate(-0.12); ctx.fillStyle = '#14061f'; ctx.beginPath(); ctx.roundRect(-14 * k, -19 * k, 28 * k, 38 * k, 5); ctx.fill(); ctx.fillStyle = '#2ed573'; ctx.beginPath(); ctx.roundRect(-11.5 * k, -16.5 * k, 23 * k, 33 * k, 3); ctx.fill(); ctx.restore(); G.star(x, y, 9 * k, '#fff'); }
-if (s === 'crown') { const P = (q) => q.map(([a, b]) => [x + a * k, y + b * k]); G.poly(P([[-23, -13], [-11, -3], [0, -21], [11, -3], [23, -13], [18, 17], [-18, 17]]), '#6b4415'); G.poly(P([[-20, -8], [-10, 1], [0, -15], [10, 1], [20, -8], [16, 9], [-16, 9]]), '#f2cc69'); G.poly(P([[-16, 9], [16, 9], [15.5, 14], [-15.5, 14]]), '#a8741f'); for (const [a, c] of [[-9, '#12bfe6'], [0, '#ff3d5f'], [9, '#12bfe6']]) G.disc(ctx, x + a * k, y + 6 * k, 3 * k, c); }
-      if (s === 'bolt') { G.poly([[4, -20], [-13, 4], [-2, 4], [-5, 20], [13, -5], [2, -5]].map(([a, b]) => [x + a * k, y + b * k]), '#7a3a00'); G.poly([[3, -15], [-9, 2], [0, 2], [-3, 14], [9, -3], [1, -3]].map(([a, b]) => [x + a * k, y + b * k]), '#e6b347'); }
+      if (s === 'card') { ctx.save(); ctx.translate(x, y); ctx.rotate(-0.12); ctx.fillStyle = '#2b0a4a'; ctx.beginPath(); ctx.roundRect(-14 * k, -19 * k, 28 * k, 38 * k, 5); ctx.fill(); ctx.fillStyle = '#2ed573'; ctx.beginPath(); ctx.roundRect(-11.5 * k, -16.5 * k, 23 * k, 33 * k, 3); ctx.fill(); ctx.restore(); G.star(x, y, 9 * k, '#fff'); }
+      if (s === 'crown') { const P = (q) => q.map(([a, b]) => [x + a * k, y + b * k]); G.poly(P([[-23, -13], [-11, -3], [0, -21], [11, -3], [23, -13], [18, 17], [-18, 17]]), '#7a4408'); G.poly(P([[-20, -8], [-10, 1], [0, -15], [10, 1], [20, -8], [16, 9], [-16, 9]]), '#ffd54a'); G.poly(P([[-16, 9], [16, 9], [15.5, 14], [-15.5, 14]]), '#b8700f'); for (const [a, c] of [[-9, '#12bfe6'], [0, '#ff3d5f'], [9, '#12bfe6']]) G.disc(ctx, x + a * k, y + 6 * k, 3 * k, c); }
+      if (s === 'bolt') { G.poly([[4, -20], [-13, 4], [-2, 4], [-5, 20], [13, -5], [2, -5]].map(([a, b]) => [x + a * k, y + b * k]), '#7a3a00'); G.poly([[3, -15], [-9, 2], [0, 2], [-3, 14], [9, -3], [1, -3]].map(([a, b]) => [x + a * k, y + b * k]), '#f7bb2c'); }
     },
     draw(S, ctx) {
       const T = G.clock(); ctx.globalAlpha = S.open ? 0.3 : 1;
       for (const r of S.reels) {
-const k = 1 + r.hit * 0.14, glow = r.win > 0 && Math.sin(T * 26) > 0, w = r.w / 2, h = r.h / 2;
-        const box = (m, c) => { const a = w - m, b = h - m, q = 15 - m * 0.4; G.poly([[-a + q, -b], [a - q, -b], [a, -b + q], [a, b - q], [a - q, b], [-a + q, b], [-a, b - q], [-a, -b + q]], c); };
-        ctx.save(); ctx.translate(r.x, r.y); ctx.scale(k, k);
-        ctx.save(); ctx.translate(0, 7); box(0, 'rgba(10,2,18,.45)'); ctx.restore();
-        box(-1, '#6b4415'); box(1, glow ? '#fff' : r.lock ? '#fff0b8' : '#e6b347'); box(4, r.lock ? '#e6b347' : '#7d5317'); box(6, r.lock ? '#fff6d8' : '#2a0c3c');   // aro de ouro, fundo de veludo
-        G.poly([[-9, -h + 6], [9, -h + 6], [25, h - 7], [-25, h - 7]], r.lock ? 'rgba(242,204,105,.45)' : 'rgba(255,240,184,.17)');   // luz da vitrine
-        ctx.fillStyle = r.lock ? '#c98f2c' : '#5d3a7a'; ctx.beginPath(); ctx.ellipse(0, h - 10, 23, 4, 0, 0, TAU); ctx.fill();
-        if (r.lock) this.icon(ctx, r.lock, 0, -2, 0.95, r.i);
-        else { const p = r.pos + 0.5, turn = Math.min(1, Math.sin(Math.PI * (p - Math.floor(p))) * 1.9); ctx.scale(Math.max(0.05, turn), 1); this.icon(ctx, this.sym(S, { ...r, pos: Math.floor(p) }), 0, -2, 0.95, r.i); }   // a joia gira no pedestal e troca quando fica de lado
+        const u = r.grow, k = (1 + r.hit * 0.16) * (u < 1 ? 0.15 + 0.85 * u * (2 - u) + Math.sin(u * Math.PI) * 0.12 : 1), glow = r.win > 0 && Math.sin(T * 26) > 0, [l, m, d] = r.lock ? ['#fff0a0', '#ffcf3a', '#c9780e'] : ['#fff3d2', '#eccb8c', '#b98a45'];
+        const bag = (e, c, y = 0) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-13 - e, -31 + y); ctx.bezierCurveTo(-30 - e, -20 + y, -44 - e, 2 + y, -40 - e, 22 + y); ctx.bezierCurveTo(-36 - e, 42 + e + y, 36 + e, 42 + e + y, 40 + e, 22 + y); ctx.bezierCurveTo(44 + e, 2 + y, 30 + e, -20 + y, 13 + e, -31 + y); ctx.closePath(); ctx.fill(); };
+        const tuft = (e, c) => G.poly([[-10 - e, -32], [-19 - e, -51 - e], [-9, -46 - e * 0.6], [0, -53 - e], [9, -46 - e * 0.6], [19 + e, -51 - e], [10 + e, -32]], c);
+        ctx.save(); ctx.translate(r.x, r.y); ctx.scale(k, k * (1 + Math.sin(T * 2.4 + r.i * 2) * 0.012));
+        bag(0, 'rgba(28,6,48,.32)', 8); tuft(3.5, '#2b0a4a'); bag(3, '#2b0a4a'); tuft(0, m); bag(0, glow ? '#fff' : d); ctx.save(); ctx.translate(-2.5, -2); ctx.scale(0.93, 0.93); bag(0, glow ? '#fff' : m); ctx.restore();
+        ctx.fillStyle = l; ctx.beginPath(); ctx.ellipse(-22, -8, 5, 13, 0.55, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(0, 4, 24, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#2b0a4a'; ctx.beginPath(); ctx.roundRect(-17, -37, 34, 11, 5.5); ctx.fill(); ctx.fillStyle = '#c9780e'; ctx.beginPath(); ctx.roundRect(-15, -35.5, 30, 8, 4); ctx.fill(); ctx.fillStyle = '#ffdc50'; ctx.beginPath(); ctx.roundRect(-15, -35.5, 30, 4.5, 2.5); ctx.fill();   // cordão de ouro
+        if (r.lock) this.icon(ctx, r.lock, 0, 4, 0.95, r.i);
+        else { const p = r.pos + 0.5, turn = Math.min(1, Math.sin(Math.PI * (p - Math.floor(p))) * 1.9); ctx.save(); ctx.scale(Math.max(0.05, turn), 1); this.icon(ctx, this.sym(S, { ...r, pos: Math.floor(p) }), 0, 4, 0.95, r.i); ctx.restore(); }   // a figura gira e troca quando fica de lado
         ctx.restore();
       }
       ctx.globalAlpha = 1; for (const c of S.rain) G.coin(c.x, c.y, 1.05);
     }
   };
 
-  // ---------- D: Lustres. A bola passa por cima e faz girar; o giro acende os cristais, e o lustre completo paga ----------
+  // ---------- D: Caixas-fortes. A bola passa por cima e gira o volante; o giro solta as travas, e a porta aberta paga ----------
   const ARMS = 8, SECT = TAU / 8;
   const lamps = {
-    id: 'd', name: 'Lustres', hint: 'Passe a bola nos lustres: o giro acende os cristais. Mantenha todos girando juntos.', need: (l, act) => 52 + l * 6 + act * 12,
-    news: ['', 'um terceiro lustre', 'todos girando juntos soltam o poder da carta', 'os lustres balançam', 'o lustre iluminado vale o triplo', ''],
-    goal: 'Gire os lustres até a carta se soltar.', time: 32,
+    id: 'd', name: 'Caixas-fortes', hint: 'Passe a bola nas caixas-fortes: o giro solta as travas. Mantenha todas girando juntas.', need: (l, act) => 52 + l * 6 + act * 12,
+    news: ['', 'uma terceira caixa-forte', 'todas girando juntas soltam o poder da carta', 'as caixas-fortes se mexem', 'a caixa-forte brilhante vale o triplo', ''],
+    goal: 'Gire as caixas-fortes até a carta se soltar.', time: 32,
     init(S) { S.lamps = [[92, 326], [308, 326], [200, 398]].slice(0, S.f < 1 ? 2 : 3).map(([x, y], i) => ({ i, x, x0: x, y, r: 43, a: Math.random() * TAU, v: 0, cd: 0, pop: 0, lit: 0, win: 0 })); S.all = false; S.hotL = 0; S.hotT = 6; },
     capture(S, q) { q.g = Math.min(0.6, q.miss * 0.25); for (const w of S.lamps) w.v = 0; },
-    full(S, w, hot) { w.lit = 0; w.win = 1; G.gain(8 * hot, w.x, w.y); G.word('Lustre aceso!', 200, 480, 38, '#ffe9a8'); G.coinPop(w.x, w.y, 22); G.fanfare(); G.ring(w.x, w.y, 100); G.quake(5); },
+    full(S, w, hot) { w.lit = 0; w.win = 1; G.gain(8 * hot, w.x, w.y); G.notes(w.x, w.y, 22); G.word('Abriu!', 200, 480, 38, '#ffe98a'); G.coinPop(w.x, w.y, 22); G.fanfare(); G.ring(w.x, w.y, 100); G.quake(5); },
     spin(S, w, v) { w.v = Math.min(30, w.v + v); w.pop = 1; },
     step(S, g) {
       S.hotT -= g; if (S.hotT <= 0) { S.hotT = 6; S.hotL = (S.hotL + 1) % S.lamps.length; }
@@ -311,7 +311,7 @@ const k = 1 + r.hit * 0.14, glow = r.win > 0 && Math.sin(T * 26) > 0, w = r.w / 
       const all = S.lamps.every((w) => w.v > 4);
       if (all && !S.all) {
         if (S.pet) { S.pet.g += 0.15; } else { G.gain(7, 200, 330); G.coinPop(200, 330, 20); if (S.f >= 2) G.power(200, 330); }
-        G.word('Todos girando!', 200, 480, 38, '#a8f3ff'); G.quake(8); G.fanfare(); for (const w of S.lamps) G.ring(w.x, w.y, 80);
+        G.word('Todas girando!', 200, 480, 38, '#a8f3ff'); G.quake(8); G.fanfare(); for (const w of S.lamps) G.ring(w.x, w.y, 80);
       }
       if (all) S.all = true; else if (S.lamps.some((w) => w.v < 2)) S.all = false;
       if (S.pet && !S.endT) { S.pet.g = Math.max(0, S.pet.g - g * 0.02); if (S.pet.g >= 1) G.caught(); }
@@ -319,35 +319,33 @@ const k = 1 + r.hit * 0.14, glow = r.win > 0 && Math.sin(T * 26) > 0, w = r.w / 
     ball(S, b) {
       for (const w of S.lamps) {
         const dx = b.x - w.x, dy = b.y - w.y, d = Math.hypot(dx, dy), inside = d < w.r + 4;
-        if (inside && !w.cd) {   // a bola não quica: o lustre gira e a arremessa de lado
+        if (inside && !w.cd) {   // a bola não quica: o volante gira e a arremessa de lado
           const v = Math.hypot(b.vx, b.vy); w.cd = 0.45; this.spin(S, w, b.comet > 0 ? 24 : 6 + v / 75);
           const s = Math.sign(dx) || 1; b.vx += s * 70; if (v < 260) b.vy -= 190;
-          G.hit(60, w.x, w.y - 46); G.burst(b.x, b.y, '#f2cc69', 8); G.quake(3); if (S.pet) S.pet.hit = 0.6;
+          G.hit(60, w.x, w.y - 46); G.burst(b.x, b.y, '#ffd54a', 8); G.quake(3); if (S.pet) S.pet.hit = 0.6;
         }
       }
     },
     targets: (S) => S.lamps,
-    strike(S, w) { this.spin(S, w, 14); G.hit(80, w.x, w.y - 46); G.burst(w.x, w.y, '#f2cc69', 14); },
+    strike(S, w) { this.spin(S, w, 14); G.hit(80, w.x, w.y - 46); G.burst(w.x, w.y, '#ffd54a', 14); },
     blast(S, x, y, r) { for (const w of S.lamps) if (Math.hypot(w.x - x, w.y - y) < r + w.r) this.spin(S, w, 10); },
     clear() {},
     draw(S, ctx) {
       ctx.globalAlpha = S.open ? 0.4 : 1;
       for (const w of S.lamps) {
-        const r = w.r + w.pop * 4, hot = S.f >= 4 && S.hotL === w.i && !S.pet, fast = w.v > 4, lit = w.win > 0 ? ARMS : Math.floor(w.lit);
-        G.disc(ctx, w.x, w.y + 6, r + 2, 'rgba(10,2,18,.4)'); if (hot || w.win) { ctx.globalAlpha *= 0.4; G.disc(ctx, w.x, w.y, r + 13 + Math.sin(G.clock() * 12) * 3, '#ffe9a8'); ctx.globalAlpha = S.open ? 0.4 : 1; }
-        G.disc(ctx, w.x, w.y, r + 1, 'rgba(20,6,31,.78)');
-        for (const [q, z, c] of [[r - 1, 4, '#6b4415'], [r - 1, 2.5, fast ? '#fff6d8' : '#e6b347'], [19, 3, '#a8741f']]) { ctx.strokeStyle = c; ctx.lineWidth = z; ctx.beginPath(); ctx.arc(w.x, w.y, q, 0, TAU); ctx.stroke(); }
-        ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(w.a);
-        for (let i = 0; i < ARMS; i++) {   // braço de ouro com um cristal em gota na ponta
-          const on = i < lit; ctx.strokeStyle = '#c98f2c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(22, 0); ctx.stroke();
-          if (on) { const z = ctx.globalAlpha; ctx.globalAlpha = z * 0.4; G.disc(ctx, 33, 0, 14, '#ffd98a'); ctx.globalAlpha = z; }
-          G.poly([[20, 0], [32, -8.5], [r + 3, 0], [32, 8.5]], on ? '#f7b93e' : '#7f8fc4'); G.poly([[20, 0], [32, -8.5], [r + 3, 0]], on ? '#fff3c4' : '#dfe8ff'); G.poly([[26, 0], [32, -4], [37, 0], [32, 4]], on ? '#fffdf2' : '#b4c3ec');
-          G.disc(ctx, 20, 0, 3, '#fff0b8'); ctx.rotate(SECT);
+        const r = w.r + 5 + w.pop * 5, hot = S.f >= 4 && S.hotL === w.i && !S.pet, lit = w.win > 0 ? ARMS : Math.floor(w.lit), z = ctx.globalAlpha;
+        if (hot || w.win) { ctx.globalAlpha = z * 0.55; for (let i = 0; i < 8; i++) { const a = i * TAU / 8 - G.clock() * 1.5; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(w.x, w.y); ctx.arc(w.x, w.y, r + 14, a, a + 0.42); ctx.fill(); } ctx.globalAlpha = z; }
+        G.disc(ctx, w.x, w.y + 7, r, 'rgba(28,6,48,.35)'); G.spr(w.win > 0 ? 'open' : 'safe', w.x, w.y, r / 50);
+        for (let i = 0; i < ARMS; i++) { const a = i * SECT - Math.PI / 2, x = w.x + Math.cos(a) * r * 0.75, y = w.y + Math.sin(a) * r * 0.75, on = i < lit; if (on) { ctx.globalAlpha = z * 0.45; G.disc(ctx, x, y, 8, '#ffe98a'); ctx.globalAlpha = z; } G.disc(ctx, x, y, 5, '#2b0a4a'); G.disc(ctx, x, y, 3.6, on ? '#ffdc50' : '#8a93ad'); if (on) G.disc(ctx, x - 1, y - 1, 1.3, '#fff'); }   // travas
+        if (!(w.win > 0)) {
+          ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(w.a); ctx.lineCap = 'round';
+          for (const [lw, c, e] of [[9, '#2b0a4a', 0], [5.5, '#e0921a', 0], [2, '#fff3b8', 1]]) { ctx.lineWidth = lw; ctx.strokeStyle = c; ctx.beginPath(); for (let i = 0; i < 5; i++) { const a = i * TAU / 5; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 23, Math.sin(a) * 23); } ctx.stroke(); }
+          for (let i = 0; i < 5; i++) { const a = i * TAU / 5, x = Math.cos(a) * 24, y = Math.sin(a) * 24; G.disc(ctx, x, y, 6, '#2b0a4a'); G.disc(ctx, x, y, 4.5, '#ffcf3a'); }
+          ctx.restore(); G.disc(ctx, w.x, w.y, 13, '#2b0a4a'); G.disc(ctx, w.x, w.y, 11, '#f7bb2c'); G.disc(ctx, w.x, w.y - 1, 8.5, '#ffe98a'); G.gem(hot ? 3 : 0, w.x, w.y, 0.42);
         }
-        ctx.restore(); G.disc(ctx, w.x, w.y, 13, '#6b4415'); G.disc(ctx, w.x, w.y, 11.5, '#f2cc69'); G.disc(ctx, w.x, w.y, 8.5, '#14061f'); G.gem(hot ? 3 : 0, w.x, w.y, 0.42);
       }
       ctx.globalAlpha = 1;
-      if (S.pet && !S.endT) { const q = S.pet; ctx.lineCap = 'round'; for (const [c, f, z] of [['#14061f', 1, 15], ['#f2cc69', Math.min(1, q.g), 9]]) { ctx.strokeStyle = c; ctx.lineWidth = z; ctx.beginPath(); ctx.arc(q.x, q.y, 74, -Math.PI / 2, -Math.PI / 2 + TAU * f); ctx.stroke(); } }
+      if (S.pet && !S.endT) { const q = S.pet; ctx.lineCap = 'round'; for (const [c, f, z] of [['#2b0a4a', 1, 15], ['#ffd54a', Math.min(1, q.g), 9]]) { ctx.strokeStyle = c; ctx.lineWidth = z; ctx.beginPath(); ctx.arc(q.x, q.y, 74, -Math.PI / 2, -Math.PI / 2 + TAU * f); ctx.stroke(); } }
     }
   };
   return { a: rails, b: pool, c: trio, d: lamps };

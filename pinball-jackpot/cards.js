@@ -5,11 +5,11 @@ window.Cards = (() => {
     { id: 'r', name: 'Rara', weight: 15 }, { id: 'l', name: 'Lendária', weight: 5 }
   ];
   const THEMES = [
-    { name: 'Selva', full: 'Selva Dourada', color: '#1c9a52', dark: '#0b4a35', light: '#d6f8c0', power: 'Fôlego', about: 'Recarrega a sua ação.', sky: [['#3ecf86', '#0c7048', '#04251c'], ['#a9c95a', '#1f7a43', '#06281a']] },
-    { name: 'Pérolas', full: 'Mar de Pérolas', color: '#1583e0', dark: '#0d2f7a', light: '#c6ecff', power: 'Onda', about: 'Empurra tudo em volta.', sky: [['#4fc3e8', '#14559f', '#0a123c'], ['#7fa6f5', '#27429f', '#0b0f3c']] },
-    { name: 'Rubi', full: 'Dinastia Rubi', color: '#d8232f', dark: '#6e0a22', light: '#ffdcae', power: 'Bola de fogo', about: 'A bola fica imparável.', sky: [['#f0604c', '#9c1530', '#2c0417'], ['#f28560', '#8f1545', '#28041d']] },
-    { name: 'Gala', full: 'Noite de Gala', color: '#7440e8', dark: '#24106e', light: '#e6d8ff', power: 'Raio', about: 'Raios acertam os alvos.', sky: [['#ab7ff0', '#4d239c', '#150939'], ['#e282cc', '#6a2098', '#180834']] },
-    { name: 'Cofre', full: 'Cofre Real', color: '#d98a00', dark: '#6b2a00', light: '#fff0b0', power: 'Chuva de ouro', about: 'Carrega o cofre na hora.', sky: [['#a98238', '#2b1a26', '#0b050c'], ['#cf4274', '#5e113a', '#1b0612']] }
+    { name: 'Cidade', full: 'Selva de Pedra', color: '#159a52', dark: '#0b4a35', light: '#d6f8c0', power: 'Fôlego', about: 'Recarrega a sua ação.', sky: [['#8df07a', '#189a52', '#04402f'], ['#c2e862', '#2f9e42', '#0a4a2a']] },
+    { name: 'Iate', full: 'Iate das Pérolas', color: '#1a78dc', dark: '#0d2f7a', light: '#c6ecff', power: 'Onda', about: 'Empurra tudo em volta.', sky: [['#7fe2ff', '#1b7ddc', '#0a2674'], ['#a2ccff', '#2f62da', '#161f7c']] },
+    { name: 'Joias', full: 'Joalheria Rubi', color: '#d8233f', dark: '#6e0a22', light: '#ffdcae', power: 'Bola de fogo', about: 'A bola fica imparável.', sky: [['#ff9a62', '#dc2743', '#5c0828'], ['#ffb066', '#cf2450', '#560a38']] },
+    { name: 'Noite', full: 'Cobertura à Noite', color: '#7a34d0', dark: '#24106e', light: '#e6d8ff', power: 'Raio', about: 'Raios acertam os alvos.', sky: [['#d6a2ff', '#7a35d2', '#2a0d6c'], ['#f2a0e2', '#8c2dc2', '#300b66']] },
+    { name: 'Banco', full: 'Banco Real', color: '#0f8a90', dark: '#06323f', light: '#d2f7ec', power: 'Chuva de ouro', about: 'Carrega o cofre na hora.', sky: [['#a4f2e2', '#118f94', '#062c42'], ['#c8f2b8', '#148a7c', '#08263e']] }
   ];
   // nome, título, raridade, [pelo, contorno, claro, juba], orelhas, rosto, marca, lados, olhos, enfeite, frase
   const LIST = [

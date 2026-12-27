@@ -32,10 +32,10 @@ window.Meta = (save, persist) => {
   const SKINS = [
     { name: 'Prata', price: 0, main: '#ffffff', shade: '#aebcd8', trail: '#ffffff' }, { name: 'Rubi', price: 400, main: '#ff6f8e', shade: '#c2143f', trail: '#ff8fa8' },
     { name: 'Esmeralda', price: 900, main: '#5cf0a0', shade: '#0c8f43', trail: '#7dffb0' }, { name: 'Safira', price: 1800, main: '#6ad4ff', shade: '#1466c8', trail: '#8fe0ff' },
-    { name: 'Bola 8', price: 3000, main: '#3a2a55', shade: '#120620', trail: '#d9c8ff', kind: 'eight', rim: '#ffffff' }, { name: 'Diamante', price: 4500, main: '#ffffff', shade: '#ffffff', trail: '#bfeaff', kind: 'diamond', rim: '#e6b347' },
+    { name: 'Bola 8', price: 3000, main: '#3a2a55', shade: '#120620', trail: '#d9c8ff', kind: 'eight', rim: '#ffffff' }, { name: 'Diamante', price: 4500, main: '#ffffff', shade: '#ffffff', trail: '#bfeaff', kind: 'diamond', rim: '#f7bb2c' },
     { name: 'Arco-íris', price: 7000, main: '#ffffff', shade: '#ffffff', trail: '#ffffff', kind: 'rainbow' },
     { name: 'Moeda antiga', ev: 0, main: '#e8b07a', shade: '#8a4a1a', trail: '#e8b07a', kind: 'ring' }, { name: 'Tigre branco', ev: 1, main: '#ffffff', shade: '#e4dcf0', trail: '#ffffff', kind: 'tiger' },
-    { name: 'Holofote', ev: 2, main: '#20e0ff', shade: '#ff3dc8', trail: '#20e0ff', rim: '#ff3dc8', kind: 'ring' }
+    { name: 'Holofote', ev: 2, main: '#fff6c8', shade: '#8a4ad8', trail: '#ffe98a', rim: '#f7bb2c', kind: 'ring' }
   ];
 
   const m = save.m = { coins: RULES.start, lv: 0, streak: 0, best: 0, vaults: 0, pig: 0, day: -1, prog: [0, 0, 0], paid: [0, 0, 0], ev: { id: -1, pts: 0, got: 0 }, skins: [0], skin: 0, rec: {}, relief: -1, shift: 0, log: {}, ...(save.m || {}) };

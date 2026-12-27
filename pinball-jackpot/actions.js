@@ -27,7 +27,7 @@ window.Actions = (G) => {
     down(p) {
       const S = G.S, q = G.targets().filter((z) => Math.hypot(z.x - p.x, z.y - p.y) < (z.r || 14) + 26).sort((m, n) => Math.hypot(m.x - p.x, m.y - p.y) - Math.hypot(n.x - p.x, n.y - p.y))[0];
       if (!q || S.open || q.lock || !spend(0.8)) return;
-      G.ring(p.x, p.y, 60); G.burst(p.x, p.y, '#f2cc69', 16); G.quake(5); G.place();
+      G.ring(p.x, p.y, 60); G.burst(p.x, p.y, '#ffd54a', 16); G.quake(5); G.place();
       if (S.M.touch) S.M.touch(S, q); else S.M.strike(S, q);
     }
   };
@@ -66,14 +66,14 @@ window.Actions = (G) => {
       S.stones = S.stones.filter((c) => !c.done);
     },
     land(S, c) {
-      G.ring(VAULT.x, VAULT.y, 90); G.burst(VAULT.x, VAULT.y, '#f2cc69', 18); G.coinPop(VAULT.x, VAULT.y, c.good ? 14 : 6); G.quake(c.good ? 9 : 5); G.hit(c.good ? 400 : 150, VAULT.x, VAULT.y - 44);
+      G.ring(VAULT.x, VAULT.y, 90); G.burst(VAULT.x, VAULT.y, '#ffd54a', 18); G.coinPop(VAULT.x, VAULT.y, c.good ? 14 : 6); G.quake(c.good ? 9 : 5); G.hit(c.good ? 400 : 150, VAULT.x, VAULT.y - 44);
       G.gain(S.need * (c.good ? 0.075 : 0.035), VAULT.x, VAULT.y);
       const L = G.targets(); if (c.good && !S.open && !S.endT && L.length) { const q = L[Math.floor(Math.random() * L.length)]; G.bolt(VAULT.x, VAULT.y, q.x, q.y); S.M.strike(S, q); }
     },
     parry(p) {
       const S = G.S, c = S.stones.filter((z) => z.back == null && z.t > 0.18 && Math.hypot(z.x - p.x, z.y - p.y) < 58).sort((a, b) => b.t - a.t)[0]; if (!c) return false;
       c.good = c.t > PERFECT[0] && c.t < PERFECT[1]; c.back = 0; G.used(); if (c.good) G.blink(0.35); G.burst(c.x, c.y, '#fff', 14); G.ring(c.x, c.y, 60); G.freeze(0.05); G.place();
-      S.parry = c.good ? S.parry + 1 : 0; G.word(c.good ? (S.parry > 1 ? `Perfeito x${S.parry}!` : 'Perfeito!') : 'Rebateu!', 200, 470, c.good ? 36 : 26, c.good ? '#ffe9a8' : '#fff');
+      S.parry = c.good ? S.parry + 1 : 0; G.word(c.good ? (S.parry > 1 ? `Perfeito x${S.parry}!` : 'Perfeito!') : 'Rebateu!', 200, 470, c.good ? 36 : 26, c.good ? '#ffe98a' : '#fff');
       if (S.action.id === 'rebate') { S.energy = Math.min(2, S.parry * 0.67); if (S.parry >= 3 && !S.pet && !S.open) { S.parry = 0; S.energy = 0; G.power(200, 330); } }
       return true;
     },
@@ -83,8 +83,8 @@ window.Actions = (G) => {
         if (c.back == null) { ctx.strokeStyle = good ? '#7dffb0' : '#fff'; ctx.lineWidth = good ? 6 : 3; ctx.beginPath(); ctx.arc(c.x, c.y, 20 * k + 3 + Math.max(0, 0.72 - c.t) * 60, 0, TAU); ctx.stroke(); }
         ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); ctx.scale(k, k);
 const oct = (r) => Array.from({ length: 8 }, (_, i) => [Math.cos((i + 0.5) * Math.PI / 4) * r, Math.sin((i + 0.5) * Math.PI / 4) * r]), O = oct(17), I = oct(9.5), lit = c.back != null;
-        G.poly(oct(21), '#fff0b8'); G.poly(oct(19), '#a8741f');   // ônix lapidado com aro de ouro
-        O.forEach((p, i) => G.poly([p, O[(i + 1) % 8], I[(i + 1) % 8], I[i]], (lit ? ['#ffe9a8', '#e6b347', '#c98f2c', '#f2cc69'] : ['#4b3a5c', '#1d1028', '#0c0512', '#2c1b3b'])[i % 4])); G.poly(I, lit ? '#fff6d8' : '#120819'); G.star(0, 0, 7, lit ? '#a8741f' : '#ff3d5f'); ctx.restore();
+        G.poly(oct(21), '#fff3b8'); G.poly(oct(19), '#b8700f');   // ônix lapidado com aro de ouro
+        O.forEach((p, i) => G.poly([p, O[(i + 1) % 8], I[(i + 1) % 8], I[i]], (lit ? ['#ffe98a', '#f7bb2c', '#e0921a', '#ffd54a'] : ['#6a4a8a', '#2e1548', '#180828', '#46286a'])[i % 4])); G.poly(I, lit ? '#fff8d8' : '#120819'); G.star(0, 0, 7, lit ? '#b8700f' : '#ff3d5f'); ctx.restore();
       }
     }
   };
