@@ -4,7 +4,7 @@
   const W = 400, H = 640, R = 9, TAU = Math.PI * 2;
   const VAULT = { x: 200, y: 238, r: 36 };
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const SAVE = 'pinball_jackpot_v6';
+  const SAVE = 'pinball_jackpot_v7';   // trocar o número zera o progresso de todos
 
   // ---------- Ajustes de duração e dificuldade ----------
   const TUNE = {
@@ -42,8 +42,7 @@
   // own[i]: cópias da carta; done[estágio]: fases vencidas; miss[carta]: fugas seguidas; runs e votes: dados do teste por combinação.
   let save = { stage: 0, phase: 0, done: {}, all: false, own: {}, miss: {}, eq: null, lab: ['a', 'golpe'], runs: [], votes: {} };
   try {
-    const old = JSON.parse(localStorage.getItem('pinball_jackpot_v5') || '{}');   // as cartas da versão anterior continuam
-    save = { ...save, own: old.own || {}, eq: old.eq ?? null, ...JSON.parse(localStorage.getItem(SAVE) || '{}') };
+    save = { ...save, ...JSON.parse(localStorage.getItem(SAVE) || '{}') };
   } catch (_) {}
   const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch (_) {} };
 
@@ -717,7 +716,7 @@ drawBall(ctx, b.x, b.y, R, skinOf(), fire);
 
   const ui = Screens({
     save, persist, meta, MODES, ACTS, REDUCED, newsOf, level, start, extraBall, endPhase, quit, ballPic,
-    toMenu() { mode = 'menu'; S = null; showReady(); }, resume() { mode = 'play'; ui.hide(); }, wipe() { localStorage.removeItem(SAVE); localStorage.removeItem('pinball_jackpot_v5'); location.reload(); }
+    toMenu() { mode = 'menu'; S = null; showReady(); }, resume() { mode = 'play'; ui.hide(); }, wipe() { localStorage.removeItem(SAVE); location.reload(); }
   });
 
   // ---------- Loop ----------
