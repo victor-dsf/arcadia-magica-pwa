@@ -8,13 +8,13 @@
   <title>Pinball Jackpot (protótipo)</title>
   <link rel="icon" href="../assets/icon-192.png" />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./style.css?v=4" />
 </head>
 <body>
   <div class="shell">
     <header class="hud">
       <button class="round" id="btn-pause" aria-label="Pausar">II</button>
-      <div class="goal" id="goal"><div id="acts" aria-label="Cofres"></div><div class="meter"><u id="fill"></u></div><b id="left">0</b></div>
+      <div class="goal" id="goal"><div id="acts" aria-label="Cofres"></div><div class="meter"><u id="fill"></u></div></div>
       <div class="score"><b id="score">0</b><span id="mult">x1</span></div>
       <div class="balls" id="balls" aria-label="Bolas restantes"></div>
     </header>
@@ -25,25 +25,10 @@
       <button class="flip" id="btn-r" aria-label="Flipper direito">▶</button>
     </footer>
   </div>
-
-  <div class="modal" id="modal">
-    <div class="card">
-      <img src="../assets/plink-mascot.jpg" alt="" id="m-img" />
-      <div id="m-card"></div>
-      <h1 id="m-title">Pinball Jackpot</h1>
-      <p id="m-text"></p>
-      <div class="levels" id="m-levels"></div>
-      <button class="primary" id="m-main">Jogar</button>
-      <button class="ghost" id="m-equip" hidden>Usar o poder desta carta</button>
-      <div class="row">
-        <button class="ghost" id="m-second">Baralho</button>
-        <button class="ghost" id="m-again" hidden>Repetir fase</button>
-        <button class="ghost" id="m-sound">Som: ligado</button>
-      </div>
-      <details id="m-data"><summary>Dados do teste</summary><p id="m-stats"></p><button class="ghost" id="m-copy">Copiar dados</button></details>
-    </div>
-  </div>
+  <div class="modal" id="modal"></div>
   <script src="../shared/audio.js"></script>
-  <script src="./game.js"></script>
+  <script src="./cards.js?v=4"></script>
+  <script src="./modes.js?v=4"></script>
+  <script src="./game.js?v=4"></script>
 </body>
 </html>
