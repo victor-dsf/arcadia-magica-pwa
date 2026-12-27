@@ -80,7 +80,7 @@ window.Actions = (G) => {
     draw(ctx) {
       for (const c of G.S.stones) {
         const k = c.back != null ? 1 : 0.7 + c.t * 0.5, good = c.t > PERFECT[0] && c.t < PERFECT[1];
-        if (c.back == null) { ctx.strokeStyle = good ? '#7dffb0' : '#fff'; ctx.lineWidth = good ? 6 : 3; ctx.beginPath(); ctx.arc(c.x, c.y, 20 * k + 3 + Math.max(0, 0.72 - c.t) * 60, 0, TAU); ctx.stroke(); }
+        if (c.back == null && c.t > 0.4) { ctx.strokeStyle = good ? '#7dffb0' : '#fff'; ctx.lineWidth = good ? 6 : 3; ctx.beginPath(); ctx.arc(c.x, c.y, 20 * k + 3 + Math.max(0, 0.72 - c.t) * 60, 0, TAU); ctx.stroke(); }
         ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); ctx.scale(k, k);
 const oct = (r) => Array.from({ length: 8 }, (_, i) => [Math.cos((i + 0.5) * Math.PI / 4) * r, Math.sin((i + 0.5) * Math.PI / 4) * r]), O = oct(17), I = oct(9.5), lit = c.back != null;
         G.poly(oct(21), '#fff3b8'); G.poly(oct(19), '#b8700f');   // ônix lapidado com aro de ouro

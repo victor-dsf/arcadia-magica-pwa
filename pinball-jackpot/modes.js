@@ -37,7 +37,7 @@ window.Modes = (G) => {
       const q = S.pet, L = q.locks.find((z) => z.i === R.i); if (S.endT || !L || L.open) return;
       L.open = true; const left = q.locks.filter((z) => !z.open).length; G.petHit(left ? left === 1 ? 'Falta um cadeado!' : 'Cadeado aberto!' : ''); if (!left) G.caught();
     },
-    init(S) { lay(S); S.tour = new Set(); S.litT = 5; S.lit = 0; S.chain = 0; S.chainT = 0; S.ride = 0; S.loot = S.f < 2 || (S.mix && S.M.has('b')) ? [] : JEWELS.filter(([x, y]) => G.free(x, y, 24) && !RAILS.some((R) => R.path.some(([a, b]) => Math.hypot(a - x, b - y) < 24))).map(([x, y], i) => ({ x, y, c: i % 4, dead: 0 })); S.railPop = RAILS.map(() => 0); },
+    init(S) { lay(S); S.tour = new Set(); S.litT = 5; S.lit = 0; S.chain = 0; S.chainT = 0; S.ride = 0; S.loot = S.boss || S.f < 2 || (S.mix && S.M.has('b')) ? [] : JEWELS.filter(([x, y]) => G.free(x, y, 24) && !RAILS.some((R) => R.path.some(([a, b]) => Math.hypot(a - x, b - y) < 24))).map(([x, y], i) => ({ x, y, c: i % 4, dead: 0 })); S.railPop = RAILS.map(() => 0); },
     step(S, g) {
       if (S.chainT > 0 && !S.balls.some((b) => b.rail)) { S.chainT -= g; if (S.chainT <= 0) S.chain = 0; }
       if (S.f >= 3 && !S.pet && !S.balls.some((b) => b.rail)) { S.litT -= g; if (S.litT <= 0) { S.litT = 5; S.lit = (S.lit + 1) % RAILS.length; S.railPop[S.lit] = 1; G.sound(2); } }
@@ -78,15 +78,13 @@ window.Modes = (G) => {
       const lit = (R) => (S.pet ? !S.pet.locks.find((z) => z.i === R.i).open : S.lit === R.i), list = this.avail(S);
       for (const R of list) {
         const hot = lit(R) || S.balls.some((b) => b.rail && b.rail.i === R.i), line = () => { ctx.beginPath(); for (let i = 5; i < R.path.length; i += 2) ctx.lineTo(...R.path[i]); ctx.stroke(); };
-        ctx.lineWidth = 25; ctx.strokeStyle = 'rgba(38,4,66,.22)'; line();
-        ctx.lineWidth = 21; ctx.strokeStyle = hot ? '#ffd54a' : '#d9a032'; line();
-        ctx.lineWidth = 14; ctx.strokeStyle = hot ? '#d81f44' : '#4a1c7c'; line();
-        const shift = (T * (hot ? 26 : 8)) % 12;
-        for (let i = 8 + shift; i < R.path.length - 2; i += 12) { const [x, y] = R.path[Math.floor(i)]; if (hot) G.coin(x, y, 0.55); else G.disc(ctx, x, y, 1.8, 'rgba(255,255,255,.85)'); }
+        ctx.lineWidth = 17; ctx.strokeStyle = hot ? '#ffd54a' : 'rgba(255,225,150,.38)'; line();
+        ctx.lineWidth = 12; ctx.strokeStyle = hot ? '#c22446' : '#33205a'; line();   // só o trilho aceso tem cor forte
+        if (hot) for (let i = 8 + (T * 8) % 20; i < R.path.length - 2; i += 20) { const [x, y] = R.path[Math.floor(i)]; G.disc(ctx, x, y, 2.4, '#ffe98a'); }
       }
       for (const R of list) {   // bocas por cima de todos os trilhos
         const hot = lit(R) || S.balls.some((b) => b.rail && b.rail.i === R.i);
-        const k = 1 + S.railPop[R.i] * 0.4 + (hot ? Math.sin(T * 8) * 0.06 : 0);
+        const k = 1 + S.railPop[R.i] * 0.4 + (hot ? Math.sin(T * 3) * 0.03 : 0);
         ctx.save(); ctx.translate(R.x, R.y); ctx.scale(k, k);
         G.disc(ctx, 0, 0, 27, '#2b0a4a'); G.disc(ctx, 0, 0, 24, '#9a5a0c'); G.disc(ctx, 0, 0, 22.5, hot ? '#fff3b8' : '#e0921a'); G.disc(ctx, 0, 0, 17, hot ? '#e8274f' : '#5a1f9a');
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; for (const dy of [-3, 6]) { ctx.beginPath(); ctx.moveTo(-8, dy + 3); ctx.lineTo(0, dy - 5); ctx.lineTo(8, dy + 3); ctx.stroke(); }
@@ -95,7 +93,7 @@ window.Modes = (G) => {
       }
       ctx.globalAlpha = 1;
       if (S.pet) S.pet.locks.forEach((z, i, L) => G.lock(S.pet.x + (i - (L.length - 1) / 2) * 27, S.pet.y + 34, z.open));
-      else for (const q of S.loot) if (!q.dead) G.gem(q.c, q.x, q.y + Math.sin(T * 4 + q.x) * 2, 0.95);
+      else for (const q of S.loot) if (!q.dead) G.gem(q.c, q.x, q.y, 0.8);
     }
   };
   const JEWELS = [[86, 240], [314, 240], [276, 316], [262, 416], [88, 440], [312, 440], [170, 126], [230, 126]];
@@ -116,7 +114,7 @@ window.Modes = (G) => {
     rack(S) {   // triângulo de sinuca apontado para os flippers
       let n = 0;
       for (let row = 0; row < (S.f < 1 ? 3 : 4); row++) for (let i = 0; i <= row; i++) S.jewels.push({ x: S.L.rk[0] + (i - row / 2) * 31, y: S.L.rk[1] - row * 28, vx: 0, vy: 0, r: 13.5, c: (row + i * 2) % 4, t: -n++ * 0.035, rot: 0, age: 0, power: S.f >= 2 && row === 2 && i === 1, home: null });
-      G.word('Nova rodada de joias!', 200, 480, 24);
+      
     },
     step(S, g) {
       S.pocketT -= g; if (S.pocketT <= 0) S.pocketN = 0;
@@ -193,7 +191,7 @@ window.Modes = (G) => {
     blast(S, x, y, r) { for (const q of this.targets(S).filter((q) => Math.hypot(q.x - x, q.y - y) < r).slice(0, 3)) q.home = this.best(q); },
     clear(S) { for (const q of S.jewels) { q.t = Math.max(0.01, q.t); q.home = VAULT; } },
     draw(S, ctx) {
-      for (const p of POCKETS) { const hot = S.pet || (S.f >= 4 && p === POCKETS[S.hotP]), r = p.r + p.pop * 7 + (hot ? 2 + Math.sin(G.clock() * 9) * 2 : 0); G.disc(ctx, p.x, p.y, r + (hot ? 8 : 4), hot ? '#e8274f' : '#f7bb2c'); if (hot) G.disc(ctx, p.x, p.y, r + 3, '#ffe98a'); G.disc(ctx, p.x, p.y, r, '#2b0a4a'); ctx.globalAlpha = 0.35 + Math.sin(G.clock() * 4) * 0.15; ctx.strokeStyle = '#ffe98a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, r - 6, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+      for (const p of POCKETS) { const hot = S.pet || (S.f >= 4 && p === POCKETS[S.hotP]), r = p.r + p.pop * 7 + (hot ? 2 + Math.sin(G.clock() * 3) : 0); G.disc(ctx, p.x, p.y, r + (hot ? 8 : 4), hot ? '#e8274f' : '#f7bb2c'); if (hot) G.disc(ctx, p.x, p.y, r + 3, '#ffe98a'); G.disc(ctx, p.x, p.y, r, '#2b0a4a'); ctx.globalAlpha = 0.35 + Math.sin(G.clock() * 4) * 0.15; ctx.strokeStyle = '#ffe98a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, r - 6, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
       ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 2; ctx.setLineDash([3, 9]); ctx.beginPath(); ctx.moveTo(18, 480); ctx.lineTo(W - 18, 480); ctx.stroke(); ctx.setLineDash([]);
       for (const q of S.jewels) {
         if (q.t < 0) continue;
@@ -277,7 +275,7 @@ window.Modes = (G) => {
     draw(S, ctx) {
       const T = G.clock(); ctx.globalAlpha = S.open ? 0.3 : 1;
       for (const r of S.reels) {
-        const u = r.grow, k = (1 + r.hit * 0.16) * (u < 1 ? 0.15 + 0.85 * u * (2 - u) + Math.sin(u * Math.PI) * 0.12 : 1), glow = r.win > 0 && Math.sin(T * 26) > 0, [l, m, d] = r.lock ? ['#fff0a0', '#ffcf3a', '#c9780e'] : ['#fff3d2', '#eccb8c', '#b98a45'];
+        const u = r.grow, k = (1 + r.hit * 0.16) * (u < 1 ? 0.15 + 0.85 * u * (2 - u) + Math.sin(u * Math.PI) * 0.12 : 1), glow = r.win > 0 && true, [l, m, d] = r.lock ? ['#fff0a0', '#ffcf3a', '#c9780e'] : ['#fff3d2', '#eccb8c', '#b98a45'];
         const bag = (e, c, y = 0) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-13 - e, -31 + y); ctx.bezierCurveTo(-30 - e, -20 + y, -44 - e, 2 + y, -40 - e, 22 + y); ctx.bezierCurveTo(-36 - e, 42 + e + y, 36 + e, 42 + e + y, 40 + e, 22 + y); ctx.bezierCurveTo(44 + e, 2 + y, 30 + e, -20 + y, 13 + e, -31 + y); ctx.closePath(); ctx.fill(); };
         const tuft = (e, c) => G.poly([[-10 - e, -32], [-19 - e, -51 - e], [-9, -46 - e * 0.6], [0, -53 - e], [9, -46 - e * 0.6], [19 + e, -51 - e], [10 + e, -32]], c);
         ctx.save(); ctx.translate(r.x, r.y); ctx.scale(k, k * (1 + Math.sin(T * 2.4 + r.i * 2) * 0.012));
@@ -340,7 +338,7 @@ window.Modes = (G) => {
       ctx.globalAlpha = S.open ? 0.4 : 1;
       for (const w of S.lamps) {
         const r = w.r + 5 + w.pop * 5, hot = S.f >= 4 && S.hotL === w.i && !S.pet, lit = w.win > 0 ? ARMS : Math.floor(w.lit), z = ctx.globalAlpha;
-        if (hot || w.win) { ctx.globalAlpha = z * 0.55; for (let i = 0; i < 8; i++) { const a = i * TAU / 8 - G.clock() * 1.5; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(w.x, w.y); ctx.arc(w.x, w.y, r + 14, a, a + 0.42); ctx.fill(); } ctx.globalAlpha = z; }
+        if (hot || w.win) { ctx.globalAlpha = z * 0.55; for (let i = 0; i < 8; i++) { const a = i * TAU / 8 - G.clock() * 0.3; ctx.fillStyle = '#ffe98a'; ctx.beginPath(); ctx.moveTo(w.x, w.y); ctx.arc(w.x, w.y, r + 14, a, a + 0.42); ctx.fill(); } ctx.globalAlpha = z; }
         G.disc(ctx, w.x, w.y + 7, r, 'rgba(28,6,48,.35)'); G.spr(w.win > 0 ? 'open' : 'safe', w.x, w.y, r / 50);
         for (let i = 0; i < ARMS; i++) { const a = i * SECT - Math.PI / 2, x = w.x + Math.cos(a) * r * 0.75, y = w.y + Math.sin(a) * r * 0.75, on = i < lit; if (on) { ctx.globalAlpha = z * 0.45; G.disc(ctx, x, y, 8, '#ffe98a'); ctx.globalAlpha = z; } G.disc(ctx, x, y, 5, '#2b0a4a'); G.disc(ctx, x, y, 3.6, on ? '#ffdc50' : '#8a93ad'); if (on) G.disc(ctx, x - 1, y - 1, 1.3, '#fff'); }   // travas
         if (!(w.win > 0)) {

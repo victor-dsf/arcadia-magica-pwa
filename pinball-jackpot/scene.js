@@ -114,32 +114,6 @@ window.Scene = (() => {
     }
   ];
 
-  // ---------- Fundo da mesa, em silhueta: também cresce a cada nível ----------
-  function scenery(g, t, lv, dark) {
-    const R = noise(t * 7), win = 'rgba(255,220,80,.85)', box = (x, y, w, h, c = dark) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-    g.save(); g.globalAlpha = 0.46;
-    if (t === 0 || t === 3) for (let i = 0; i < 13; i++) {   // prédios: mais altos e mais acesos
-      const w = 28 + R(i) * 14, x = i * 31 - 6, side = Math.abs(x + w / 2 - W / 2) / 200, h = (95 + side * (t ? 150 : 110) + R(i + 30) * 50) * (0.5 + lv * 0.18), y = H - h;
-      box(x, y, w, h); if (lv > 1 && i % 3 === 1) poly(g, [[x + 4, y], [x + w / 2, y - 26], [x + w - 4, y]], dark); if (lv > 0 && i % 3 === 0) { box(x + 5, y - 9, w - 10, 9); box(x + w / 2 - 1, y - 28, 2, 20); }
-      for (let a = 0; a < 3; a++) for (let b = 0; b < h / 13 - 1; b++) if (R(i * 50 + a * 9 + b) > 0.88 - lv * 0.2) box(x + 5 + a * (w - 8) / 3, y + 7 + b * 13, 5, 7, win);
-    }
-    if (t === 3) { disc(g, 338, 150, 19, '#fff3b8'); disc(g, 330, 145, 17, '#7a35d2'); for (let i = 0; i < 12 + lv * 12; i++) disc(g, 30 + R(i) * 340, 70 + R(i + 90) * 330, 0.8 + R(i + 60) * 1.3, '#fff'); }
-    if (t === 1) {   // uma vela a mais no horizonte por nível, e o iate no fim
-      for (const [x, y, s] of [[70, 512, 1], [330, 500, 0.8], [262, 516, 0.6]].slice(0, Math.min(3, lv + 1))) { poly(g, [[x - 3 * s, y - 62 * s], [x - 3 * s, y - 8 * s], [x - 34 * s, y - 8 * s]], '#fff'); poly(g, [[x + 3 * s, y - 54 * s], [x + 3 * s, y - 8 * s], [x + 28 * s, y - 8 * s]], '#ffcf3a'); poly(g, [[x - 38 * s, y - 4 * s], [x + 36 * s, y - 4 * s], [x + 24 * s, y + 12 * s], [x - 26 * s, y + 12 * s]], '#fff'); }
-      if (lv === 3) { g.save(); g.translate(176, 500); poly(g, [[-74, 0], [84, 0], [62, 30], [-58, 30]], '#fff'); poly(g, [[-50, -20], [34, -20], [56, 0], [-56, 0]], '#e6f2ff'); poly(g, [[-34, -38], [10, -38], [28, -20], [-40, -20]], '#fff'); for (let i = 0; i < 6; i++) disc(g, -40 + i * 16, 13, 3.4, dark); box(-44, -14, 70, 7); g.restore(); }
-      for (let k = 0; k < 7; k++) { g.fillStyle = k % 2 ? '#0d3f9a' : '#1557b8'; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 10) g.lineTo(x, 520 + k * 18 + Math.sin(x / 26 + k * 1.7) * 6); g.lineTo(W, H); g.fill(); }
-    }
-    if (t === 2) for (let i = 0; i < 4; i++) {   // arcos da joalheria: uma fileira de pedras por nível
-      const x = 14 + i * 95, y = 420 + Math.abs(i - 1.5) * -14; g.fillStyle = dark; g.beginPath(); g.roundRect(x, y, 86, H - y, [43, 43, 0, 0]); g.fill(); g.strokeStyle = lv ? '#ffcf3a' : '#a85a50'; g.lineWidth = 2 + lv; g.stroke();
-      for (let k = 0; k < lv; k++) poly(g, [[-11, -9], [11, -9], [18, 0], [0, 19], [-18, 0]].map(([a, b]) => [x + 43 + a, y + 46 + k * 58 + b]), ['#fff', '#ffcf3a', '#ff9aa8'][(i + k) % 3]);
-    }
-    if (t === 4) {   // banco: colunas, teto e ouro
-      for (let i = 0; i < 6; i++) { const x = 26 + i * 63, y = lv ? 456 : 520 + (i % 3) * 14; box(x, y, 34, 9); box(x + 5, y + 9, 24, H - y); if (lv > 1) { box(x + 10, y + 9, 3, H, '#ffcf3a'); box(x + 20, y + 9, 3, H, '#ffcf3a'); } }
-      if (lv) box(14, 440, 372, 16); if (lv > 1) { poly(g, [[14, 440], [200, 352], [386, 440]], dark); poly(g, [[60, 430], [200, 364], [340, 430]], lv > 2 ? '#ffcf3a' : '#1a7a80'); disc(g, 200, 408, 19, dark); cash(g, 200, 408, 1.5, '#ffe98a'); }
-    }
-    g.restore();
-  }
-
   // ---------- Placa do estágio nos cantos de cima ----------
   function badge(g, t) {
     O(g, 0, 0, 12.5, metal(g, 12), 2); disc(g, 0, 0, 9.5, INK); const G = GOLD;
@@ -158,30 +132,13 @@ window.Scene = (() => {
     if (t === 3) { spark(g, 0, 0, 7.5, INK); spark(g, 0, 0, 5.8, on ? '#fff' : '#ff8fe0'); }
     if (t === 4) { O(g, 0, 0, 3.8, on ? '#fff3b8' : '#f0a81c', 1.4); g.fillStyle = '#8a4a08'; g.fillRect(-0.7, -2.2, 1.4, 4.4); }
   }
-  // ---------- Efeito vivo no fundo, atrás das peças ----------
-  function ambient(g, t, lv, T) {
-    const n = 6 + lv * 3, R = noise(t * 11 + 2);
-    if (t === 3) for (const [x, s] of [[70, 1], [330, -1]].slice(0, lv ? 2 : 1)) { const a = -Math.PI / 2 + s * (0.25 + Math.sin(T * 0.5 + x) * 0.3); g.globalAlpha = 0.09; g.fillStyle = '#fff3b8'; g.beginPath(); g.moveTo(x, 590); g.arc(x, 590, 560, a - 0.09, a + 0.09); g.fill(); }
-    for (let i = 0; i < n; i++) {
-      const sp = 0.05 + R(i) * 0.06, k = (T * sp + R(i + 20)) % 1, x = 30 + R(i + 40) * 340 + Math.sin(T * 0.8 + i) * 10, fade = Math.sin(k * Math.PI);
-      if (t === 0) { g.globalAlpha = fade * 0.4; disc(g, x, 600 - k * 420, 2 + R(i + 60) * 3, '#ffe98a'); }   // luzes da cidade subindo
-      if (t === 1) { g.globalAlpha = fade * 0.5; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, 610 - k * 430, 3 + R(i + 60) * 5, 0, TAU); g.stroke(); }   // bolhas
-      if (t === 2 || t === 3) { g.globalAlpha = 0.55; const z = Math.max(0, Math.sin(T * 1.6 + i * 2.3)) ** 6; if (z > 0.05) spark(g, 30 + R(i + 40) * 340, 130 + R(i + 70) * 400, z * (t === 2 ? 9 : 6), t === 2 ? '#fff' : '#ffd0f5'); }
-      if (t === 4) { g.save(); g.globalAlpha = fade * 0.4; g.translate(x, 70 + k * 500); g.rotate(Math.sin(T + i) * 0.7); g.scale(1, 0.3 + 0.7 * Math.abs(Math.cos(T * 1.3 + i))); note(g, 11, 5.5); g.restore(); }   // notas caindo
-    }
-    g.globalAlpha = 1;
-  }
 
   // ---------- Mesa completa de um estágio e nível ----------
-  function board(g, t, lv, sky, dark, rails, at = [200, 238]) {
-    const VAULT = { x: at[0], y: at[1] };
-    g.beginPath(); g.roundRect(0, 0, W, H, 26); g.clip();
-    const { x: vx, y: vy } = VAULT, gr = g.createRadialGradient(vx, vy, 20, vx, vy, 470); sky.forEach((k, i) => gr.addColorStop([0, 0.45, 1][i], k)); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    g.fillStyle = `rgba(255,255,255,${0.05 + lv * 0.025})`; for (let i = 0; i < 18; i++) { const a = i * TAU / 18; g.beginPath(); g.moveTo(vx, vy); g.arc(vx, vy, 700, a, a + TAU / 36); g.fill(); }
-    g.lineWidth = 0.8; g.strokeStyle = 'rgba(255,246,200,.3)';   // rosetas de papel-moeda
-    for (const [r0, A, n] of [[92, 13, 12], [150, 20, 18]]) for (let k = 0; k < 6; k++) { g.beginPath(); for (let i = 0; i <= 240; i++) { const a = i * TAU / 240, r = r0 + A * Math.cos(a * n + k * TAU / 6); g.lineTo(vx + Math.cos(a) * r, vy + Math.sin(a) * r); } g.stroke(); }
-    scenery(g, t, lv, dark);
-    if (lv) { g.fillStyle = `rgba(255,243,184,${0.12 + lv * 0.08})`; for (let i = 0; i < 12; i++) { const a = i * TAU / 12; g.beginPath(); g.moveTo(vx, vy); g.arc(vx, vy, 58 + lv * 8, a, a + 0.26); g.fill(); } }   // brilho do medalhão, maior a cada nível
+  const FIELD = [['#1c6e4c', '#125039'], ['#1d5a9c', '#143f78'], ['#8a2a40', '#64192f'], ['#573090', '#3c1f6c'], ['#17686e', '#0f4a52']];
+  // O campo é liso, escuro e sem desenho: só a bola e os alvos chamam atenção. O tema fica nos cantos, nas luzes e em volta.
+  function board(g, t, lv, theme, rails) {
+    g.beginPath(); g.roundRect(0, 0, W, H, 26); g.clip(); g.fillStyle = FIELD[t][1]; g.fillRect(0, 0, W, H);
+    const gr = g.createRadialGradient(200, 270, 60, 200, 270, 400); gr.addColorStop(0, FIELD[t][0]); gr.addColorStop(1, FIELD[t][1]); g.fillStyle = gr; g.fillRect(0, 0, W, H);
     const L = [[0, 482], [10, 490], [118, 570], [118, H], [0, H]], top = [[0, 0], [80, 0], [80, 10], [30, 38], [10, 80], [0, 80]], frame = '#35105c';
     for (const m of [0, 1]) {
       g.save(); if (m) { g.translate(W, 0); g.scale(-1, 1); } poly(g, top, frame);
@@ -218,5 +175,5 @@ window.Scene = (() => {
   // Caminho da fase: um passo por jackpot e, no fim, a carta ou a vitória.
   const way = (act, rounds, got, card = true) => `<ol class="way" aria-label="${act} de ${rounds} jackpots">${Array.from({ length: rounds }, (_, i) => `<li class="${i < act ? 'done' : i === act ? 'now' : ''}"><i>${i < act ? '✓' : i + 1}</i><small>${i < act ? 'Feito' : 'Jackpot'}</small></li>`).join('')}<li class="prize ${got ? 'done' : act >= rounds ? 'now' : ''}"><i><b>★</b></i><small>${card ? 'Carta' : 'Vitória'}</small></li></ol>`;
 
-  return { BUILD, levelOf, board, bulb, ambient, page, vignette, way, disc, poly, metal, cash, note, spark, jewel };
+  return { BUILD, levelOf, board, bulb, page, vignette, way, disc, poly, metal, cash, note, spark, jewel };
 })();

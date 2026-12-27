@@ -46,11 +46,11 @@ window.Levels = (() => {
 
   // [rodadas, nível das regras]. O nível liga as novidades de cada mesa (modes.js, `news`).
   const STAGES = [
-    { act: 'impulso', ph: [['a0', 0], ['a5', 0], ['a1 a1', 1], ['a2-x', 1], ['a3 a0-p', 2], ['a4-o', 2], ['a5-c a2', 3], ['a6-p', 3], ["a1-o a4'-o", 3], ["a3-c a6'", 4], ['a5-x a2-c', 4], ["a4-c a1-x", 4], ["a6'-o a3-x", 4], ['a2-p a3-c a1-o', 5]] },
-    { act: 'golpe', ph: [['b0', 0], ['b1', 0], ['b2 b0', 1], ['b3-x', 2], ['ab0 ab0', 2], ['b4~', 2], ["ab1 b5-c", 3], ["b2'-o", 3], ['b1~ ab0-c', 3], ["b3-o b5'", 4], ["ab1'-x ab0", 4], ['b4-c b1-p', 4], ["ab0-x b2-c", 4], ["b1-c ab1-c b4-o", 5]] },
-    { act: 'dedo', ph: [['c0', 0], ['c3', 0], ['c1 c0', 1], ['c2-x', 2], ['ca0 ca0', 2], ['c4-o', 2], ["cb0 c3-c", 3], ["ca1'", 3], ["c1-o cb1", 3], ["c2'-c c4'", 4], ['cb0-x ca0', 4], ['c0-o ca1-o', 4], ["cb1'-c c3-p", 4], ["c1-c cb0 ca0-x", 5]] },
-    { act: 'ima', ph: [['d0', 0], ['d3', 0], ['d1 d0', 1], ['d2-o', 2], ['da0 da0', 2], ['d4-x', 2], ["dc0 d3-c", 3], ["db0", 3], ["d1-c da1", 3], ["dc1 d2'-c", 4], ["db1-c d4'-p", 4], ["da0-x dc0-x", 4], ["d1-o db0-c", 4], ["d3-x dc1-c da1-p", 5]] },
-    { act: 'ima', ph: [['a1+ima', 2], ['ab0+impulso', 2], ["c1+golpe ca0+golpe", 2], ['db0+dedo', 2], ['a5-c+rebate da1+rebate', 3], ['cb1+ima', 3], ["dc0+golpe b1~+impulso", 3], ["ad0-x+dedo", 3], ["bc0+golpe d4-o+rebate", 3], ["ab1'-c+ima cd1+dedo", 4], ["bd1-c+impulso a3-c+golpe", 4], ["ca1-o+dedo c2'-x+rebate", 4], ["dc0-x+golpe ab0-x+dedo", 4], ["bd0-c+ima ac0-x+impulso dc1-c+rebate", 5]] }
+    { act: 'impulso', ph: [['a0', 0], ['a5', 0], ['a1 a1', 1], ['a2-x', 1], ['a3 a0-p', 2], ['a4-o', 2], ['a5-c a2', 3], ['a6-p', 3], ["a1-o a4'-o", 3], ["a3-c a6'", 4], ['a5-x a2-c', 4], ["a4-c a1-x", 4], ["a6'-o a3-x", 4], ['a2 a3 a1', 5]] },
+    { act: 'golpe', ph: [['b0', 0], ['b1', 0], ['b2 b0', 1], ['b3-x', 2], ['ab0 ab0', 2], ['b4~', 2], ["ab1 b5-c", 3], ["b2'-o", 3], ['b1~ ab0-c', 3], ["b3-o b5'", 4], ["ab1'-x ab0", 4], ['b4-c b1-p', 4], ["ab0-x b2-c", 4], ["b1 ab1 b4", 5]] },
+    { act: 'dedo', ph: [['c0', 0], ['c3', 0], ['c1 c0', 1], ['c2-x', 2], ['ca0 ca0', 2], ['c4-o', 2], ["cb0 c3-c", 3], ["ca1'", 3], ["c1-o cb1", 3], ["c2'-c c4'", 4], ['cb0-x ca0', 4], ['c0-o ca1-o', 4], ["cb1'-c c3-p", 4], ["c1 cb0 ca0", 5]] },
+    { act: 'ima', ph: [['d0', 0], ['d3', 0], ['d1 d0', 1], ['d2-o', 2], ['da0 da0', 2], ['d4-x', 2], ["dc0 d3-c", 3], ["db0", 3], ["d1-c da1", 3], ["dc1 d2'-c", 4], ["db1-c d4'-p", 4], ["da0-x dc0-x", 4], ["d1-o db0-c", 4], ["d3 dc1 da1", 5]] },
+    { act: 'ima', ph: [['a1+ima', 2], ['ab0+impulso', 2], ["c1+golpe ca0+golpe", 2], ['db0+dedo', 2], ['a5-c+rebate da1+rebate', 3], ['cb1+ima', 3], ["dc0+golpe b1~+impulso", 3], ["ad0-x+dedo", 3], ["bc0+golpe d4-o+rebate", 3], ["ab1'-c+ima cd1+dedo", 4], ["bd1-c+impulso a3-c+golpe", 4], ["ca1-o+dedo c2'-x+rebate", 4], ["dc0-x+golpe ab0-x+dedo", 4], ["bd0+ima ac0+impulso dc1+rebate", 5]] }
   ];
 
   const flip = (L) => {
