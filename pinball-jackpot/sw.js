@@ -1,6 +1,6 @@
 // Jogo inteiro offline. Rede primeiro (o protótipo muda muito), cache quando não há internet ou ela demora.
-const CACHE = 'pinball-jackpot-10';
-const FILES = ['./', './index.html', './style.css', './font/fredoka.woff2', './sfx.js', './cards.js', './modes.js', './actions.js', './meta.js', './screens.js', './game.js', './manifest.json', './icon-192.png', './icon-512.png', '../shared/audio.js', '../assets/plink-mascot.jpg'];
+const CACHE = 'pinball-jackpot-11';
+const FILES = ['./', './index.html', './style.css', './font/fredoka.woff2', './sfx.js', './cards.js', './scene.js', './modes.js', './actions.js', './meta.js', './screens.js', './game.js', './manifest.json', './icon-192.png', './icon-512.png', '../shared/audio.js', '../assets/plink-mascot.jpg'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 // Apaga só as versões antigas deste jogo; os outros da mesma origem têm o próprio cache.
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n.startsWith('pinball-jackpot-') && n !== CACHE).map((n) => caches.delete(n)))).then(() => self.clients.claim())));

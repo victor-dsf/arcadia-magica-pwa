@@ -8,7 +8,7 @@ window.Cards = (() => {
     { name: 'Cidade', full: 'Selva de Pedra', color: '#159a52', dark: '#0b4a35', light: '#d6f8c0', power: 'Fôlego', about: 'Recarrega a sua ação.', sky: [['#8df07a', '#189a52', '#04402f'], ['#c2e862', '#2f9e42', '#0a4a2a']] },
     { name: 'Iate', full: 'Iate das Pérolas', color: '#1a78dc', dark: '#0d2f7a', light: '#c6ecff', power: 'Onda', about: 'Empurra tudo em volta.', sky: [['#7fe2ff', '#1b7ddc', '#0a2674'], ['#a2ccff', '#2f62da', '#161f7c']] },
     { name: 'Joias', full: 'Joalheria Rubi', color: '#d8233f', dark: '#6e0a22', light: '#ffdcae', power: 'Bola de fogo', about: 'A bola fica imparável.', sky: [['#ff9a62', '#dc2743', '#5c0828'], ['#ffb066', '#cf2450', '#560a38']] },
-    { name: 'Noite', full: 'Cobertura à Noite', color: '#7a34d0', dark: '#24106e', light: '#e6d8ff', power: 'Raio', about: 'Raios acertam os alvos.', sky: [['#d6a2ff', '#7a35d2', '#2a0d6c'], ['#f2a0e2', '#8c2dc2', '#300b66']] },
+    { name: 'Noite', full: 'Noite VIP', color: '#7a34d0', dark: '#24106e', light: '#e6d8ff', power: 'Raio', about: 'Raios acertam os alvos.', sky: [['#d6a2ff', '#7a35d2', '#2a0d6c'], ['#f2a0e2', '#8c2dc2', '#300b66']] },
     { name: 'Banco', full: 'Banco Real', color: '#0f8a90', dark: '#06323f', light: '#d2f7ec', power: 'Chuva de ouro', about: 'Carrega o cofre na hora.', sky: [['#a4f2e2', '#118f94', '#062c42'], ['#c8f2b8', '#148a7c', '#08263e']] }
   ];
   // nome, título, raridade, [pelo, contorno, claro, juba], orelhas, rosto, marca, lados, olhos, enfeite, frase

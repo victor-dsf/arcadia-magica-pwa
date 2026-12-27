@@ -50,7 +50,7 @@ window.Screens = (C) => {
     const ph = save.phase, k = LIST[st * 6 + ph], n = save.own[k.i], rec = m.rec[`${st}:${ph}`];
     screen(`<div class="card home"><img class="mascot" src="../assets/plink-mascot.jpg" alt="" />${top()}<h1>Pinball Jackpot</h1>
 <div class="themes">${THEMES.map((t, i) => `<button class="${i === st ? 'sel' : ''}" style="--c:${t.color}" aria-label="Estágio ${i + 1}, ${t.name}${stageOpen(i) ? '' : ', bloqueado'}"><img src="${Cards.sprite(i * 6 + 5)}" alt="" />${stageOpen(i) ? '' : LOCK}${t.name}<small>${save.done[i] || 0}/6</small></button>`).join('')}</div>
-<p><b>Estágio ${st + 1}: ${THEMES[st].full}</b>${g.mix ? 'Mesas e ações misturadas' : `${MODES[g.table].name} + ${ACTS.list[g.act].name}`}</p>
+<p><b>Estágio ${st + 1}: ${THEMES[st].full}</b>${g.mix ? 'Mesas e ações misturadas' : `${MODES[g.table].name} + ${ACTS.list[g.act].name}`}<span class="jk">${C.jackpots(ph)} e a carta é sua</span></p>
 <div class="path" style="--c:${THEMES[st].color}">${Array.from({ length: 6 }, (_, p) => { const i = st * 6 + p, ok = phaseOpen(st, p); return `<button class="${p === ph ? 'sel ' : ''}${p < done ? 'done' : ''}" ${ok ? '' : 'disabled'} aria-label="${p === 5 ? 'Chefe' : `Fase ${p + 1}`}${ok ? '' : ', bloqueada'}">${save.own[i] ? `<img src="${Cards.sprite(i)}" alt="" />` : ok ? `<span>${p + 1}</span>` : LOCK}<small>${p === 5 ? 'Chefe' : save.own[i] ? p + 1 : ''}</small></button>`; }).join('')}</div>
 <p>${open ? `${C.newsOf(st, ph)}\n${n ? `Carta: ${k.name} (${n} cópia${n > 1 ? 's' : ''})` : `Carta ${RARITY[k.rarity].name.toLowerCase()}, ainda não encontrada`}${rec ? `. Recorde: ${fmt(rec)}` : ''}` : `Vença o chefe do estágio ${st} para abrir.`}</p>
 ${open ? `<div class="levels" role="group" aria-label="Desafio">${RULES.levels.map((q, i) => `<button class="${i === m.lv ? 'sel' : ''}" aria-pressed="${i === m.lv}"><b>${q.name}</b><small>${q.balls} bola${q.balls > 1 ? 's' : ''}</small><small>Prêmio ×${q.x}</small></button>`).join('')}</div>` : ''}
@@ -147,7 +147,7 @@ ${m.vaults ? `<button class="primary" id="vault">Abrir Cofre Secreto (${m.vaults
   // Uma única oferta por fase, só quando há algo a perder. Os números são os da partida.
   function offer(S) {
     const left = Math.max(1, Math.round((1 - S.fill) * 100)), n = m.streak, near = S.fill >= 0.6, guard = RULES.guard(n), online = navigator.onLine; meta.log('viu_oferta'); persist(); Sfx.tension(2);
-    screen(`<div class="card end">${top()}<h1>${near ? `Faltaram só ${left}%!` : 'Última bola perdida'}</h1>${bar({ name: `Cofre ${S.act + 1} de ${S.rounds}`, txt: `${100 - left}%`, a: 0, b: 1 - left / 100 })}
+    screen(`<div class="card end">${top()}<h1>${near ? `Faltaram só ${left}%!` : 'Última bola perdida'}</h1>${Scene.way(S.act, S.rounds)}${bar({ name: `Jackpot ${S.act + 1} de ${S.rounds}`, txt: `${100 - left}%`, a: 0, b: 1 - left / 100 })}
 <p>${[n >= 2 ? `Sequência de ${n} vitórias em jogo.` : '', S.lv.x > 1 ? `Prêmio ×${S.lv.x} à espera.` : ''].filter(Boolean).join(' ') || 'Você continua de onde parou.'}</p>
 <button class="primary" id="ball" ${m.coins < RULES.extraBall ? 'disabled' : ''}>Mais uma bola<small>${RULES.extraBall} moedas</small></button>
 <button class="ghost" id="ad" ${online ? '' : 'disabled'}>Mais uma bola<small>${online ? 'Assistindo a um anúncio (simulado)' : 'O anúncio precisa de internet'}</small></button>
@@ -165,7 +165,7 @@ ${n >= 2 ? `<button class="ghost" id="guard" ${m.coins < guard ? 'disabled' : ''
     const won = S.won, v = save.votes, key = S.key, c = S.card, k = c && LIST[c.i], isLab = S.lab, last = S.stage === 4 && S.phase === 5, left = S.rounds - S.act, q = S.sum;
     const title = c ? (!c.was ? 'Nova carta!' : c.now > c.was ? `Subiu para o nível ${c.now}!` : k.name) : isLab && S.caught ? 'Carta conquistada!' : won ? 'A carta escapou' : left === 1 && S.fill >= 0.6 ? 'Quase lá!' : 'Não foi desta vez';
     const text = c ? (c.n > 1 ? 'Mega Jackpot: valeu por duas cópias.' : c.now < 3 ? `${save.own[c.i]} cópia${save.own[c.i] > 1 ? 's' : ''}. Próximo nível com ${c.now === 1 ? 2 : 4}.` : 'Nível máximo.')
-      : isLab ? comboName(key) : won ? 'Fase vencida. Se voltar, a carta estará mais fácil.' : `Faltou abrir ${left} cofre${left > 1 ? 's' : ''}.`;
+      : isLab ? comboName(key) : won ? 'Fase vencida. Se voltar, a carta estará mais fácil.' : `${left > 1 ? `Faltaram ${left} jackpots` : 'Faltou 1 jackpot'} para a carta.`;
     const next = won && !isLab && !last, boss = won && S.boss;
     const streak = q && (q.streak.kept ? `Sequência de ${m.streak} guardada` : won ? `Sequência: ${m.streak}` : q.streak.was > 1 ? `A sequência de ${q.streak.was} acabou` : '');
     screen(`<div class="card end">${q ? top() : ''}<h1>${title}</h1>${c ? `<div class="cc zoom won g${RARITY[k.rarity].id}">${Cards.face(c.i, c.now)}</div>` : ''}<p>${boss ? `<b>Estágio ${S.stage + 1} completo!</b>` : ''}${text}\n${fmt(S.score)} pontos${q && q.record ? ', novo recorde' : ''}</p>

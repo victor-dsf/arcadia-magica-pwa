@@ -23,6 +23,7 @@
   };
 
   const { THEMES, LIST, RARITY } = Cards;
+  const { disc, poly, metal, cash, note } = Scene;
   const WORDS = ['Boa!', 'Ótimo!', 'Incrível!', 'Que lucro!', 'Tá rico!', 'Que fortuna!', 'Milionário!', 'MAGNATA!'];
   const GEM_COLORS = [['#12bfe6', '#a8f3ff', '#0780b8'], ['#ffb800', '#fff0a8', '#c25e00'], ['#2ed573', '#c4ffd9', '#0c8f43'], ['#ff3d7f', '#ffc0d6', '#b50e4e']];
 
@@ -65,10 +66,10 @@
       lab, stage: st, theme: st, phase: ph, f: lab ? 4 : STAGES[st].mix ? Math.min(5, ph + 2) : ph, boss: !lab && ph === 5, plan: list, rounds: list.length, key: [...new Set(list.map((q) => q.join('+')))].join(' '), prize: st * 6 + (lab ? Math.floor(Math.random() * 6) : ph), act: 0, score: 0, combo: 0, comboT: 0, mult: 1,
       ballsLeft: lv.balls - 1, balls: [], launchT: 0.7, saveT: 0, time: 0, roundT: 0, energy: 2,
       fill: 0, need: 1, open: false, slow: 0, hold: 0, ease: 0, mark: 0, rage: false, ready: '', readyT: 0, intro: null, stones: [], stoneT: 3, parry: 0, tapT: 0, taps: 0, turboT: 0, freeze: 0, endT: 0, won: false,
-      pet: null, caught: false, mega: 0, lv, boost, uses: 0, top: 1, shown: 0, launched: false, cont: false, sum: null, coinsOn: COINS.map(([x, y]) => ({ x, y, dead: 0 }))
+      pet: null, caught: false, mega: 0, gem: 0, lv, boost, uses: 0, top: 1, shown: 0, launched: false, cont: false, sum: null, coinsOn: COINS.map(([x, y]) => ({ x, y, dead: 0 }))
     };
     parts = []; floats = []; flying = []; rings = []; bolts = []; words = []; aim = null; drag = null; zoom = 1; focus = null; ACTS.reset();
-    round(); S.fill = meta.RULES.streakFill[boost];   // vitórias seguidas: o primeiro cofre começa com carga
+    round(); sky = null; scenery(S.theme, 0); S.fill = meta.RULES.streakFill[boost];   // vitórias seguidas: o primeiro cofre começa com carga
     flips.forEach((f) => { f.on = false; f.a = REST; });
     mode = 'play';
     ui.hide(); if (!window.__noHud) { $('prize').textContent = lv.x > 1 ? `×${lv.x}` : ''; $('prize').setAttribute('aria-label', lv.x > 1 ? `${lv.name}, prêmio ×${lv.x}` : ''); }
@@ -78,14 +79,16 @@
   function round() {
     const [m, a] = S.plan[S.act], was = S.action, wasM = M;
     M = S.M = MODES[m]; S.action = ACTS.list[a]; ACTS.reset(); S.stones = []; S.stoneT = 3; S.parry = 0;
-    if (!S.act || was !== S.action || wasM !== M) S.intro = { title: `${M.name} + ${S.action.name}`, how: S.action.how, news: S.act || S.lab ? '' : newsOf(S.stage, S.phase) };
+    const fresh = !S.act || was !== S.action || wasM !== M, left = S.rounds - S.act, b = Scene.BUILD[S.theme];
+    S.intro = S.act ? { title: `Jackpot ${S.act} de ${S.rounds}!`, built: `${b[Scene.levelOf(S.act - 1, S.rounds)]} virou ${b[levelNow()]}`, how: `${left > 1 ? `Faltam ${left} jackpots` : 'Falta 1 jackpot'} para ganhar a carta.`, news: fresh ? `Agora: ${M.name} + ${S.action.name}. ${S.action.how}` : '' }
+      : { title: `${M.name} + ${S.action.name}`, how: S.action.how, news: S.lab ? '' : newsOf(S.stage, S.phase), goal: `Faça ${left} jackpot${left > 1 ? 's' : ''} para ganhar a carta.` };
     S.fill = 0; S.need = M.need(S.phase, S.act); S.open = false; S.roundT = 0; M.init(S);
     if (a === 'rebate') S.energy = 0;
     if (!window.__noHud) $('act').textContent = S.action.label;
   }
   function newsOf(st, ph) {
     if (ph === 5) return 'O chefe: o Barão também joga pedras de ônix. Toque nelas para rebater.';
-    if (STAGES[st].mix) return ph ? 'Outra combinação de mesa e ação a cada cofre.' : 'As mesas voltam com as ações trocadas.';
+    if (STAGES[st].mix) return ph ? 'Outra combinação de mesa e ação a cada jackpot.' : 'As mesas voltam com as ações trocadas.';
     const n = MODES[STAGES[st].table].news[ph]; return n ? `Novo: ${n}.` : MODES[STAGES[st].table].hint;
   }
   const actions = () => S.boss || S.action.id === 'rebate';   // há pedras em jogo
@@ -178,10 +181,11 @@
     const b = S.held, max = S.taps >= TUNE.tapMax, final = S.act === S.rounds - 1;
     S.tapT = 0; S.hold = TUNE.hold; S.final = final;
     S.score += (2000 + 500 * S.taps) * (S.act + 1); S.freeze = 0.25;
-    banner(max ? 'MEGA JACKPOT!' : 'JACKPOT!'); Sfx.jackpot(); quake(14); blink(1); pop('acts');
+    banner(max ? 'MEGA JACKPOT!' : 'JACKPOT!'); S.gem = 1; Sfx.jackpot(); quake(14); blink(1); pop('acts');
     notes(max ? 110 : 60); coinsOut(max ? 130 : 60, 380); rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 330 });
     S.act++; S.saved = false; S.energy = S.action.id === 'rebate' ? 0 : 2; S.mega += max ? 1 : 0; S.balls = [b]; b.x = VAULT.x; b.y = VAULT.y; b.vx = b.vy = 0;
     if (final) S.won = true; else round();
+    scenery(S.theme, levelNow(), true); word(final ? 'Carta liberada!' : `${S.act} de ${S.rounds}`, 200, 345, final ? 40 : 54, '#ffe98a');
   }
   // Os efeitos já sumiram: o cofre devolve a bola devagar, com destaque, para ninguém perdê-la de vista.
   function giveBack() {
@@ -301,7 +305,7 @@
     const g = (aim ? 0.04 : S.slow > 0 ? 0.3 : S.ease > 0 ? 1 - S.ease * 0.45 : 1) * dt;
 
     if (S.tapT > 0) { S.tapT -= dt; if (S.tapT <= 0) jackpot(); hud(); return; }
-    if (S.hold > 0) { S.hold -= dt; if (M.idle) M.step(S, dt); if (S.hold <= 0) { parts = parts.filter((p) => !p.coin); if (S.final) S.intro = { title: 'Ganhe a carta!', how: M.goal }; wait('vault'); } hud(); return; }
+    if (S.hold > 0) { S.hold -= dt; if (M.idle) M.step(S, dt); if (S.hold <= 0) { parts = parts.filter((p) => !p.coin); if (S.final) { const b = Scene.BUILD[S.theme]; S.intro = { title: 'Agora, a carta!', built: `${b[Scene.levelOf(S.rounds - 1, S.rounds)]} virou ${b[3]}`, how: M.goal }; } wait('vault'); } hud(); return; }
     if (S.ready) { S.readyT += dt; if (M.idle && !S.pet) M.step(S, dt); hud(); return; }
     if (aim) { aim.t += dt; if (aim.t > TUNE.aimMax) { dash(aim.dx, aim.dy); aim = null; } }
     S.mark = Math.max(0, S.mark - dt); S.ease = Math.max(0, S.ease - dt);
@@ -387,16 +391,19 @@
   function showReady() {
     if (window.__noHud) return;
     const e = $('ready'), q = S && S.intro, on = S && S.ready && mode === 'play'; e.hidden = !on; if (!on) return;
-    e.innerHTML = `${q ? `<div><b>${q.title}</b><p>${q.how}</p>${q.news ? `<p>${q.news}</p>` : ''}</div>` : ''}<strong>${S.ready === 'vault' ? 'Toque para soltar a bola' : 'Toque para lançar'}</strong>`;
+    e.innerHTML = `${q ? `<div><b>${q.title}</b>${Scene.way(S.act, S.rounds)}${q.built ? `<p class="built">${q.built}</p>` : ''}<p>${q.how}</p>${q.news ? `<p>${q.news}</p>` : ''}${q.goal ? `<p class="aim">${q.goal}</p>` : ''}</div>` : ''}<strong>${S.ready === 'vault' ? 'Toque para soltar a bola' : 'Toque para lançar'}</strong>`;
   }
   const last = {};
   const put = (id, v) => { if (last[id] !== v) { last[id] = v; $(id).textContent = v; } };
   function hud() {
     if (window.__noHud) return;
     put('score', ui.fmt(S.shown)); put('mult', S.turboT > 0 ? 'TURBO' : `x${S.mult}`);
-    const acts = `${S.act}/${S.rounds}`;
-    if (last.acts !== acts) { last.acts = acts; $('acts').innerHTML = Array.from({ length: S.rounds }, (_, i) => `<i class="${i < S.act ? 'done' : ''}"></i>`).join(''); }
-    $('fill').style.transform = `scaleX(${S.pet ? Math.max(0, S.pet.left / M.time) : S.open || S.tapT > 0 ? 1 : S.fill})`;
+    const acts = `${S.act}/${S.rounds}${S.pet ? 'c' : ''}`;
+    if (last.acts !== acts) {
+      last.acts = acts; $('goal').classList.toggle('cap', !!S.pet); $('goal').setAttribute('aria-label', S.pet ? 'Tempo para ganhar a carta' : `Jackpot ${Math.min(S.act + 1, S.rounds)} de ${S.rounds}`);
+      $('acts').innerHTML = (S.pet ? '<span class="now"><u></u></span>' : Array.from({ length: S.rounds }, (_, i) => `<span class="${i < S.act ? 'done' : i === S.act ? 'now' : ''}"><u></u><b>${i < S.act ? '✓' : i + 1}</b></span>`).join('')) + '<i>★</i>';
+    }
+    const seg = $('acts').querySelector('.now u'); if (seg) seg.style.transform = `scaleX(${S.pet ? Math.max(0, S.pet.left / M.time) : S.open || S.tapT > 0 ? 1 : S.fill})`;
     const dots = `${S.ballsLeft}/${S.lv.balls}`; if (last.balls !== dots) {
       last.balls = dots;
       $('balls').innerHTML = Array.from({ length: S.lv.balls - 1 }, (_, i) => `<i class="${i < S.ballsLeft ? '' : 'off'}"></i>`).join('');
@@ -503,16 +510,14 @@
     for (const q of bolts) q.t += dt * 3.5; bolts = bolts.filter((q) => q.t < 1);
     for (const w of words) w.t += dt; words = words.filter((w) => w.t < 0.9);
     for (const m of BUMPERS) m.hit = Math.max(0, m.hit - dt * 5);
+    grow = Math.min(1, grow + dt / 1.1); if (S) S.gem = Math.max(0, S.gem - dt * 1.4);
   }
 
   // ---------- Desenho ----------
   const SKIES = THEMES.flatMap((q) => q.sky);
   const cardImg = { front: new Image(), back: new Image() };
   function loadPet(i) { const t = Cards.table(i); cardImg.front.src = t.front; cardImg.back.src = t.back; }
-  let scale = 1, bg = null, gemSpr = [], coinSpr = null, bumpSpr = [], ringSpr = null; const props = {};
-  // Cifrão desenhado, para não depender da fonte.
-  const cash = (g, x, y, s, c) => { g.save(); g.translate(x, y); g.scale(s, s); g.lineCap = 'round'; g.lineWidth = 2.6; g.strokeStyle = c; g.beginPath(); g.moveTo(4, -3.4); g.bezierCurveTo(3.4, -7, -4.4, -7, -4.2, -3); g.bezierCurveTo(-4, 0.4, 4.2, -0.4, 4.2, 3); g.bezierCurveTo(4.2, 7, -3.6, 7, -4.2, 3.4); g.moveTo(0, -8.6); g.lineTo(0, 8.6); g.stroke(); g.restore(); };
-  const note = (g, w, h) => { g.fillStyle = '#0b5a2c'; g.fillRect(-w, -h, w * 2, h * 2); g.fillStyle = '#4fc777'; g.fillRect(-w * 0.9, -h * 0.82, w * 1.8, h * 1.64); g.fillStyle = '#c9f5cf'; g.beginPath(); g.ellipse(0, 0, w * 0.36, h * 0.66, 0, 0, TAU); g.fill(); };
+  let scale = 1, bg = false, lite = false, lamps = [], gemSpr = [], coinSpr = null, bumpSpr = [], ringSpr = []; const props = {};
   // O Coelho de cartola mora no centro da mesa.
   const img = new Image(); let faceSpr = null; img.onload = () => { if (bg) drawFace(); }; img.src = '../assets/plink-mascot.jpg';
   function drawFace() {
@@ -522,13 +527,9 @@
     const c = document.createElement('canvas'); c.width = c.height = Math.ceil(size * scale);
     const g = c.getContext('2d'); g.scale(scale, scale); g.translate(size / 2, size / 2); draw(g); return c;
   }
-  const disc = (g, x, y, r, f) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = f; g.fill(); };
-  const poly = (g, pts, f) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.closePath(); g.fillStyle = f; g.fill(); };
-  // Ouro brilhante: claro em cima, laranja embaixo.
-  const metal = (g, r) => { const q = g.createLinearGradient(0, -r, 0, r); [[0, '#fff8d8'], [0.3, '#ffdc50'], [0.6, '#f0a81c'], [1, '#b8690c']].forEach(([k, c]) => q.addColorStop(k, c)); return q; };
   function resize() {
     const box = $('stage').getBoundingClientRect(); if (!box.width || !box.height) return;
-    const k = Math.min(box.width / W, box.height / H), dpr = Math.min(2.5, devicePixelRatio || 1);
+    const k = Math.min(box.width / W, box.height / H), dpr = Math.min(lite ? 1.5 : 2.5, devicePixelRatio || 1);
     cv.style.width = `${W * k}px`; cv.style.height = `${H * k}px`;
     scale = k * dpr; cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
     gemSpr = GEM_COLORS.map(([m, l, d]) => sprite(64, (g) => {
@@ -544,13 +545,16 @@
       poly(g, Array.from({ length: 8 }, (_, i) => at(i, 10.5)), lit ? '#fff' : m); poly(g, [at(4, 10.5), at(5, 10.5), at(6, 10.5), at(7, 3)], lit ? '#fff' : l);
       poly(g, [[-13, -15], [-11.6, -11.6], [-8, -10], [-11.6, -8.6], [-13, -5], [-14.4, -8.6], [-18, -10], [-14.4, -11.6]], '#fff');
     })));
-    ringSpr = sprite(112, (g) => {   // moedão: borda serrilhada, contas e quatro pedras
-      disc(g, 0, 4, 48, 'rgba(28,6,48,.35)'); disc(g, 0, 0, 49, '#2b0a4a'); disc(g, 0, 0, 47.5, metal(g, 47));
-      g.strokeStyle = 'rgba(122,68,8,.6)'; g.lineWidth = 1.2; g.beginPath(); for (let i = 0; i < 72; i++) { const a = i * TAU / 72; g.moveTo(Math.cos(a) * 44, Math.sin(a) * 44); g.lineTo(Math.cos(a) * 47.5, Math.sin(a) * 47.5); } g.stroke();
-      disc(g, 0, 0, 43.5, '#9a5a0c'); disc(g, 0, 0, 42.5, metal(g, 42)); for (let i = 0; i < 36; i++) { const a = (i + 0.5) * TAU / 36; disc(g, Math.cos(a) * 39.6, Math.sin(a) * 39.6, 1.5, '#fff8d8'); }
-      for (let i = 0; i < 4; i++) { const a = (i + 0.5) * TAU / 4, x = Math.cos(a) * 41.5, y = Math.sin(a) * 41.5; disc(g, x, y, 6.4, '#2b0a4a'); disc(g, x, y, 5, ['#19a854', '#e8274f'][i % 2]); disc(g, x - 1.4, y - 1.8, 1.7, '#fff'); }
-      disc(g, 0, 0, 36.5, '#9a5a0c');
-    });
+    ringSpr = [0, 1, 2].map((tier) => sprite(112, (g) => {   // moedão do Coelho: prata, ouro, ouro com diamantes
+      const M = tier ? undefined : ['#ffffff', '#d8dff0', '#99a5c4', '#59658a'], dark = tier ? '#9a5a0c' : '#4d5878';
+      disc(g, 0, 4, 48, 'rgba(28,6,48,.35)'); disc(g, 0, 0, 49, '#2b0a4a'); disc(g, 0, 0, 47.5, metal(g, 47, M));
+      g.strokeStyle = tier ? 'rgba(122,68,8,.6)' : 'rgba(60,70,110,.6)'; g.lineWidth = 1.2; g.beginPath(); for (let i = 0; i < 72; i++) { const a = i * TAU / 72; g.moveTo(Math.cos(a) * 44, Math.sin(a) * 44); g.lineTo(Math.cos(a) * 47.5, Math.sin(a) * 47.5); } g.stroke();
+      disc(g, 0, 0, 43.5, dark); disc(g, 0, 0, 42.5, metal(g, 42, M));
+      if (tier < 2) for (let i = 0; i < 36; i++) { const a = (i + 0.5) * TAU / 36; disc(g, Math.cos(a) * 39.6, Math.sin(a) * 39.6, 1.5, '#fff8d8'); }
+      else for (let i = 0; i < 18; i++) { const a = (i + 0.5) * TAU / 18; g.save(); g.rotate(a); g.translate(0, -41); poly(g, [[-4.6, 0], [0, -4.6], [4.6, 0], [0, 4.6]], '#2b0a4a'); poly(g, [[-3.4, 0], [0, -3.4], [3.4, 0], [0, 3.4]], '#bfeaff'); poly(g, [[-3.4, 0], [0, -3.4], [0, 0]], '#fff'); g.restore(); }
+      disc(g, 0, 0, 36.5, dark);
+    }));
+    for (const id of ['now', 'wait', 'r', 'g', 'b']) props[id] = sprite(30, (g) => { const gem = id.length === 1; disc(g, 0, 0, 13.5, '#2b0a4a'); disc(g, 0, 0, 11.4, gem ? '#fff3b8' : id === 'now' ? '#ffcf3a' : '#a9791c'); disc(g, 0, 0, 9, gem ? '#6a2bb0' : '#2b0a4a'); if (gem) Scene.jewel(g, 0, -0.3, 0.6, id); });   // soquetes do medalhão
     for (const id of ['safe', 'open']) props[id] = sprite(108, (g) => {   // porta de caixa-forte: aço, aro de ouro
       disc(g, 0, 0, 51.5, '#2b0a4a'); disc(g, 0, 0, 50, metal(g, 50)); disc(g, 0, 0, 45, '#7a4408');
       const q = g.createLinearGradient(-30, -44, 30, 44); (id === 'open' ? ['#fff8d8', '#ffcf3a', '#c9780e'] : ['#e8eefc', '#98a4c4', '#4d587c']).forEach((c, k) => q.addColorStop(k / 2, c)); disc(g, 0, 0, 43.5, q);
@@ -558,66 +562,16 @@
       disc(g, 0, 0, 29.5, '#39426a'); disc(g, 0, 0, 28, '#6f7ba0'); g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(-34, -27); g.lineTo(-12, -42); g.lineTo(36, 24); g.lineTo(18, 39); g.fill();
     });
     drawFace();
-    bg = SKIES.map(backdrop);
+    lamps = THEMES.map((_, t) => sprite(20, (g) => Scene.bulb(g, t, true))); sky = null; bg = true;
   }
-  // Cenário de cada estágio, em silhueta: cidade, iate, joalheria, cobertura e banco.
-  function scenery(g, t) {
-    const D = THEMES[t].dark, rnd = (i) => { const v = Math.sin(i * 91.7 + t * 7) * 4375.5; return v - Math.floor(v); }, win = 'rgba(255,220,80,.75)', box = (x, y, w, h, c = D) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-    g.save(); g.globalAlpha = 0.42;
-    if (t === 0 || t === 3) for (let i = 0; i < 13; i++) {   // prédios com janelas acesas
-      const w = 28 + rnd(i) * 14, x = i * 31 - 6, side = Math.abs(x + w / 2 - W / 2) / 200, h = 95 + side * (t ? 150 : 110) + rnd(i + 30) * 50, y = H - h;
-      box(x, y, w, h); if (i % 3 === 1) poly(g, [[x + 4, y], [x + w / 2, y - 26], [x + w - 4, y]], D); if (i % 3 === 0) { box(x + 5, y - 9, w - 10, 9); box(x + w / 2 - 1, y - 28, 2, 20); }
-      for (let a = 0; a < 3; a++) for (let b = 0; b < h / 13 - 1; b++) if (rnd(i * 50 + a * 9 + b) > 0.42) box(x + 5 + a * (w - 8) / 3, y + 7 + b * 13, 5, 7, win);
-    }
-    if (t === 3) { disc(g, 338, 150, 19, '#fff3b8'); disc(g, 330, 145, 17, '#7a35d2'); for (let i = 0; i < 26; i++) disc(g, 30 + rnd(i) * 340, 70 + rnd(i + 90) * 330, 0.8 + rnd(i + 60) * 1.3, '#fff'); }
-    if (t === 1) {   // iates e ondas
-      for (const [x, y, s] of [[84, 500, 1], [318, 478, 0.8]]) { g.save(); g.translate(x, y); g.scale(s, s); poly(g, [[-74, 0], [84, 0], [62, 30], [-58, 30]], '#fff'); poly(g, [[-50, -20], [34, -20], [56, 0], [-56, 0]], '#e6f2ff'); poly(g, [[-34, -38], [10, -38], [28, -20], [-40, -20]], '#fff'); for (let i = 0; i < 6; i++) disc(g, -40 + i * 16, 13, 3.4, D); box(-44, -14, 70, 7, D); box(-10, -62, 2.5, 24, '#fff'); poly(g, [[-7, -62], [14, -55], [-7, -48]], '#ffcf3a'); g.restore(); }
-      for (let k = 0; k < 7; k++) { g.fillStyle = k % 2 ? '#0d3f9a' : '#1557b8'; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 10) g.lineTo(x, 520 + k * 18 + Math.sin(x / 26 + k * 1.7) * 6); g.lineTo(W, H); g.fill(); }
-    }
-    if (t === 2) for (let i = 0; i < 4; i++) {   // vitrine de joalheria
-      const x = 14 + i * 95, y = 420 + Math.abs(i - 1.5) * -14; g.fillStyle = D; g.beginPath(); g.roundRect(x, y, 86, H - y, [43, 43, 0, 0]); g.fill(); g.strokeStyle = '#ffcf3a'; g.lineWidth = 3; g.stroke();
-      for (let k = 0; k < 3; k++) poly(g, [[-11, -9], [11, -9], [18, 0], [0, 19], [-18, 0]].map(([a, b]) => [x + 43 + a, y + 46 + k * 58 + b]), ['#fff', '#ffcf3a', '#ff9aa8'][(i + k) % 3]);
-    }
-    if (t === 4) {   // fachada de banco
-      poly(g, [[14, 440], [200, 352], [386, 440]], D); poly(g, [[60, 430], [200, 364], [340, 430]], '#ffcf3a'); disc(g, 200, 408, 19, D); cash(g, 200, 408, 1.5, '#ffe98a'); box(14, 440, 372, 16);
-      for (let i = 0; i < 6; i++) { const x = 26 + i * 63; box(x, 456, 34, 9); box(x + 5, 465, 24, H - 465); box(x + 10, 465, 3, H - 465, '#ffcf3a'); box(x + 20, 465, 3, H - 465, '#ffcf3a'); }
-    }
-    g.restore();
-  }
-  function backdrop(sky, at) {
-    const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
-    const g = c.getContext('2d'); g.scale(scale, scale);
-    g.beginPath(); g.roundRect(0, 0, W, H, 26); g.clip();
-    const gr = g.createRadialGradient(VAULT.x, VAULT.y, 20, VAULT.x, VAULT.y, 470);
-    sky.forEach((k, i) => gr.addColorStop([0, 0.45, 1][i], k));
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    // Papel-moeda: raios, rosetas gravadas e a silhueta do estágio.
-    const { x: vx, y: vy } = VAULT, rnd = (i) => { const v = Math.sin(i * 91.7) * 4375.5; return v - Math.floor(v); };
-    g.fillStyle = 'rgba(255,255,255,.09)'; for (let i = 0; i < 18; i++) { const a = i * TAU / 18; g.beginPath(); g.moveTo(vx, vy); g.arc(vx, vy, 700, a, a + TAU / 36); g.fill(); }
-    g.lineWidth = 0.8; g.strokeStyle = 'rgba(255,246,200,.3)';
-    for (const [R, A, n] of [[92, 13, 12], [150, 20, 18]]) for (let k = 0; k < 6; k++) { g.beginPath(); for (let i = 0; i <= 240; i++) { const a = i * TAU / 240, r = R + A * Math.cos(a * n + k * TAU / 6); g.lineTo(vx + Math.cos(a) * r, vy + Math.sin(a) * r); } g.stroke(); }
-    scenery(g, at >> 1);
-    const L = [[0, 482], [10, 490], [118, 570], [118, H], [0, H]], T = [[0, 0], [80, 0], [80, 10], [30, 38], [10, 80], [0, 80]], flip = (p) => p.map(([x, y]) => [W - x, y]), frame = '#35105c';
-    for (const p of [L, flip(L), T, flip(T)]) poly(g, p, frame);
-    [L, flip(L)].forEach((p, m) => {   // montanha de dinheiro ao lado dos flippers
-      g.save(); g.beginPath(); p.forEach(([x, y]) => g.lineTo(x, y)); g.clip(); if (m) { g.translate(W, 0); g.scale(-1, 1); }
-      for (let k = 0; k < 9; k++) for (let i = 0; i < 9; i++) {
-        const x = i * 15 + (k % 2) * 7 + rnd(k * 20 + i) * 7 - 4, y = 512 + x * 0.72 + k * 14 + rnd(k * 31 + i) * 6, q = rnd(k * 13 + i * 7 + m * 3); if (x > 124) continue;
-        g.save(); g.translate(x, y); g.rotate((q - 0.5) * 1.1);
-        if (q > 0.84) { g.scale(1, 1); note(g, 19, 9.5); g.fillStyle = '#ffcf3a'; g.fillRect(-4, -9.5, 8, 19); }
-        else if (q > 0.7) { poly(g, [[-19, 9], [-13, -8], [13, -8], [19, 9]], '#7a4408'); poly(g, [[-16.5, 7.5], [-11.5, -2], [11.5, -2], [16.5, 7.5]], '#f0a81c'); poly(g, [[-11.5, -2], [-10, -6.5], [10, -6.5], [11.5, -2]], '#fff3b8'); }
-        else if (q < 0.07) { g.scale(0.8, 0.8); poly(g, [[-10, -12], [10, -12], [17, -3], [0, 15], [-17, -3]], '#2b0a4a'); poly(g, [[-8, -10], [8, -10], [14, -3], [0, 12], [-14, -3]], ['#2ec5ff', '#ff4a6a', '#35d97a'][i % 3]); poly(g, [[-8, -10], [8, -10], [5, -3], [-5, -3]], '#fff'); }
-        else { g.scale(1.25, 1.25); g.drawImage(coinSpr, -12, -12, 24, 24); }
-        g.restore();
-      }
-      const q = g.createLinearGradient(0, 560, 0, H); q.addColorStop(0, 'rgba(43,10,74,0)'); q.addColorStop(1, 'rgba(43,10,74,.45)'); g.fillStyle = q; g.fillRect(0, 480, 124, 170); g.restore();
-    });
-    g.lineWidth = 10; g.strokeStyle = frame; g.beginPath(); g.roundRect(5, 5, W - 10, H - 10, 22); g.stroke();
-    const edge = [[10, 487], [10, 80], [30, 38], [80, 10], [320, 10], [370, 38], [390, 80], [390, 487]];
-    g.lineJoin = 'round'; g.lineCap = 'round';
-    for (const [w, k] of [[9, '#2b0a4a'], [6.5, '#b8700f'], [4.5, '#ffcf3a'], [1.4, '#fff8d8']]) { g.lineWidth = w; g.strokeStyle = k; g.beginPath(); edge.forEach((p) => g.lineTo(...p)); g.stroke(); }
-    for (const [a, b, c, d] of WALLS.slice(-2)) for (const [w, k, y] of [[14, '#2b0a4a', 5], [10, '#b8700f', 5], [7, '#ffcf3a', 4], [2.5, '#fff8d8', 3]]) { g.lineWidth = w; g.strokeStyle = k; g.beginPath(); g.moveTo(a, b + y); g.lineTo(c, d + y); g.stroke(); }
-    return c;
+  // ---------- Cenário: uma tela pronta por estágio e nível; a nova sobe por cima da antiga depois de cada jackpot ----------
+  const levelNow = () => (S ? S.won ? 3 : Scene.levelOf(S.act, S.rounds) : 3);
+  let sky = null, old = null, grow = 1, paged = -1;
+  function scenery(t, lv, build) {
+    const key = `${t}:${lv}:${cv.width}`; if (!bg || (sky && sky.key === key)) return;
+    const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'); g.scale(scale, scale);
+    Scene.board(g, t, lv, SKIES[t * 2 + (lv ? 1 : 0)], THEMES[t].dark, WALLS.slice(-2)); for (const [x, y] of BULBS) { g.save(); g.translate(x, y); Scene.bulb(g, t, false); g.restore(); } c.key = key;
+    old = build && !REDUCED ? sky : null; grow = old ? 0 : 1; sky = c; if (paged !== t) Scene.page(paged = t);
   }
   const SHINE = [[172, 212], [228, 262], [96, 108], [303, 108], [214, 76], [31, 40], [369, 40], [58, 527], [342, 527], [11, 250], [389, 330]];   // onde o dourado cintila
   const BULBS = [];
@@ -628,14 +582,17 @@
   function spr(s, x, y, size, k = 1) { ctx.drawImage(s, x - size * k / 2, y - size * k / 2, size * k, size * k); }
   function draw() {
     if (!bg) return;
-    ctx.setTransform(1, 0, 0, 1, 0, 0); const sky = bg[S ? S.theme * 2 + (S.act % 2) : save.stage * 2];
+    ctx.setTransform(1, 0, 0, 1, 0, 0); const place = S ? S.theme : save.stage; if (!sky || !S) scenery(place, levelNow());
     const z = S && focus ? zoom : 1, fx = focus ? focus.x : 200, fy = focus ? focus.y : 320;
-    ctx.setTransform(z, 0, 0, z, fx * scale * (1 - z), fy * scale * (1 - z)); ctx.drawImage(sky, 0, 0);
+    ctx.setTransform(z, 0, 0, z, fx * scale * (1 - z), fy * scale * (1 - z)); ctx.drawImage(old || sky, 0, 0);
+    if (old) { const h = Math.round(cv.height * grow), y = cv.height - h; if (h > 0) ctx.drawImage(sky, 0, y, cv.width, h, 0, y, cv.width, h); if (grow >= 1) old = null; }
     ctx.setTransform(scale * z, 0, 0, scale * z, fx * scale * (1 - z) + (Math.random() - 0.5) * shake * scale, fy * scale * (1 - z) + (Math.random() - 0.5) * shake * scale);
     const open = S && S.open;
     const hot = open || (S && (S.turboT > 0 || S.tapT > 0 || S.hold > 0 || S.pet));
     const tick = Math.floor(clock * (REDUCED ? 1 : hot ? 9 : 3));
-    BULBS.forEach(([x, y], i) => { const on = (i + tick) % 3 === 0; if (on) { ctx.globalAlpha = 0.4; disc(ctx, x, y, 8, '#ffe98a'); ctx.globalAlpha = 1; } disc(ctx, x, y, 3.6, '#7a4408'); disc(ctx, x, y, 2.8, on ? '#fff' : '#f0a81c'); });
+    if (!lite) Scene.ambient(ctx, place, levelNow(), REDUCED ? 3 : clock);
+    if (old) { const y = H * (1 - grow); ctx.globalAlpha = 0.8; ctx.fillStyle = '#fff3b8'; ctx.fillRect(12, y - 3, W - 24, 5); ctx.globalAlpha = 0.25; ctx.fillRect(12, y - 3, W - 24, 26); ctx.globalAlpha = 1; for (let i = 0; i < 9; i++) Scene.spark(ctx, 24 + i * 44, y, 6 + Math.sin(clock * 30 + i * 2) * 5); }
+    BULBS.forEach(([x, y], i) => { if ((i + tick) % 3 === 0) spr(lamps[place], x, y, 20); });   // as apagadas já estão no fundo
     if (!S) { drawVault(0, false); return; }
 
     for (const c of S.coinsOn) if (!c.dead) spr(coinSpr, c.x, c.y, 24);
@@ -759,10 +716,16 @@
       const a = i * TAU / 12 + clock * 0.8;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r + 20 + Math.sin(clock * 8) * 4, a, a + 0.26); ctx.fillStyle = '#ffe98a'; ctx.fill();
     }
-    spr(ringSpr, x, y, 112, r / 36);
+    const lv = levelNow(), k = r / 36;
+    spr(ringSpr[lv ? lv === 3 ? 2 : 1 : 0], x, y, 112, k);
     if (faceSpr) spr(faceSpr, x, y, 72, (r - 7) / 36 * (open && !REDUCED ? 1 + Math.sin(clock * 16) * 0.05 : 1));
     ctx.lineCap = 'butt'; ctx.lineWidth = 7; ctx.strokeStyle = '#2b0a4a'; ctx.beginPath(); ctx.arc(x, y, r - 4, 0, TAU); ctx.stroke();
     ctx.lineCap = 'butt'; ctx.lineWidth = 5; ctx.strokeStyle = '#4dff6a'; ctx.beginPath(); ctx.arc(x, y, r - 4, -Math.PI / 2, -Math.PI / 2 + TAU * (open ? S.tapT > 0 ? S.tapT / TUNE.tapTime : 1 : charge)); ctx.stroke();
+    if (S) for (let i = 0; i < S.rounds; i++) {   // vazio com número, aceso com joia; o da vez pulsa
+      const a = Math.PI / 2 - (i - (S.rounds - 1) / 2) * 0.6, sx = x + Math.cos(a) * 43 * k, sy = y + Math.sin(a) * 43 * k, done = i < S.act, now = i === S.act, z = k * (done && i === S.act - 1 ? 1 + S.gem * 1.6 : now && !REDUCED ? 1 + Math.max(0, Math.sin(clock * 5)) * 0.12 : 1);
+      spr(props[done ? 'rgb'[i] : now ? 'now' : 'wait'], sx, sy, 30, z);
+      if (!done) { ctx.fillStyle = now ? '#fff3b8' : '#b79ad6'; ctx.textAlign = 'center'; ctx.font = `700 ${14 * z}px Fredoka, sans-serif`; ctx.fillText(i + 1, sx, sy + 5 * z); }
+    }
   }
 
   // O que as mecânicas podem usar do núcleo.
@@ -787,16 +750,18 @@
 
   const ui = Screens({
     save, persist, meta, MODES, ACTS, REDUCED, newsOf, level, start, extraBall, endPhase, quit, ballPic,
-    toMenu() { mode = 'menu'; S = null; showReady(); }, resume() { mode = 'play'; ui.hide(); }, wipe() { localStorage.removeItem(SAVE); location.reload(); }
+    jackpots: (ph) => `${TUNE.rounds[ph]} jackpot${TUNE.rounds[ph] > 1 ? 's' : ''}`, toMenu() { mode = 'menu'; S = null; showReady(); }, resume() { mode = 'play'; ui.hide(); }, wipe() { localStorage.removeItem(SAVE); location.reload(); }
   });
 
   // ---------- Loop ----------
-  let prev = 0;
-  function loop(t) { const dt = Math.min(0.034, (t - prev) / 1000 || 0); prev = t; step(dt); draw(); requestAnimationFrame(loop); }
+  let prev = 0, avg = 16, seen = 0;
+  // Aparelho que não acompanha: modo leve, sem efeitos de fundo e com menos pixels.
+  function pace(ms) { if (lite || mode !== 'play' || ms > 250) return; avg += (ms - avg) * 0.02; if (++seen > 150 && avg > 25) { lite = true; resize(); } }
+  function loop(t) { const ms = t - prev || 0, dt = Math.min(0.034, ms / 1000); prev = t; pace(ms); step(dt); draw(); requestAnimationFrame(loop); }
   new ResizeObserver(resize).observe($('stage'));
   resize(); ui.home(); document.fonts?.ready.then(() => { delete pics[4]; });
   const test = new URLSearchParams(location.search).has('teste');
-  if (test) window.__pj = { power: usePower, save, finish, target, targets, releaseBall, ui, meta, MODES, ACTS, dashBall, tap, start, step, press, dash, draw, flips, get S() { return S; }, get mode() { return mode; } };
+  if (test) window.__pj = { power: usePower, save, finish, target, targets, releaseBall, ui, meta, MODES, ACTS, dashBall, tap, start, step, press, dash, draw, flips, get S() { return S; }, get mode() { return mode; }, get lite() { return lite; }, pace };
   if (!test) requestAnimationFrame(loop);
   history.pushState(1, ''); addEventListener('popstate', () => {
     if (mode === 'play') pause(); else if (!ui.back(mode)) { history.back(); return; }
