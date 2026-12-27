@@ -23,7 +23,7 @@ button:focus-visible, summary:focus-visible { outline: 3px solid #fff; outline-o
 .balls i.off { background: #64209a; }
 #stage { position: relative; flex: 1; min-height: 0; touch-action: none; }
 #cv { position: absolute; inset: 0; margin: auto; touch-action: none; display: block; }
-#banner { position: absolute; left: 0; right: 0; top: 58%; text-align: center; font-weight: 700; font-size: 32px; pointer-events: none; opacity: 0;
+#banner { position: absolute; left: 0; right: 0; top: 5%; text-align: center; font-weight: 700; font-size: 26px; pointer-events: none; opacity: 0;
   -webkit-text-stroke: 7px #3a0a5e; paint-order: stroke fill; }
 #banner.on { animation: ban 1.5s ease-out; }
 @keyframes ban { 0% { opacity: 0; transform: scale(.6); } 12% { opacity: 1; transform: scale(1.08); } 20%, 75% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
@@ -74,25 +74,15 @@ details { font-size: 14px; } summary { cursor: pointer; padding: 6px; } details 
 .bk { place-content: center; } .bk svg { width: 70%; margin: auto; }
 /* Miniatura: só arte, nome e nível. */
 .mini .cx, .mini .ct, .mini .cb span:first-child { display: none; }
-.mini .cn { font-size: 12.5cqw; white-space: nowrap; overflow: hidden; } .mini .cb { justify-content: center; } .mini .lv i { width: 9cqw; height: 9cqw; }
+.mini .cn { font-size: 12.5cqw; white-space: nowrap; overflow: hidden; } .mini .cn.long { font-size: 9.4cqw; line-height: 1.33; } .mini .cb { justify-content: center; } .mini .lv i { width: 9cqw; height: 9cqw; }
 .mini.eq::after { content: 'Em uso'; position: absolute; right: 0; top: 18%; background: #24103a; color: #fff; font-size: 11px; font-weight: 600; padding: 3px 6px; border-radius: 6px 0 0 6px; }
 .mini.miss { opacity: .45; }
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .zoom { width: min(258px, 72vw, 44dvh); margin: 0 auto; }
 
-/* Pacote */
-.pack { display: grid; justify-items: center; gap: 16px; width: 100%; text-align: center; }
-.pack h1 { font-size: 30px; line-height: 1.05; min-height: 32px; } .pack p { font-size: 17px; min-height: 24px; }
-.wrap { width: min(230px, 62vw, 40dvh); aspect-ratio: 5 / 7.4; position: relative; background: none; animation: hover 1.6s ease-in-out infinite alternate; }
-.wrap i { position: absolute; left: 0; right: 0; background: linear-gradient(115deg, var(--c), var(--l) 48%, var(--c) 56%, var(--d)); }
-.wrap .t { top: 0; height: 16%; clip-path: polygon(0 20%, 5% 0, 10% 20%, 15% 0, 20% 20%, 25% 0, 30% 20%, 35% 0, 40% 20%, 45% 0, 50% 20%, 55% 0, 60% 20%, 65% 0, 70% 20%, 75% 0, 80% 20%, 85% 0, 90% 20%, 95% 0, 100% 20%, 100% 100%, 0 100%); }
-.wrap .b { top: 16%; bottom: 0; border-radius: 0 0 10px 10px; }
-.wrap.gold i { background: linear-gradient(115deg, #ffb800, #fff6c9 48%, #ffb800 56%, #b86a00); }
-.wrap img { position: absolute; left: 12%; top: 28%; width: 76%; } .wrap b { position: absolute; left: 0; right: 0; bottom: 8%; font-size: 24px; color: #fff; -webkit-text-stroke: 6px #24103a; paint-order: stroke fill; }
-.wrap.torn { animation: none; } .wrap.torn .t { transform: translate(60%, -140%) rotate(38deg); opacity: 0; transition: .45s ease-in; }
-.wrap.torn .b, .wrap.torn img, .wrap.torn b { transform: translateY(90%); opacity: 0; transition: .45s .12s ease-in; }
-@keyframes hover { from { transform: rotate(-2deg); } to { transform: translateY(-8px) rotate(2deg); } }
-.turn { transform-style: preserve-3d; transition: transform .5s cubic-bezier(.3, 1.5, .5, 1); }
-.turn > div { position: absolute; inset: 0; backface-visibility: hidden; container-type: inline-size; } .turn > .fr { transform: rotateY(180deg); } .turn.open { transform: rotateY(180deg); }
-.turn.open.gr { filter: drop-shadow(0 0 22px #dfe8ff); } .turn.open.gl { filter: drop-shadow(0 0 30px #ffd23f); }
-@media (prefers-reduced-motion: reduce) { .pop, #banner.on { animation-timing-function: step-end; } .foil, .wrap { animation: none; } .turn { transition: none; } }
+/* Carta conquistada e detalhe */
+.pack { display: grid; justify-items: center; gap: 16px; width: 100%; text-align: center; } .pack p { font-size: 17px; }
+.end .zoom { width: min(206px, 56vw, 30dvh); } .won { animation: won .7s cubic-bezier(.3, 1.4, .5, 1); }
+.won.gr { filter: drop-shadow(0 0 16px #8fa3c8); } .won.gl { filter: drop-shadow(0 0 20px #ffb800); }
+@keyframes won { from { transform: scale(.4) rotate(-14deg); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pop, #banner.on { animation-timing-function: step-end; } .foil, .won { animation: none; } }

@@ -1,10 +1,10 @@
-// Pinball Jackpot: núcleo comum (mesa, cofre, captura, pacotes). As mecânicas ficam em modes.js.
+// Pinball Jackpot: núcleo comum (mesa, cofre, Golpe, captura da carta). As mecânicas ficam em modes.js.
 (() => {
   const $ = (id) => document.getElementById(id);
   const W = 400, H = 640, R = 9, TAU = Math.PI * 2;
   const VAULT = { x: 200, y: 238, r: 36 };
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const SAVE = 'pinball_jackpot_v4';
+  const SAVE = 'pinball_jackpot_v5';
 
   // ---------- Ajustes de duração e dificuldade ----------
   const TUNE = {
@@ -14,7 +14,10 @@
     rage: 50,          // após este tempo na rodada a carga vale em dobro
     tapTime: 2.8,      // duração do toque rápido no jackpot
     tapMax: 16,        // toques para o jackpot máximo
-    turbo: 6,
+    turbo: 5,
+    hold: 1.25,        // pausa após o jackpot: os efeitos somem antes de a bola voltar
+    aimMax: 3.5,       // tempo real para mirar o Golpe
+    comet: 1.05,       // duração do Golpe
     capture: 20,       // segundos para capturar o bicho
     gravity: 600
   };
@@ -36,7 +39,7 @@
 
   // ---------- Dados salvos ----------
   // own[i]: cópias da carta; wins[tema]: fases vencidas; runs: partidas por versão.
-  let save = { mode: 'a', theme: 0, own: {}, miss: 0, eq: null, wins: {}, runs: [], again: {}, votes: {} };
+  let save = { mode: 'a', theme: 0, own: {}, miss: 0, next: {}, eq: null, wins: {}, runs: [], again: {}, votes: {} };
   try { save = { ...save, ...JSON.parse(localStorage.getItem(SAVE) || '{}') }; } catch (_) {}
   const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch (_) {} };
 
@@ -53,12 +56,12 @@
     M = MODES[save.mode];
     S = {
       M, theme: save.theme, lvl: Math.min(8, save.wins[save.theme] || 0), act: 0, score: 0, combo: 0, comboT: 0, mult: 1,
-      ballsLeft: TUNE.balls - 1, balls: [], born: [], launchT: 0.7, saveT: 0, time: 0, roundT: 0, energy: 2,
-      fill: 0, need: 1, open: false, slow: 0, tapT: 0, taps: 0, turboT: 0, freeze: 0, endT: 0, won: false,
+      ballsLeft: TUNE.balls - 1, balls: [], launchT: 0.7, saveT: 0, time: 0, roundT: 0, energy: 2,
+      fill: 0, need: 1, open: false, slow: 0, hold: 0, ease: 0, mark: 0, rage: false, tapT: 0, taps: 0, turboT: 0, freeze: 0, endT: 0, won: false,
       pet: null, caught: false, mega: 0, coinsOn: COINS.map(([x, y]) => ({ x, y, dead: 0 }))
     };
     parts = []; floats = []; flying = []; rings = []; bolts = []; words = []; aim = null; zoom = 1; focus = null;
-    loadMobs(S.theme); round();
+    round();
     flips.forEach((f) => { f.on = false; f.a = REST; });
     mode = 'play';
     $('modal').hidden = true;
@@ -71,19 +74,20 @@
   // A proteção vale uma vez por bola: a relançada de graça não ganha outra.
   function launch() {
     S.balls.push({ x: 378, y: 420, vx: -20 - Math.random() * 40, vy: -860, trail: [], still: 0, ghost: 0.75 });
+    S.mark = 0.8;
     S.saveT = S.saved ? 0 : TUNE.ballSave; S.saved = false;
     MagicAudio.place();
   }
 
   // ---------- Pontuação ----------
   let lastSound = 0;
-  function sound(n) { const t = performance.now(); if (t - lastSound < 38) return; lastSound = t; MagicAudio.pegHit(Math.min(9, n)); }
+  function sound(n) { const t = performance.now(); if (t - lastSound < 38) return; lastSound = t; MagicAudio.pegHit(Math.max(0, Math.min(9, Math.floor(n)))); }
   function hit(points, x, y, quiet) {
     S.combo++; S.comboT = 2.2;
-    const m = Math.min(5, 1 + Math.floor(S.combo / (M.id === 'c' ? 40 : 8)));
+    const m = Math.min(5, 1 + Math.floor(S.combo / 8));
     if (m > S.mult) banner(`Combo x${m}`);
     S.mult = m; S.score += points * m;
-    S.energy = Math.min(2, S.energy + (quiet ? 0.012 : 0.05));
+    S.energy = Math.min(2, S.energy + (quiet ? 0.01 : 0.06));
     if (points >= 40 && !quiet && floats.length < 14) floats.push({ x, y, t: 0, s: `+${points * m}` });
     sound(S.combo % 10);
   }
@@ -94,26 +98,22 @@
     if (!quiet) { pop('goal'); for (let i = 0; i < Math.min(4, n) && flying.length < 24; i++) flying.push({ x: x + i * 6, y: y - i * 6, t: -i * 0.12 }); }
     S.fill = Math.min(1, S.fill + n * (S.rage ? 2 : 1) / S.need);
     if (S.fill < 1) return;
-    S.open = true; S.freeze = 0.12; S.slow = 0.7; focus = { x: VAULT.x, y: VAULT.y }; quake(12); coinsOut(24, 300);
+    S.open = true; S.freeze = 0.12; S.slow = 0.5; focus = { x: VAULT.x, y: VAULT.y }; quake(12); coinsOut(16, 260);
     banner('Cofre aberto!'); MagicAudio.seal(5); M.clear(S);
   }
-  function lose(n, x, y) {
-    if (S.open || S.pet) return;
-    S.fill = Math.max(0, S.fill - n / S.need); burst(x, y, '#ff3d7f', 14); quake(6); MagicAudio.hurt(); word('Roubaram!', 200, 440, 26, '#ff8fc0');
-  }
-
   // Força da carta em uso: raridade + nível.
   const level = (i) => Cards.levelOf(save.own[i] || 0);
   const strength = (i) => (i == null ? 1 : LIST[i].rarity + level(i));
   function usePower(x, y) {
     const i = save.eq, n = strength(i), t = i == null ? 1 : LIST[i].theme;
     word(`${THEMES[t].power}!`, 200, 400, 38); quake(8); MagicAudio.upgrade(); rings.push({ x, y, t: 0, r: 60 });
-    if (t === 0) for (let k = 0; k < (n >= 4 ? 3 : n >= 2 ? 2 : 1) && S.balls.length + S.born.length < 50; k++) S.born.push({ x, y, py: y, vx: (k - 1) * 200 + 60, vy: -440, trail: [], still: 0, ghost: 0.15 });
-    if (t === 1) { rings.push({ x, y, t: 0, r: 90 + n * 14 }); M.blast(S, x, y, 80 + n * 13); }
-    if (t === 2) for (const b of S.balls) if (!b.mini) b.big = 2.5 + n;
-    if (t === 3) zap(1 + n, x, y);
+    if (t === 0) { S.energy = Math.min(2, S.energy + 1 + n * 0.2); pop('dash'); }
+    if (t === 1) { rings.push({ x, y, t: 0, r: 100 + n * 14 }); M.blast(S, x, y, 95 + n * 14); }
+    if (t === 2) fire(3 + n * 0.8);
+    if (t === 3) zap(1 + Math.ceil(n / 2), x, y);
     if (t === 4) { coinsOut(40, 330); gain(S.need * (0.08 + n * 0.025), x, y); }
   }
+  const fire = (t) => { S.turboT = Math.max(S.turboT, t); S.saveT = Math.max(S.saveT, t); S.saved = false; };
   function zap(n, x, y) {
     shuffle(M.targets(S).slice()).slice(0, n).forEach((q, i) => { bolts.push({ x, y, x2: q.x, y2: q.y, t: -i * 0.25 }); M.strike(S, q); });
     MagicAudio.burst();
@@ -123,7 +123,7 @@
   // Bola entrou no cofre: o jogador toca rápido para aumentar o prêmio.
   function enterVault(b) {
     S.slow = 0; zoom = 1; S.open = false; S.tapT = TUNE.tapTime; S.taps = 0; S.held = b; aim = null;
-    b.x = VAULT.x; b.y = VAULT.y; b.vx = b.vy = 0; b.trail = [];
+    b.x = VAULT.x; b.y = VAULT.y; b.vx = b.vy = b.comet = 0; b.trail = [];
     $('banner').classList.remove('on'); MagicAudio.seal(3); quake(6);
   }
   function tap() {
@@ -139,34 +139,35 @@
   function coinsOut(n, v0) {
     for (let i = 0; i < n && parts.length < 420; i++) {
       const a = Math.random() * TAU, v = v0 * (0.4 + Math.random());
-      parts.push({ x: VAULT.x, y: VAULT.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 160, t: 0, life: 1.1 + Math.random() * 0.8, coin: true, r: 6 + Math.random() * 6 });
+      parts.push({ x: VAULT.x, y: VAULT.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 160, t: 0, life: 0.55 + Math.random() * 0.55, coin: true, r: 6 + Math.random() * 6 });
     }
   }
   function jackpot() {
     const b = S.held, max = S.taps >= TUNE.tapMax, final = S.act === TUNE.rounds - 1;
-    S.tapT = 0; S.held = null;
+    S.tapT = 0; S.hold = TUNE.hold; S.final = final;
     S.score += (2000 + 500 * S.taps) * (S.act + 1); S.freeze = 0.25;
     banner(max ? 'MEGA JACKPOT!' : 'JACKPOT!'); MagicAudio.jackpot(); quake(14); pop('acts');
     coinsOut(max ? 130 : 60, 380); rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 330 });
-    b.y = VAULT.y - VAULT.r - R - 2; b.vx = (Math.random() - 0.5) * 300; b.vy = -500;
-    S.act++; S.saved = false; S.energy = 2; S.mega += max ? 1 : 0;
-    if (S.balls.length < 3) S.balls.push({ x: b.x, y: b.y, vx: -b.vx, vy: -420, trail: [], still: 0 });
-    if (final) {   // o bicho sai do cofre: hora da captura
-      S.won = true; S.balls = S.balls.filter((q) => !q.mini); S.prize = Cards.draw(S.theme, save.own);
-      const k = LIST[S.prize]; loadPet(S.prize);
-      S.pet = { x: VAULT.x, y: VAULT.y, r: 30, t: 0, left: TUNE.capture, hp: Math.max(1, 3 + (k.rarity > 1 ? 1 : 0) - save.miss), hit: 0, cd: 0 };
-      word(k.rarity ? `${RARITY[k.rarity].name}: ${k.name}!` : `${k.name}!`, 200, 415, 32, ['#fff', '#a8f3ff', '#dfe8ff', '#ffd23f'][k.rarity]);
-      return;
-    }
-    S.turboT = TUNE.turbo; S.saveT = Math.max(S.saveT, TUNE.turbo);
-    round();
+    S.act++; S.saved = false; S.energy = 2; S.mega += max ? 1 : 0; S.balls = [b]; b.x = VAULT.x; b.y = VAULT.y; b.vx = b.vy = 0;
+    if (final) S.won = true; else round();
+  }
+  // Os efeitos já sumiram: o cofre devolve a bola devagar, com destaque, para ninguém perdê-la de vista.
+  function giveBack() {
+    const b = S.held; S.held = null; S.hold = 0; parts = parts.filter((p) => !p.coin);
+    b.y = VAULT.y - VAULT.r - R - 2; b.vx = (Math.random() < 0.5 ? -1 : 1) * 130; b.vy = -330; b.trail = []; b.ghost = 0.5;
+    S.ease = 1.3; S.mark = 2; rings.push({ x: b.x, y: b.y, t: 0, r: 70 }); MagicAudio.place();
+    if (!S.final) { S.turboT = TUNE.turbo; S.saveT = Math.max(S.saveT, 9); S.saved = false; return; }
+    const id = S.prize = save.next[S.theme] ?? Cards.draw(S.theme, save.own), k = LIST[id];
+    loadPet(id);
+    S.pet = { x: VAULT.x, y: VAULT.y, w: 74, h: 104, r: 44, t: 0, left: TUNE.capture, hp: Math.max(1, 3 + (k.rarity > 1 ? 1 : 0) - save.miss), hit: 0, spin: 0, cd: 0 };
+    word(k.rarity ? `Carta ${RARITY[k.rarity].name.toLowerCase()}!` : 'Pegue a carta!', 200, 430, 36, ['#fff', '#a8f3ff', '#dfe8ff', '#ffd23f'][k.rarity]);
   }
   function hitPet() {
     const q = S.pet; if (q.cd > 0 || S.endT) return;
-    q.hp--; q.hit = 1; q.cd = 0.35; S.freeze = 0.08; quake(9); burst(q.x, q.y, '#ffd23f', 18); rings.push({ x: q.x, y: q.y, t: 0, r: 70 });
+    q.hp--; q.hit = 1; q.spin = 1; q.cd = 0.35; S.freeze = 0.08; quake(9); burst(q.x, q.y, '#ffd23f', 18); rings.push({ x: q.x, y: q.y, t: 0, r: 70 });
     hit(500, q.x, q.y - 30); MagicAudio.burst();
     if (q.hp > 0) { word(q.hp === 1 ? 'Só mais uma!' : 'Acertou!', 200, 415, 34); return; }
-    S.caught = true; S.endT = 1.9; banner('Capturado!'); MagicAudio.jackpot(); quake(14); coinsOut(90, 380);
+    S.caught = true; S.endT = 2.2; words = []; banner('Carta conquistada!'); MagicAudio.jackpot(); quake(14); coinsOut(50, 340);
   }
 
   // ---------- Física ----------
@@ -178,8 +179,13 @@
       if (now < kick) { b.vx += (kick - now) * nx; b.vy += (kick - now) * ny; }
     }
   }
-  const size = (b) => (b.mini ? 5.5 : b.big > 0 ? 16 : R);
-  const near = (b, c) => Math.hypot(b.x - c.x, b.y - c.y) < size(b) + c.r + 2;
+  const size = (b) => (b.comet > 0 ? 12 : R);
+  // Colisão com retângulo de centro (x, y).
+  function rect(b, q, rest, kick) {
+    const px = Math.max(q.x - q.w / 2, Math.min(q.x + q.w / 2, b.x)), py = Math.max(q.y - q.h / 2, Math.min(q.y + q.h / 2, b.y));
+    if (px === b.x && py === b.y) { const top = b.y < q.y; b.y = q.y + (top ? -1 : 1) * (q.h / 2 + size(b) + 1); bounce(b, 0, top ? -1 : 1, rest, kick); return true; }
+    return circle(b, { x: px, y: py, r: 0 }, rest, kick);
+  }
   function circle(b, c, rest, kick) {
     const R = size(b), dx = b.x - c.x, dy = b.y - c.y, rr = c.r + R, d2 = dx * dx + dy * dy;
     if (d2 >= rr * rr) return false;
@@ -202,11 +208,14 @@
       f.w = (f.a - old) / dt;
     }
     for (const b of S.balls) {
-      b.vy += TUNE.gravity * dt;
+      if (b === S.held || b.rail) continue;
+      const comet = b.comet > 0;
+      if (comet) { b.comet -= dt; if (b.comet <= 0) cometEnd(b); } else b.vy += TUNE.gravity * dt;
       const sp = Math.hypot(b.vx, b.vy);
-      b.big = Math.max(0, (b.big || 0) - dt); b.pierce = Math.max(0, (b.pierce || 0) - dt); b.ghost = Math.max(0, (b.ghost || 0) - dt);
+      b.railCd = Math.max(0, (b.railCd || 0) - dt); b.ghost = Math.max(0, (b.ghost || 0) - dt);
       const R = size(b);
-      if (sp > 920) { b.vx *= 920 / sp; b.vy *= 920 / sp; }
+      const cap = comet ? 1150 : 920;
+      if (sp > cap || (comet && sp > 1)) { b.vx *= cap / sp; b.vy *= cap / sp; }
       b.x += b.vx * dt; b.y += b.vy * dt;
 
       for (const [ax, ay, bx, by] of WALLS) {
@@ -226,20 +235,21 @@
         b.vx -= sx; b.vy -= sy; bounce(b, nx, ny, 0.3); b.vx += sx; b.vy += sy;
       }
       for (const m of BUMPERS) if (circle(b, m, 0.6, 430)) { m.hit = 1; hit(25, m.x, m.y - 26); }
-      const strong = b.big > 0 || b.pierce > 0 || S.turboT > 0;   // atravessa pinos sem quicar
+      const strong = comet || S.turboT > 0;
       if (!S.open && !S.pet && !b.ghost) M.ball(S, b, strong);
-      if (S.pet && !S.endT && !b.mini && circle(b, S.pet, 0.7, 420)) hitPet();
+      if (S.pet && !S.endT && !b.ghost && rect(b, S.pet, 0.7, 400)) hitPet();
+      if (b.rail) continue;
       if (S.open) {   // cofre aberto puxa a bola que passa perto
         const dx = VAULT.x - b.x, dy = VAULT.y - b.y, d = Math.hypot(dx, dy);
         if (d < 135 && d > 1) { b.vx += dx / d * 1700 * dt; b.vy += dy / d * 1700 * dt; }
       }
       if (!S.pet && circle(b, VAULT, 0.6, 330)) {
         if (S.open) { enterVault(b); return; }
-        if (!b.mini) { hit(50, VAULT.x, VAULT.y - 44); burst(b.x, b.y, '#ffd23f', 5); } gain(b.mini ? 0.5 : 1, b.x, b.y, true);
+        hit(50, VAULT.x, VAULT.y - 44); burst(b.x, b.y, '#ffd23f', 5);
       }
       for (const c of S.coinsOn) {
         if (c.dead || Math.abs(b.x - c.x) > 18 || Math.abs(b.y - c.y) > 18) continue;
-        c.dead = 9; S.score += 10 * S.mult; if (!b.mini) MagicAudio.coin(); burst(c.x, c.y, '#ffd23f', 3);
+        c.dead = 9; S.score += 10 * S.mult; MagicAudio.coin(); burst(c.x, c.y, '#ffd23f', 3);
       }
     }
   }
@@ -253,20 +263,23 @@
       S.endT -= dt;
       if (S.endT <= 0) { finish(); return; }
     } else S.time += dt;
-    const g = (aim && aim.active ? 0.12 : S.slow > 0 ? 0.22 : 1) * dt;
+    const g = (aim ? 0.04 : S.slow > 0 ? 0.3 : S.ease > 0 ? 1 - S.ease * 0.45 : 1) * dt;
 
     if (S.tapT > 0) { S.tapT -= dt; if (S.tapT <= 0) jackpot(); hud(); return; }
+    if (S.hold > 0) { S.hold -= dt; M.step(S, dt); if (S.hold <= 0) giveBack(); hud(); return; }
+    if (aim) { aim.t += dt; if (aim.t > TUNE.aimMax) { dash(aim.dx, aim.dy); aim = null; } }
+    S.mark = Math.max(0, S.mark - dt); S.ease = Math.max(0, S.ease - dt);
     S.slow = Math.max(0, S.slow - dt); zoom += ((S.slow > 0 && !REDUCED ? 1.3 : 1) - zoom) * Math.min(1, dt * 9);
     if (!S.open && !S.pet && S.balls.length) { S.roundT += g; const rage = S.roundT > TUNE.rage; if (rage && !S.rage) banner('Carga em dobro!'); S.rage = rage; }
     M.step(S, g);
     if (S.pet) {
       const q = S.pet;
-      q.cd = Math.max(0, q.cd - g); q.hit = Math.max(0, q.hit - dt * 4); S.saveT = 1; S.saved = false;
+      q.cd = Math.max(0, q.cd - g); q.hit = Math.max(0, q.hit - dt * 4); q.spin = Math.max(0, q.spin - dt * 1.8); S.saveT = 1; S.saved = false;
       if (!S.endT) {
         q.t += g; q.left -= g; const grow = Math.min(1, q.t);
-        q.x = VAULT.x + Math.sin(q.t * 0.9) * 105 * grow; q.y = VAULT.y + 20 + Math.sin(q.t * 1.7) * 50 * grow;
-        if (q.left <= 0) { S.endT = 1.4; banner('Fugiu!'); MagicAudio.hurt(); }
-      } else { const k = Math.min(1, dt * 5), up = S.caught ? 238 : -90; q.x += (200 - q.x) * k; q.y += (up - q.y) * k; }
+        q.x = VAULT.x + Math.sin(q.t * 0.9) * 105 * grow; q.y = VAULT.y + (30 + Math.sin(q.t * 1.7) * 36) * grow;
+        if (q.left <= 0) { S.endT = 1.4; banner('A carta escapou!'); MagicAudio.hurt(); }
+      } else { const k = Math.min(1, dt * 5), up = S.caught ? 290 : -120; q.x += (200 - q.x) * k; q.y += (up - q.y) * k; }
     }
     S.turboT = Math.max(0, S.turboT - g);
     if (S.launchT > 0) { S.launchT -= dt; if (S.launchT <= 0) launch(); }
@@ -277,11 +290,9 @@
     const n = Math.max(1, Math.ceil(g * 300));
     for (let i = 0; i < n && !(S.tapT > 0); i++) sub(g / n);
 
-    if (S.born.length) { S.balls.push(...S.born); S.born = []; }
     for (const b of S.balls) {
-      if (b.mini) { b.life -= g; if (b.life <= 0) { b.y = 9999; continue; } }
-      b.trail.push([b.x, b.y]); if (b.trail.length > (b.mini ? 5 : 12)) b.trail.shift();
-      b.still = Math.hypot(b.vx, b.vy) < 22 && !flips.some((f) => f.on) ? b.still + g : 0;
+      b.trail.push([b.x, b.y]); if (b.trail.length > (b.comet > 0 ? 18 : 12)) b.trail.shift();
+      b.still = Math.hypot(b.vx, b.vy) < 22 && !flips.some((f) => f.on) && !b.rail ? b.still + g : 0;
       if (b.still > 1.2) { b.vy = -380; b.vx = (Math.random() - 0.5) * 260; b.still = 0; }
     }
     S.balls = S.balls.filter((b) => b.y < H + 30);
@@ -298,18 +309,16 @@
   function finish() {
     mode = 'end';
     save.runs.push({ m: M.id, t: S.theme, v: S.won ? 1 : 0, s: Math.round(S.time) }); save.runs = save.runs.slice(-400);
-    let pack = null;
+    S.card = null;
     if (S.won) {
-      save.wins[S.theme] = (save.wins[S.theme] || 0) + 1; save.miss = S.caught ? 0 : Math.min(2, save.miss + 1);
-      // Pacote: o bicho capturado mais duas cartas. Mega Jackpot nos dois cofres garante uma rara.
-      const gold = S.mega >= TUNE.rounds, tmp = { ...save.own };
-      pack = { theme: S.theme, gold, list: [Cards.draw(S.theme, tmp), Cards.draw(S.theme, tmp, gold ? 2 : 0)] };
-      if (S.caught) pack.list.push(S.prize);
-      pack.list = pack.list.map((i) => { const was = level(i); save.own[i] = (save.own[i] || 0) + 1; return { i, was, now: level(i) }; });
-      if (save.eq == null) save.eq = pack.list[pack.list.length - 1].i;
+      save.wins[S.theme] = (save.wins[S.theme] || 0) + 1;
+      if (S.caught) {   // Mega Jackpot nos dois cofres: a carta conta em dobro
+        const i = S.prize, was = level(i), n = S.mega >= TUNE.rounds ? 2 : 1;
+        save.own[i] = (save.own[i] || 0) + n; save.miss = 0; delete save.next[S.theme];
+        S.card = { i, was, now: level(i), n }; if (save.eq == null) save.eq = i;
+      } else { save.next[S.theme] = S.prize; save.miss = Math.min(3, save.miss + 1); }
     }
-    persist();
-    if (pack) openPack(pack); else result();
+    persist(); result();
   }
 
   // ---------- Telas ----------
@@ -324,7 +333,7 @@
   const owned = () => Object.values(save.own).filter(Boolean).length;
 
   function home() {
-    mode = 'menu'; S = null; 
+    mode = 'menu'; S = null;
     const L = (save.wins[save.theme] || 0) + 1;
     screen(`<div class="card"><h1>Pinball Jackpot</h1><p>Qual mecânica diverte mais? Teste as três.</p>
 <div class="tabs">${Object.values(MODES).map((m) => `<button class="${m.id === save.mode ? 'sel' : ''}" data-m="${m.id}"><b>${m.id.toUpperCase()}</b>${m.name}</button>`).join('')}</div>
@@ -344,31 +353,14 @@
     return `${m.name}: ${q.length} partidas` + (q.length ? `, ${mmss(t[t.length >> 1])}, ${Math.round(q.filter((x) => x.v).length / q.length * 100)}% vitórias, repetiu ${save.again[m.id] || 0}x\nVotos: ${v[2]} divertida, ${v[1]} mais ou menos, ${v[0]} chata` : '');
   }).join('\n');
 
-  // Pacote: rasga, depois vira carta por carta.
-  function openPack(pack) {
-    const t = THEMES[pack.theme], vars = `--c:${t.color};--d:${t.dark};--l:${t.light}`;
-    screen(`<div class="pack"><h1>${pack.gold ? 'Pacote dourado!' : 'Pacote ' + t.name}</h1><button class="wrap${pack.gold ? ' gold' : ''}" style="${vars}" aria-label="Rasgar pacote"><i class="b"></i><i class="t"></i><img src="${Cards.sprite(pack.theme * 6 + 5)}" alt="" /><b>${t.name}</b></button><p>Toque para rasgar</p></div>`, {
-      '.wrap': (e) => { if (e.classList.contains('torn')) return; e.classList.add('torn'); MagicAudio.burst(); MagicAudio.haptic([20, 30, 40]); setTimeout(() => reveal(pack, 0), REDUCED ? 50 : 560); }
-    });
-  }
-  function reveal(pack, n) {
-    if (n >= pack.list.length) return result();
-    const { i, was, now } = pack.list[n], k = LIST[i], tag = !was ? 'Nova!' : now > was ? `Subiu para o nível ${now}!` : now === 3 ? 'Nível máximo' : 'Repetida: falta pouco para subir';
-    let open = false;
-    screen(`<div class="pack"><h1></h1><button class="cc zoom turn" aria-label="Virar carta"><div>${Cards.back(k.theme)}</div><div class="fr">${Cards.face(i, now)}</div></button><p>Toque para virar (${n + 1}/${pack.list.length})</p></div>`, {
-      '.pack': () => {
-        if (open) return reveal(pack, n + 1);
-        open = true; const e = box.querySelector('.turn'); e.classList.add('open', `g${RARITY[k.rarity].id}`);
-        box.querySelector('h1').textContent = tag; box.querySelector('p').textContent = k.title ? `${k.name}, ${k.title}` : `${k.name}, ${RARITY[k.rarity].name.toLowerCase()}`;
-        [() => MagicAudio.place(), () => MagicAudio.upgrade(), () => MagicAudio.seal(4), () => MagicAudio.jackpot()][k.rarity]();
-      }
-    });
-  }
   function result() {
-    const won = S.won, v = save.votes;
-    screen(`<div class="card"><h1>${won ? 'Fase vencida!' : 'Quase lá!'}</h1><p>${won ? (S.caught ? `${LIST[S.prize].name} foi capturado.` : `${LIST[S.prize].name} fugiu. O próximo aguenta menos.`) : `Faltou abrir ${TUNE.rounds - S.act} cofre${TUNE.rounds - S.act > 1 ? 's' : ''}.`}\n${fmt(S.score)} pontos</p>
-<button class="primary" id="go">${won ? 'Próxima fase' : 'Jogar de novo'}</button><p>O que achou da ${M.name}?</p>
-<div class="row vote"><button class="ghost">Chata</button><button class="ghost">Mais ou menos</button><button class="ghost">Divertida</button></div>
+    const won = S.won, v = save.votes, c = S.card, k = c && LIST[c.i];
+    const title = c ? (!c.was ? 'Nova carta!' : c.now > c.was ? `Subiu para o nível ${c.now}!` : k.name) : won ? 'A carta escapou' : 'Quase lá!';
+    const text = c ? (c.n > 1 ? 'Mega Jackpot: valeu por duas cópias.' : c.now < 3 ? `${save.own[c.i]} cópia${save.own[c.i] > 1 ? 's' : ''}. Próximo nível com ${c.now === 1 ? 2 : 4}.` : 'Nível máximo.')
+      : won ? 'Fase vencida. Ela volta na próxima e aguenta menos.' : `Faltou abrir ${TUNE.rounds - S.act} cofre${TUNE.rounds - S.act > 1 ? 's' : ''}.`;
+    screen(`<div class="card end"><h1>${title}</h1>${c ? `<div class="cc zoom won g${RARITY[k.rarity].id}">${Cards.face(c.i, c.now)}</div>` : ''}<p>${text}\n${fmt(S.score)} pontos</p>
+<button class="primary" id="go">${won ? 'Próxima fase' : 'Jogar de novo'}</button>
+<div class="row vote" aria-label="O que achou da mecânica ${M.name}?"><button class="ghost">Chata</button><button class="ghost">Mais ou menos</button><button class="ghost">Divertida</button></div>
 <div class="row"><button class="ghost" id="hm">Trocar mecânica</button><button class="ghost" id="col">Coleção ${owned()}/${LIST.length}</button></div></div>`, {
       '#go': () => { save.again[M.id] = (save.again[M.id] || 0) + 1; persist(); start(); }, '#hm': () => home(), '#col': () => album(),
       '.vote button': (e, i) => { if (box.querySelector('.vote .sel')) return; e.classList.add('sel'); (v[M.id] = v[M.id] || [0, 0, 0])[i]++; persist(); MagicAudio.tap(); }
@@ -397,7 +389,7 @@
   function pause() {
     if (mode !== 'play') return;
     mode = 'pause'; aim = null; drag = null; flips.forEach((_, i) => press(i, false));
-    screen(`<div class="card"><h1>Pausado</h1><p>${S.pet ? 'Capture o bicho!' : M.hint}</p><button class="primary" id="go">Continuar</button><div class="row"><button class="ghost" id="hm">Sair</button><button class="ghost" id="snd">${soundLabel()}</button></div></div>`, {
+    screen(`<div class="card"><h1>Pausado</h1><p>${S.pet ? 'Acerte a carta para ficar com ela!' : M.hint}</p><button class="primary" id="go">Continuar</button><div class="row"><button class="ghost" id="hm">Sair</button><button class="ghost" id="snd">${soundLabel()}</button></div></div>`, {
       '#go': () => { mode = 'play'; box.hidden = true; }, '#hm': () => home(), '#snd': (e) => { MagicAudio.toggleMute(); e.textContent = soundLabel(); }
     });
   }
@@ -452,7 +444,7 @@
     if (!drag || drag.id !== e.pointerId || mode !== 'play' || S.tapT > 0) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y, d = Math.hypot(dx, dy);
     if (d > 14 && !aim) {
-      if (S.energy >= 1 && S.balls.length) aim = { active: true };
+      if (S.energy >= 1 && S.balls.length && !S.hold && !dashBall().rail) { aim = { t: 0 }; MagicAudio.tick(); }
       else if (!drag.warned) { drag.warned = true; pop('dash'); }
     }
     if (aim && d > 4) { aim.dx = dx / d; aim.dy = dy / d; }
@@ -465,11 +457,11 @@
   $('stage').addEventListener('pointerup', (e) => release(e, true));
   $('stage').addEventListener('pointercancel', (e) => release(e, false));
   // A bola mais baixa é a que precisa de ajuda.
-  const dashBall = () => S.balls.reduce((a, b) => (!a || (a.mini && !b.mini) || (a.mini === b.mini && b.y > a.y) ? b : a), null);
-  // Mira assistida: o dash trava no alvo mais próximo da direção do dedo e compensa a queda.
+  const dashBall = () => S.balls.reduce((a, b) => (!a || b.y > a.y ? b : a), null);
+  // Golpe: mira com o tempo quase parado. Trava no alvo mais próximo da direção do dedo.
   function target(b, dx, dy) {
     const list = S.pet ? [S.pet] : S.open ? [VAULT] : M.targets(S);
-    let best = null, score = 0.34;
+    let best = null, score = 0.3;
     for (const q of list) {
       const a = Math.abs(Math.atan2(dx * (q.y - b.y) - dy * (q.x - b.x), dx * (q.x - b.x) + dy * (q.y - b.y)));
       if (a < score) { score = a; best = q; }
@@ -477,13 +469,26 @@
     return best;
   }
   function dash(dx, dy) {
-    const b = dashBall(); if (!b || S.energy < 1 || mode !== 'play' || S.tapT > 0 || dx == null) return;
+    const b = dashBall(); if (!b || S.energy < 1 || mode !== 'play' || S.tapT > 0 || S.hold > 0 || b.rail || dx == null) return;
     const q = target(b, dx, dy);
-    if (q) {
-      const t = Math.hypot(q.x - b.x, q.y - b.y) / 840, ex = q.x - b.x, ey = q.y - b.y - 0.5 * TUNE.gravity * t * t, d = Math.hypot(ex, ey) || 1;
-      dx = ex / d; dy = ey / d;
+    if (q) { const d = Math.hypot(q.x - b.x, q.y - b.y) || 1; dx = (q.x - b.x) / d; dy = (q.y - b.y) / d; }
+    S.energy -= 1; b.vx = dx * 1150; b.vy = dy * 1150; b.comet = TUNE.comet; b.grab = 4; b.ghost = 0; b.trail = [];
+    S.freeze = 0.07; quake(9); rings.push({ x: b.x, y: b.y, t: 0, r: 90 }); burst(b.x, b.y, '#ffd23f', 26); MagicAudio.burst(); MagicAudio.haptic([15, 20, 45]);
+  }
+  // O Golpe termina em explosão, que também vale como batida.
+  function cometEnd(b) {
+    b.comet = 0; b.vx *= 0.35; b.vy *= 0.35; S.mark = 0.8;
+    rings.push({ x: b.x, y: b.y, t: 0, r: 110 }); burst(b.x, b.y, '#ff9f1a', 26); quake(8); MagicAudio.burst();
+    if (!S.open && !S.pet) M.blast(S, b.x, b.y, 85);
+  }
+  // Trajetória do Golpe com até dois ricochetes nas paredes.
+  function preview(b, dx, dy, stop) {
+    const pts = [[b.x, b.y]]; let x = b.x, y = b.y, left = stop || 760;
+    for (let k = 0; k < 3 && left > 0; k++) {
+      const tx = dx > 0 ? (W - 22 - x) / dx : dx < 0 ? (22 - x) / dx : 1e9, ty = dy > 0 ? (560 - y) / dy : dy < 0 ? (22 - y) / dy : 1e9, t = Math.min(tx, ty, left);
+      x += dx * t; y += dy * t; pts.push([x, y]); left -= t; if (tx < ty) dx = -dx; else dy = -dy;
     }
-    S.energy -= 1; b.vx = dx * 840; b.vy = dy * 840; b.pierce = 0.6; b.ghost = 0; burst(b.x, b.y, '#20e0ff', 14); MagicAudio.burst();
+    return pts;
   }
 
   // ---------- Efeitos ----------
@@ -507,9 +512,8 @@
 
   // ---------- Desenho ----------
   const SKIES = THEMES.flatMap((q) => q.sky);
-  const mobImg = [], petImg = new Image();
-  function loadMobs(t) { for (let i = 0; i < 6; i++) { const im = new Image(); im.onload = () => { mobImg[i] = sprite(80, (g) => g.drawImage(im, -40, -40, 80, 80)); }; im.src = Cards.sprite(t * 6 + i); } }
-  function loadPet(i) { petImg.src = Cards.sprite(i); }
+  const cardImg = { front: new Image(), back: new Image() };
+  function loadPet(i) { const t = Cards.table(i); cardImg.front.src = t.front; cardImg.back.src = t.back; }
   let scale = 1, bg = null, gemSpr = [], coinSpr = null;
   const img = new Image(); img.src = '../assets/plink-mascot.jpg';
   function sprite(size, draw) {
@@ -561,7 +565,7 @@
     ctx.setTransform(z, 0, 0, z, fx * scale * (1 - z), fy * scale * (1 - z)); ctx.drawImage(sky, 0, 0);
     ctx.setTransform(scale * z, 0, 0, scale * z, fx * scale * (1 - z) + (Math.random() - 0.5) * shake * scale, fy * scale * (1 - z) + (Math.random() - 0.5) * shake * scale);
     const open = S && S.open;
-    const hot = open || (S && (S.turboT > 0 || S.tapT > 0 || S.pet));
+    const hot = open || (S && (S.turboT > 0 || S.tapT > 0 || S.hold > 0 || S.pet));
     const tick = Math.floor(clock * (REDUCED ? 1 : hot ? 9 : 3));
     BULBS.forEach(([x, y], i) => disc(ctx, x, y, 3.4, (i + tick) % 3 ? '#a35c00' : '#ffe27a'));
     if (!S) { drawVault(0, false); return; }
@@ -590,22 +594,6 @@
       const [tx, ty] = tip(f);
       for (const [w, c] of [[FR * 2 + 4, '#3a0a5e'], [FR * 2, '#fff'], [6, '#ff3d7f']]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(tx, ty); ctx.stroke(); }
     }
-    const turbo = S.turboT > 0;
-    for (const b of S.balls) {
-      if (b === S.held) continue;
-      const R = size(b);
-      b.trail.forEach(([x, y], i) => { ctx.globalAlpha = i / (turbo ? 14 : 26); disc(ctx, x, y, R * i / (turbo ? 8 : 12), turbo ? GEM_COLORS[(i + tick) % 4][0] : '#fff'); }); ctx.globalAlpha = 1;
-      if (b.mini) { disc(ctx, b.x, b.y, R + 1, '#3a0a5e'); disc(ctx, b.x, b.y, R, turbo ? '#ffd23f' : '#fff'); continue; }
-      disc(ctx, b.x, b.y, R + 1.5, '#3a0a5e'); disc(ctx, b.x, b.y, R, turbo ? '#ffd23f' : '#e8f0ff'); disc(ctx, b.x + 1.5, b.y + 2, R - 3, turbo ? '#ff9f1a' : '#aebcd8'); disc(ctx, b.x - 3, b.y - 3, 3, '#fff');
-    }
-    if (aim && aim.dx != null) {
-      const b = dashBall();
-      if (b) {
-        const q = target(b, aim.dx, aim.dy), d = q ? Math.hypot(q.x - b.x, q.y - b.y) : 153, ax = q ? (q.x - b.x) / d : aim.dx, ay = q ? (q.y - b.y) / d : aim.dy;
-        for (let i = 17; i < d - 14; i += 17) disc(ctx, b.x + ax * i, b.y + ay * i, 4.5, '#fff');
-        if (q) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(q.x, q.y, (q.r || 10) + 9 + Math.sin(clock * 12) * 2, 0, TAU); ctx.stroke(); }
-      }
-    }
     for (const p of parts) {
       if (p.coin) spr(coinSpr, p.x, p.y, 24, p.r / 9);
       else { ctx.globalAlpha = 1 - p.t / p.life; disc(ctx, p.x, p.y, p.r, p.color); ctx.globalAlpha = 1; }
@@ -613,6 +601,7 @@
     for (const f of flying) if (f.t > 0) { const e = f.t * f.t; spr(coinSpr, f.x + (VAULT.x - f.x) * e, f.y + (VAULT.y - f.y) * e, 24, 1.1 - e * 0.5); }
     ctx.textAlign = 'center'; ctx.font = '700 17px Fredoka, sans-serif'; ctx.lineWidth = 5; ctx.lineJoin = 'round';
     for (const f of floats) { ctx.globalAlpha = 1 - f.t / 0.8; ctx.strokeStyle = '#3a0a5e'; ctx.fillStyle = '#fff'; ctx.strokeText(f.s, f.x, f.y - f.t * 40); ctx.fillText(f.s, f.x, f.y - f.t * 40); ctx.globalAlpha = 1; }
+    drawBalls(tick);
     if (S.tapT > 0) {
       ctx.fillStyle = 'rgba(38,4,66,.55)'; ctx.fillRect(-20, -20, W + 40, H + 40);
       drawVault(0, true);
@@ -634,17 +623,45 @@
       ctx.strokeText(w.txt, 0, 0); ctx.fillText(w.txt, 0, 0); ctx.restore();
     }
   }
-  // O bicho que saiu do cofre; os pontos embaixo são os acertos que faltam.
+  function drawBalls(tick) {
+    const hot = S.turboT > 0;
+    if (aim && aim.dx != null) {
+      const b = dashBall();
+      if (b) {
+        ctx.fillStyle = 'rgba(38,4,66,.5)'; ctx.fillRect(-40, -40, W + 80, H + 80);
+        const q = target(b, aim.dx, aim.dy), d = q ? Math.hypot(q.x - b.x, q.y - b.y) || 1 : 0, dx = q ? (q.x - b.x) / d : aim.dx, dy = q ? (q.y - b.y) / d : aim.dy;
+        const pts = preview(b, dx, dy, d);
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        for (const [w, c, dash] of [[16, 'rgba(255,184,0,.45)', []], [5, '#fff', [2, 14]]]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.setLineDash(dash); ctx.lineDashOffset = -clock * 70; ctx.beginPath(); pts.forEach((p) => ctx.lineTo(...p)); ctx.stroke(); }
+        ctx.setLineDash([]);
+        if (q) { const z = (q.r || 14) + 10 + Math.sin(clock * 14) * 3; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 5; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(q.x, q.y, z, clock * 3 + i * TAU / 4, clock * 3 + i * TAU / 4 + 1); ctx.stroke(); } }
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b.x, b.y, 22, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - aim.t / TUNE.aimMax)); ctx.stroke();
+      }
+    }
+    for (const b of S.balls) {
+      if (b === S.held) continue;
+      const R = size(b) * (b.rail ? 1.2 : 1), comet = b.comet > 0, fire = comet || hot;
+      b.trail.forEach(([x, y], i) => { const n = b.trail.length; ctx.globalAlpha = i / n * (fire ? 0.85 : 0.45); disc(ctx, x, y, R * i / n * (comet ? 1.5 : fire ? 1.25 : 1), fire ? ['#ff3d5f', '#ff9f1a', '#ffe27a'][Math.min(2, Math.floor(i / n * 3))] : '#fff'); }); ctx.globalAlpha = 1;
+      if (S.mark > 0) { ctx.globalAlpha = Math.min(1, S.mark * 2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b.x, b.y, 18 + ((S.mark * 2) % 1) * 22, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+      disc(ctx, b.x, b.y, R + 2, '#260442'); disc(ctx, b.x, b.y, R, fire ? '#ffd23f' : '#fff'); disc(ctx, b.x + 1.5, b.y + 2, R - 3, fire ? '#ff9f1a' : '#aebcd8'); disc(ctx, b.x - 3, b.y - 3, 3, '#fff');
+    }
+  }
+  // A carta que saiu do cofre: verso para cima, gira a cada acerto e só vira quando é conquistada.
   function drawPet(q) {
-    const k = (1 + q.hit * 0.3) * (S.caught ? 1.6 : 1) * Math.min(1, 0.3 + q.t * 2), glow = ['#fff', '#a8f3ff', '#dfe8ff', '#ffd23f'][LIST[S.prize].rarity];
-    ctx.save(); ctx.translate(q.x, q.y); ctx.scale(k, k); ctx.rotate(Math.sin(clock * 5) * 0.1);
-    ctx.globalAlpha = 0.45; disc(ctx, 0, 0, 40 + Math.sin(clock * 9) * 3, glow); ctx.globalAlpha = 1;
-    if (petImg.complete && petImg.naturalWidth) ctx.drawImage(petImg, -39, -39, 78, 78);
+    const k = LIST[S.prize], done = S.caught ? Math.min(1, (2.2 - S.endT) * 2.2) : 0, grow = Math.min(1, 0.2 + q.t * 2), z = grow * (1 + q.hit * 0.15 + done * 1.2);
+    const turn = S.caught ? done * Math.PI * 3 : (1 - (1 - q.spin) ** 2) * TAU * Math.sign(q.spin), cos = Math.cos(turn), face = S.caught && cos < 0;
+    const glow = ['#fff', '#a8f3ff', '#dfe8ff', '#ffd23f'][k.rarity];
+    ctx.save(); ctx.translate(q.x, q.y);
+    if (S.caught || k.rarity > 1) for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + clock * 0.7; ctx.globalAlpha = 0.45; ctx.fillStyle = glow; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, (S.caught ? 190 : 86) * grow, a, a + 0.24); ctx.fill(); }
+    ctx.globalAlpha = 1; ctx.rotate(S.caught ? 0 : Math.sin(clock * 3) * 0.09); ctx.scale(z * Math.max(0.04, Math.abs(cos)), z);
+    ctx.fillStyle = glow; ctx.globalAlpha = 0.6 + Math.sin(clock * 8) * 0.2; ctx.beginPath(); ctx.roundRect(-q.w / 2 - 5, -q.h / 2 - 5, q.w + 10, q.h + 10, 11); ctx.fill(); ctx.globalAlpha = 1;
+    const im = face ? cardImg.front : cardImg.back; if (im.complete && im.naturalWidth) ctx.drawImage(im, -q.w / 2, -q.h / 2, q.w, q.h);
+    if (face) { ctx.textAlign = 'center'; ctx.fillStyle = '#24103a'; ctx.font = '700 7.5px Fredoka, sans-serif'; ctx.fillText(k.name, 0, -q.h / 2 + 14.5, 60); ctx.font = '600 6px Fredoka, sans-serif'; ctx.fillText(RARITY[k.rarity].name, 0, q.h / 2 - 9.5); }
     ctx.restore();
-    if (!S.endT) for (let i = 0; i < q.hp; i++) disc(ctx, q.x + (i - (q.hp - 1) / 2) * 14, q.y + 48, 5, '#fff');
+    if (!S.endT) for (let i = 0; i < q.hp; i++) { disc(ctx, q.x + (i - (q.hp - 1) / 2) * 16, q.y + 68, 6.5, '#260442'); disc(ctx, q.x + (i - (q.hp - 1) / 2) * 16, q.y + 68, 4.5, '#ffe27a'); }
   }
   function drawVault(charge, open) {
-    const { x, y } = VAULT, r = VAULT.r + (S && S.tapT > 0 ? S.taps * 2.6 + 8 : 0);
+    const { x, y } = VAULT, r = VAULT.r + (S && S.tapT > 0 ? S.taps * 2.6 + 8 : S && S.hold > 0 ? (S.hold < 0.45 ? Math.sin(clock * 50) * 3 + 5 : 2) : 0);
     if (open) for (let i = 0; i < 12; i++) {
       const a = i * TAU / 12 + clock * 0.8;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r + 20 + Math.sin(clock * 8) * 4, a, a + 0.26); ctx.fillStyle = '#ffe27a'; ctx.fill();
@@ -659,11 +676,13 @@
 
   // O que as mecânicas podem usar do núcleo.
   const MODES = Modes({
-    W, VAULT, TAU, BUMPERS, GEMS: GEM_COLORS, get S() { return S; }, clock: () => clock, theme: () => THEMES[S.theme],
-    hit, gain, lose, quake, word, burst, circle, near, sound, power: usePower, crash: () => MagicAudio.burst(), disc,
-    ring: (x, y, r) => rings.push({ x, y, t: 0, r }), spr: (s, x, y, size) => s && spr(s, x, y, size), mob: (i) => mobImg[i],
-    gem: (c, x, y, k) => spr(gemSpr[c], x, y, 40, k),
-    star: (x, y, r) => poly(ctx, Array.from({ length: 10 }, (_, i) => { const a = i * TAU / 10 - Math.PI / 2, q = i % 2 ? r * 0.45 : r; return [x + Math.cos(a) * q, y + Math.sin(a) * q]; }), '#260442')
+    W, VAULT, TAU, BUMPERS, GEMS: GEM_COLORS, get S() { return S; }, clock: () => clock,
+    hit, gain, quake, word, burst, circle, rect, size, sound, power: usePower, fire, disc,
+    ring: (x, y, r) => rings.push({ x, y, t: 0, r }), mark: (t) => { S.mark = Math.max(S.mark, t); }, freeze: (t) => { S.freeze = Math.max(S.freeze, t); },
+    lockSound: (n) => { MagicAudio.place(); MagicAudio.pegHit(n * 3); }, fanfare: () => MagicAudio.jackpot(),
+    coin: (x, y, k) => spr(coinSpr, x, y, 24, k), gem: (c, x, y, k) => spr(gemSpr[c], x, y, 40, k), poly: (pts, f) => poly(ctx, pts, f),
+    coinPop: (x, y, n = 1) => { for (let i = 0; i < n && parts.length < 420; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2, v = 90 + Math.random() * (n > 1 ? 260 : 90); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.35 + Math.random() * 0.35, coin: true, r: 6 + Math.random() * 3 }); } },
+    star: (x, y, r, f = '#260442') => poly(ctx, Array.from({ length: 10 }, (_, i) => { const a = i * TAU / 10 - Math.PI / 2, q = i % 2 ? r * 0.45 : r; return [x + Math.cos(a) * q, y + Math.sin(a) * q]; }), f)
   });
 
   // ---------- Loop ----------
@@ -672,6 +691,6 @@
   new ResizeObserver(resize).observe($('stage'));
   resize(); home();
   const test = new URLSearchParams(location.search).has('teste');
-  if (test) window.__pj = { power: usePower, save, finish, target, dashBall, home, album, detail, openPack, tap, start, step, press, dash, draw, flips, get S() { return S; }, get mode() { return mode; } };
+  if (test) window.__pj = { power: usePower, save, finish, target, dashBall, home, album, detail, tap, start, step, press, dash, draw, flips, get S() { return S; }, get mode() { return mode; } };
   if (!test) requestAnimationFrame(loop);
 })();

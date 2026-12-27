@@ -1,246 +1,235 @@
-// As três mecânicas em teste. Todas usam a mesma mesa, cofre, dash e cartas.
+// As três mecânicas em teste. Todas usam a mesma mesa, cofre, Golpe e cartas.
+// Regra comum: uma bola só, caminho livre e reação grande a cada batida.
 // Contrato: init, step(g), ball(b, strong), targets(), strike(alvo), blast(x, y, r), clear(), draw(ctx).
 window.Modes = (G) => {
   const { W, VAULT, TAU } = G;
   const rnd = (a, b) => a + Math.random() * (b - a);
 
-  // ---------- A: Invasão. Monstros descem; acertar um o arremessa nos outros ----------
-  const invasion = {
-    id: 'a', name: 'Invasão', hint: 'Arremesse os monstros uns nos outros antes que cheguem embaixo.', need: (l, act) => 62 + l * 7 + act * 18,
-    init(S) { S.mobs = []; S.spawnT = 0.3; S.wave = 0; S.strike = 0; S.strikeT = 0; },
-    spawn(S) {
-      const kind = S.wave++ % 4, out = [];
-      if (kind === 0) for (let i = 0; i < 6; i++) out.push([50 + i * 60, 172 + Math.abs(i - 2.5) * -6]);
-      if (kind === 1) for (let i = 0; i < 3; i++) out.push([52, 170 + i * 36], [348, 170 + i * 36]);
-      if (kind === 2) for (let i = 0; i < 5; i++) out.push([110 + i * 45, 300 + Math.abs(i - 2) * 20]);
-      if (kind === 3) out.push([80, 200, 1], [320, 200, 1], [60, 262], [340, 262]);
-      const power = S.wave % 2 === 1 ? Math.floor(Math.random() * out.length) : -1;
-      out.forEach(([x, y, big], i) => S.mobs.push({ x: x + rnd(-5, 5), y, r: big ? 25 : 16, hp: big ? 3 : 1, big: !!big, art: Math.floor(Math.random() * 4) + (big ? 2 : 0), ph: Math.random() * 6, t: -i * 0.05, hit: 0, cd: 0, fly: 0, vx: 0, vy: 0, rot: 0, power: i === power }));
+  // ---------- A: Trilhos de Ouro. Rampas que levam a bola em passeio e devolvem no flipper ----------
+  const curve = (pts) => {   // Catmull-Rom amostrada por distância
+    const raw = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [a, b, c, d] = [pts[Math.max(0, i - 1)], pts[i], pts[i + 1], pts[Math.min(pts.length - 1, i + 2)]];
+      for (let t = 0; t < 1; t += 0.04) raw.push([0, 1].map((k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t)));
+    }
+    const out = [raw[0]]; let acc = 0;
+    for (let i = 1; i < raw.length; i++) { acc += Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]); if (acc >= 4) { out.push(raw[i]); acc = 0; } }
+    return out;
+  };
+  const flipX = (pts) => pts.map(([x, y]) => [W - x, y]);
+  const LEFT = [[82, 352], [48, 270], [44, 150], [92, 58], [200, 40], [308, 58], [358, 150], [362, 300], [366, 420], [340, 500]];
+  const RAILS = [LEFT, [[200, 356], [246, 306], [272, 238], [246, 176], [200, 160], [140, 184], [124, 244], [130, 320], [142, 410], [130, 496]], flipX(LEFT)]
+    .map((p, i) => ({ i, path: curve(p), x: p[0][0], y: p[0][1], r: 32 }));
+  const rails = {
+    id: 'a', name: 'Trilhos', hint: 'Mande a bola nas rampas. A rampa acesa vale o triplo, e acertos seguidos aumentam o combo.', need: (l, act) => 13 + l * 1.2 + act * 5,
+    init(S) { S.lit = 1; S.chain = 0; S.chainT = 0; S.ride = 0; S.loot = JEWELS.map(([x, y], i) => ({ x, y, c: i % 4, dead: 0 })); S.railPop = [0, 0, 0]; },
+    step(S, g) {
+      if (S.chainT > 0 && !S.balls.some((b) => b.rail)) { S.chainT -= g; if (S.chainT <= 0) S.chain = 0; }
+      S.railPop = S.railPop.map((v) => Math.max(0, v - g * 3));
+      for (const q of S.loot) q.dead = Math.max(0, q.dead - g);
+      for (const b of S.balls) {
+        if (!b.rail) continue;
+        const R = RAILS[b.rail.i], old = Math.floor(b.rail.s / 6); b.rail.s += b.rail.v * g / 4;
+        for (let k = old + 1; k <= Math.floor(b.rail.s / 6); k++) if (k * 6 < R.path.length) { const [x, y] = R.path[k * 6]; G.coinPop(x, y); G.sound(Math.min(9, k * 10 / (R.path.length / 6))); S.score += 10 * S.mult; }
+        const n = Math.min(R.path.length - 1, Math.floor(b.rail.s)); [b.x, b.y] = R.path[n]; b.vx = b.vy = 0;
+        if (n < R.path.length - 1) continue;
+        const left = b.x < 200; b.rail = null; b.railCd = 0.5; b.vx = left ? 70 : -70; b.vy = 90; b.trail = []; b.comet = 0; G.mark(0.8);
+      }
+    },
+    enter(S, b, R) {
+      const lit = S.lit === R.i, fire = b.comet > 0; S.chain++; S.chainT = 6; S.railPop[R.i] = 1;
+      b.rail = { i: R.i, s: 0, v: 620 + Math.min(4, S.chain) * 60 }; b.ghost = 0;
+      G.gain((lit ? 3 : 1) + Math.min(3, S.chain - 1) + (fire ? 2 : 0), R.x, R.y); G.hit(200 * S.chain * (lit ? 3 : 1), R.x, R.y - 24);
+      G.quake(4 + S.chain); G.ring(R.x, R.y, 70); G.burst(R.x, R.y, '#ffd23f', 16);
+      G.word(S.chain > 1 ? `Combo x${S.chain}!` : lit ? 'Rampa acesa!' : 'Boa!', 200, 430, 28 + Math.min(5, S.chain) * 4, ['#fff', '#a8f3ff', '#7dffb0', '#ffe27a', '#ff9f1a'][Math.min(4, S.chain - 1)]);
+      if (S.chain % 3 === 0) G.power(R.x, R.y);
+      if (lit) S.lit = (S.lit + 1 + Math.floor(Math.random() * 2)) % 3;
+    },
+    ball(S, b) {
+      if (b.rail) return;
+      if (!b.railCd) for (const R of RAILS) if (Math.hypot(b.x - R.x, b.y - R.y) < R.r && (b.vy < -40 || b.comet > 0)) return this.enter(S, b, R);
+      for (const q of S.loot) if (!q.dead && Math.hypot(b.x - q.x, b.y - q.y) < 21) { q.dead = 7; G.hit(40, q.x, q.y - 10); G.gain(0.5, q.x, q.y); G.burst(q.x, q.y, G.GEMS[q.c][0], 10); }
+    },
+    targets: () => RAILS,
+    strike(S, q) { G.gain(1.5, q.x, q.y); G.hit(150, q.x, q.y); G.burst(q.x, q.y, '#ffd23f', 14); S.railPop[q.i] = 1; },
+    blast(S, x, y, r) { for (const q of S.loot) if (!q.dead && Math.hypot(q.x - x, q.y - y) < r * 1.6) { q.dead = 7; G.gain(0.5, q.x, q.y); G.burst(q.x, q.y, G.GEMS[q.c][0], 10); } G.gain(1.5, x, y); },
+    clear() {},
+    draw(S, ctx) {
+      const T = G.clock();
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.globalAlpha = S.open ? 0.35 : 1;
+      for (const R of RAILS) {
+        const hot = S.lit === R.i || S.balls.some((b) => b.rail && b.rail.i === R.i), line = () => { ctx.beginPath(); for (let i = 5; i < R.path.length; i += 2) ctx.lineTo(...R.path[i]); ctx.stroke(); };
+        ctx.lineWidth = 25; ctx.strokeStyle = 'rgba(38,4,66,.22)'; line();
+        ctx.lineWidth = 21; ctx.strokeStyle = hot ? '#ffb800' : 'rgba(255,255,255,.5)'; line();
+        ctx.lineWidth = 14; ctx.strokeStyle = hot ? '#7a2a00' : 'rgba(58,10,94,.55)'; line();
+        const shift = (T * (hot ? 26 : 8)) % 12;
+        for (let i = 8 + shift; i < R.path.length - 2; i += 12) { const [x, y] = R.path[Math.floor(i)]; if (hot) G.coin(x, y, 0.55); else G.disc(ctx, x, y, 1.8, 'rgba(255,255,255,.6)'); }
+      }
+      for (const R of RAILS) {   // bocas por cima de todos os trilhos
+        const hot = S.lit === R.i || S.balls.some((b) => b.rail && b.rail.i === R.i);
+        const k = 1 + S.railPop[R.i] * 0.4 + (hot ? Math.sin(T * 8) * 0.06 : 0);
+        ctx.save(); ctx.translate(R.x, R.y); ctx.scale(k, k);
+        G.disc(ctx, 0, 0, 27, '#260442'); G.disc(ctx, 0, 0, 23, hot ? '#ffb800' : '#fff'); G.disc(ctx, 0, 0, 17, hot ? '#e0245e' : '#64209a');
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; for (const dy of [-3, 6]) { ctx.beginPath(); ctx.moveTo(-8, dy + 3); ctx.lineTo(0, dy - 5); ctx.lineTo(8, dy + 3); ctx.stroke(); }
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+      for (const q of S.loot) if (!q.dead) G.gem(q.c, q.x, q.y + Math.sin(T * 4 + q.x) * 2, 0.95);
+    }
+  };
+  const JEWELS = [[86, 240], [314, 240], [276, 316], [262, 416], [88, 440], [312, 440], [170, 126], [230, 126]];
+
+  // ---------- B: Sinuca de Joias. A bola espalha as joias; elas caem nas caçapas e no cofre ----------
+  const POCKETS = [[28, 176], [372, 176], [28, 330], [372, 330]].map(([x, y]) => ({ x, y, r: 24, pop: 0 }));
+  const pool = {
+    id: 'b', name: 'Sinuca', hint: 'Bata nas joias para jogá-las nas caçapas. No cofre, valem o dobro.', need: (l, act) => 30 + l * 2.5 + act * 9,
+    init(S) { S.jewels = []; S.rackT = 0.2; S.pocketN = 0; S.pocketT = 0; S.total = 0; },
+    rack(S) {   // triângulo de sinuca apontado para os flippers
+      let n = 0;
+      for (let row = 0; row < 4; row++) for (let i = 0; i <= row; i++) S.jewels.push({ x: 200 + (i - row / 2) * 31, y: 420 - row * 28, vx: 0, vy: 0, r: 13.5, c: (row + i * 2) % 4, t: -n++ * 0.035, rot: 0, age: 0, power: row === 2 && i === 1, home: null });
+      G.word('Nova rodada de joias!', 200, 480, 24);
     },
     step(S, g) {
-      if (S.open || S.pet) return void this.move(S, g);
-      S.spawnT -= g;
-      const n = S.mobs.filter((m) => !m.fly).length;
-      if (n < 5) S.spawnT = Math.min(S.spawnT, 0.35);
-      if (S.spawnT <= 0 && n < 17) { this.spawn(S); S.spawnT = 3.4; }
-      this.move(S, g);
-    },
-    move(S, g) {
-      S.strikeT -= g; if (S.strikeT <= 0) S.strike = 0;
-      for (const m of S.mobs) {
-        m.t += g; m.cd = Math.max(0, m.cd - g); m.hit = Math.max(0, m.hit - g * 4);
-        if (m.t < 0) continue;
-        if (m.fly) {
-          m.vy += 260 * g; m.x += m.vx * g; m.y += m.vy * g; m.rot += m.vx * g * 0.05; m.fly -= g;
-          if (m.x < 26 || m.x > W - 26) { m.vx *= -0.8; m.x = Math.max(26, Math.min(W - 26, m.x)); }
-          if (m.y < 30) { m.vy = Math.abs(m.vy); m.y = 30; }
-          for (const o of S.mobs) if (o !== m && !o.fly && !o.cd && o.t > 0 && Math.hypot(o.x - m.x, o.y - m.y) < o.r + m.r) {
-            const d = Math.hypot(o.x - m.x, o.y - m.y) || 1, v = Math.max(300, Math.hypot(m.vx, m.vy));
-            this.knock(o, (o.x - m.x) / d * v + m.vx * 0.3, (o.y - m.y) / d * v - 60, 1);
-            m.vx *= 0.8; m.vy *= 0.8;
+      S.pocketT -= g; if (S.pocketT <= 0) S.pocketN = 0;
+      for (const p of POCKETS) p.pop = Math.max(0, p.pop - g * 4);
+      if (!S.open && !S.pet && S.jewels.length <= 1) { S.rackT -= g; if (S.rackT <= 0) { this.rack(S); S.rackT = 0.7; } }
+      const J = S.jewels, n = Math.max(1, Math.ceil(g * 120)), h = g / n;
+      for (let k = 0; k < n; k++) {
+        for (const q of J) {
+          q.t += h; if (q.t < 0) continue;
+          q.age += h;
+          if (q.home) { const dx = q.home.x - q.x, dy = q.home.y - q.y, d = Math.hypot(dx, dy) || 1; q.vx = dx / d * 760; q.vy = dy / d * 760; }
+          else {
+            const f = Math.exp(-0.75 * h); q.vx *= f; q.vy *= f;
+            // As bordas puxam; joia parada há muito tempo escorrega sozinha.
+            for (const p of [...POCKETS, VAULT]) { const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy) || 1, far = p === VAULT ? 74 : 62; if (d < far) { q.vx += dx / d * 900 * h; q.vy += dy / d * 900 * h; } }
+            if (q.age > 9) { const p = q.x < 200 ? POCKETS[2] : POCKETS[3]; q.vx += Math.sign(p.x - q.x) * 40 * h; q.vy += Math.sign(p.y - q.y) * 40 * h; }
           }
-          if (m.fly <= 0) { m.dead = true; G.burst(m.x, m.y, G.theme().color, 10); G.ring(m.x, m.y, 30); }
-          continue;
+          q.x += q.vx * h; q.y += q.vy * h; q.rot += q.vx * h * 0.02;
+          if (!q.home) {
+            if (q.x < 24 || q.x > W - 24) { q.x = Math.max(24, Math.min(W - 24, q.x)); q.vx *= -0.85; }
+            if (q.y < 40 || q.y > 462) { q.y = Math.max(40, Math.min(462, q.y)); q.vy *= -0.85; }
+            for (const m of G.BUMPERS) { const dx = q.x - m.x, dy = q.y - m.y, d = Math.hypot(dx, dy) || 1; if (d < m.r + q.r) { q.x = m.x + dx / d * (m.r + q.r); q.y = m.y + dy / d * (m.r + q.r); const v = Math.max(260, Math.hypot(q.vx, q.vy) * 0.9); q.vx = dx / d * v; q.vy = dy / d * v; m.hit = 1; G.sound(4); } }
+          }
+          if (Math.hypot(q.x - VAULT.x, q.y - VAULT.y) < VAULT.r + 4) this.sink(S, q, VAULT); else for (const p of POCKETS) if (Math.hypot(q.x - p.x, q.y - p.y) < 21) { this.sink(S, q, p); break; }
         }
-        m.x += Math.sin(m.t * 2.2 + m.ph) * 16 * g; m.y += (15 + S.lvl * 1.3) * (m.big ? 0.7 : 1) * g;
-        for (const o of [VAULT, ...G.BUMPERS]) { const dx = m.x - o.x, dy = m.y - o.y, d = Math.hypot(dx, dy) || 1, q = o.r + m.r + 5; if (d < q) { m.x += dx / d * (q - d); m.y += dy / d * (q - d); if (Math.abs(dx) < 4) m.x += 30 * g; } }
-        for (const o of S.mobs) if (o !== m && !o.fly) { const dx = m.x - o.x, dy = m.y - o.y, d = Math.hypot(dx, dy) || 1, q = o.r + m.r; if (d < q) { const k = (q - d) / d * 0.25; m.x += dx * k; m.y += dy * k * 0.4; } }
-        m.x = Math.max(28, Math.min(W - 28, m.x));
-        if (m.y > 474) { m.dead = true; G.lose(m.big ? 4 : 2, m.x, m.y); }
+        for (let a = 0; a < J.length; a++) for (let b = a + 1; b < J.length; b++) {
+          const p = J[a], q = J[b]; if (p.done || q.done || p.home || q.home || p.t < 0 || q.t < 0) continue;
+          const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1, o = p.r + q.r - d; if (o <= 0) continue;
+          const nx = dx / d, ny = dy / d, v = (p.vx - q.vx) * nx + (p.vy - q.vy) * ny;
+          p.x -= nx * o / 2; p.y -= ny * o / 2; q.x += nx * o / 2; q.y += ny * o / 2;
+          if (v > 0) { p.vx -= v * 0.97 * nx; p.vy -= v * 0.97 * ny; q.vx += v * 0.97 * nx; q.vy += v * 0.97 * ny; if (v > 60) { G.sound(Math.min(9, v / 60)); if (v > 200) G.burst(p.x + nx * p.r, p.y + ny * p.r, '#fff', 2); } }
+        }
       }
-      S.mobs = S.mobs.filter((m) => !m.dead);
+      S.jewels = J.filter((q) => !q.done);
     },
-    knock(m, vx, vy, dmg) {
-      const S = G.S; if (m.fly || m.cd) return;
-      m.hit = 1; m.hp -= dmg;
-      if (m.hp > 0) { m.cd = 0.12; m.y = Math.max(60, m.y - 14); G.hit(30, m.x, m.y - 20); G.burst(m.x, m.y, '#fff', 4); return; }
-      m.fly = 0.62; m.vx = vx; m.vy = vy;
-      S.strike++; S.strikeT = 0.9;
-      G.hit(40 * S.strike, m.x, m.y - 18); G.gain(m.big ? 4 : 1, m.x, m.y); G.quake(Math.min(9, 2 + S.strike));
-      const w = { 4: 'Strike!', 7: 'Super strike!', 11: 'STRIKE LENDÁRIO!' }[S.strike]; if (w) G.word(w, 200, 415, 28 + S.strike);
-      if (m.power) G.power(m.x, m.y);
+    sink(S, q, p) {
+      if (q.done) return; q.done = true; S.pocketN++; S.pocketT = 1.4; S.total++;
+      const big = p === VAULT, n = S.pocketN; if (!big) p.pop = 1;
+      G.gain((big ? 2 : 1) + (n > 2 ? 1 : 0), p.x, p.y); G.hit((big ? 300 : 150) * n, Math.max(50, Math.min(350, p.x)), p.y - 26);
+      G.burst(p.x, p.y, G.GEMS[q.c][0], 14); G.ring(p.x, p.y, big ? 80 : 48); G.quake(3 + n * 1.5); G.coinPop(p.x, p.y, 3);
+      const w = big && n < 2 ? 'No cofre! x2' : { 2: 'Dupla!', 3: 'Tripla!', 4: 'Quádrupla!', 5: 'INCRÍVEL!', 7: 'LIMPOU A MESA!' }[n]; if (w) G.word(w, 200, 440, 28 + n * 3, ['#fff', '#a8f3ff', '#7dffb0', '#ffe27a', '#ff9f1a'][Math.min(4, n - 1)]);
+      if (q.power) G.power(p.x, p.y);
     },
     ball(S, b, strong) {
-      for (const m of S.mobs) {
-        if (m.fly || m.cd || m.t < 0) continue;
-        const vx = b.vx, vy = b.vy;
-        if (!(strong ? G.near(b, m) : G.circle(b, m, 0.7, m.big ? 300 : 210))) continue;
-        const v = Math.hypot(vx, vy) || 1, d = Math.hypot(m.x - b.x, m.y - b.y) || 1, k = Math.max(430, Math.min(700, v));
-        this.knock(m, (vx / v * 0.5 + (m.x - b.x) / d * 0.6) * k, (vy / v * 0.5 + (m.y - b.y) / d * 0.6) * k - 70, strong ? 3 : 1);
+      for (const q of S.jewels) {
+        if (q.t < 0 || q.done || q.home) continue;
+        const dx = q.x - b.x, dy = q.y - b.y, d = Math.hypot(dx, dy) || 1, o = G.size(b) + q.r - d; if (o <= 0) continue;
+        const nx = dx / d, ny = dy / d, v = Math.max(0, b.vx * nx + b.vy * ny);
+        q.x += nx * o; q.y += ny * o; q.age = 0;
+        const k = Math.max(strong ? 620 : 360, v * 1.25); q.vx = nx * k + b.vx * 0.25; q.vy = ny * k + b.vy * 0.25;
+        if (!strong) { b.vx -= v * 0.45 * nx; b.vy -= v * 0.45 * ny; }   // a joia é leve: a bola segue em frente
+        if (b.comet > 0 && b.grab-- > 0) { q.home = this.best(q); q.vx = q.vy = 0; }
+        if ((q.cd || 0) < G.clock()) { q.cd = G.clock() + 0.15; G.hit(20, q.x, q.y); G.burst(q.x, q.y, G.GEMS[q.c][1], 5); G.quake(2); }
       }
     },
-    targets: (S) => S.mobs.filter((m) => !m.fly && m.t > 0),
-    strike(S, m) { this.knock(m, rnd(-380, 380), -420, 3); },
-    blast(S, x, y, r) { for (const m of S.mobs) { const d = Math.hypot(m.x - x, m.y - y) || 1; if (d < r + m.r) this.knock(m, (m.x - x) / d * 520, (m.y - y) / d * 520 - 60, 3); } },
-    clear(S) { this.blast(S, VAULT.x, VAULT.y, 999); },
+    best: (q) => (Math.hypot(q.x - VAULT.x, q.y - VAULT.y) < 150 ? VAULT : POCKETS.reduce((a, p) => (Math.hypot(p.x - q.x, p.y - q.y) < Math.hypot(a.x - q.x, a.y - q.y) ? p : a))),
+    targets: (S) => S.jewels.filter((q) => q.t > 0 && !q.done && !q.home),
+    strike(S, q) { q.home = this.best(q); },
+    blast(S, x, y, r) { for (const q of this.targets(S).filter((q) => Math.hypot(q.x - x, q.y - y) < r).slice(0, 3)) q.home = this.best(q); },
+    clear(S) { for (const q of S.jewels) { q.t = Math.max(0.01, q.t); q.home = VAULT; } },
     draw(S, ctx) {
-      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3; ctx.setLineDash([9, 9]); ctx.beginPath(); ctx.moveTo(20, 482); ctx.lineTo(W - 20, 482); ctx.stroke(); ctx.setLineDash([]);
-      for (const m of S.mobs) {
-        if (m.t < 0) continue;
-        const k = Math.min(1, m.t * 5) * (1 + m.hit * 0.25), sq = m.fly ? 1 : 1 + Math.sin(m.t * 9 + m.ph) * 0.05;
-        if (m.power) { ctx.globalAlpha = 0.6; G.disc(ctx, m.x, m.y, m.r + 8 + Math.sin(m.t * 8) * 2, '#fff6a8'); ctx.globalAlpha = 1; }
-        ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.rot); ctx.scale(k / sq, k * sq); G.spr(G.mob(m.art), 0, 0, m.r * 2.9); ctx.restore();
-        if (m.big && !m.fly) for (let i = 0; i < m.hp; i++) G.disc(ctx, m.x + (i - (m.hp - 1) / 2) * 11, m.y + m.r + 9, 4, '#fff');
-        if (m.y > 420 && !m.fly && Math.sin(m.t * 14) > 0) { ctx.strokeStyle = '#ff3d7f'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(m.x, m.y, m.r + 7, 0, TAU); ctx.stroke(); }
+      for (const p of POCKETS) { const r = p.r + p.pop * 7; G.disc(ctx, p.x, p.y, r + 4, '#ffb800'); G.disc(ctx, p.x, p.y, r, '#260442'); ctx.globalAlpha = 0.35 + Math.sin(G.clock() * 4) * 0.15; ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, r - 6, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+      ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 2; ctx.setLineDash([3, 9]); ctx.beginPath(); ctx.moveTo(18, 480); ctx.lineTo(W - 18, 480); ctx.stroke(); ctx.setLineDash([]);
+      for (const q of S.jewels) {
+        if (q.t < 0) continue;
+        const v = Math.hypot(q.vx, q.vy), k = Math.min(1, q.t * 6);
+        if (v > 160) { ctx.globalAlpha = 0.35; ctx.strokeStyle = G.GEMS[q.c][0]; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - q.vx * 0.06, q.y - q.vy * 0.06); ctx.stroke(); ctx.globalAlpha = 1; }
+        G.disc(ctx, q.x, q.y + 3, q.r * k, 'rgba(38,4,66,.35)');
+        if (q.power) G.disc(ctx, q.x, q.y, 18 + Math.sin(G.clock() * 8) * 2, '#fff6a8');
+        ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(Math.sin(q.rot) * 0.5); G.gem(q.c, 0, 0, 1.05 * k); if (q.power) G.star(0, -1, 7); ctx.restore();
       }
     }
   };
 
-  // ---------- B: Serpente. Corrente de joias que anda, fecha e explode em cascata ----------
-  const GAP = 24, A1 = Math.PI * 69, A2 = Math.PI * 38, L1 = 286, L2 = 226, L3 = 262, LEN = L1 + A1 + L2 + A2 + L3;
-  const at = (s) => {
-    if (s < L1) return [22 + s, 172]; s -= L1;
-    if (s < A1) { const a = -Math.PI / 2 + s / 69; return [308 + Math.cos(a) * 69, 241 + Math.sin(a) * 69]; } s -= A1;
-    if (s < L2) return [308 - s, 310]; s -= L2;
-    if (s < A2) { const a = -Math.PI / 2 - s / 38; return [82 + Math.cos(a) * 38, 348 + Math.sin(a) * 38]; } s -= A2;
-    return [82 + s, 386];
-  };
-  const snake = {
-    id: 'b', name: 'Serpente', hint: 'Estoure as joias. Quando a corrente fecha com cores iguais, explode de novo.', need: (l, act) => 84 + l * 6 + act * 25,
-    init(S) { S.links = []; S.rush = true; S.pops = []; S.casc = 0; S.stun = 0; S.fed = 0; S.last = 0; },
+  // ---------- C: Trinca. Três rolos na mesa; a batida trava o símbolo que está passando ----------
+  const REELS = [[82, 316], [200, 352], [318, 316]], SYMS = ['coin', 'gem', 'card', 'seven', 'bolt'];
+  const PRIZE = { coin: ['Chuva de moedas!', 30], gem: ['Trinca de diamantes!', 48], card: ['Poder da carta!', 26], seven: ['777!', 100], bolt: ['Bola em chamas!', 30] };
+  const trio = {
+    id: 'c', name: 'Trinca', hint: 'Bata nos rolos para travar o símbolo. Três iguais soltam um prêmio na mesa.', need: (l, act) => 100 + l * 6 + act * 25,
+    init(S) { S.reels = REELS.map(([x, y], i) => ({ i, x, y, w: 74, h: 66, r: 34, pos: Math.random() * 5, v: 1.5, lock: false, hit: 0, cd: 0, win: 0 })); S.evalT = 0; S.rain = []; S.rainT = 0; },
+    sym(S, r) {   // depois do primeiro travado, o símbolo dele aparece mais vezes
+      const base = SYMS[((Math.floor(r.pos) % 5) + 5) % 5], want = S.reels.find((q) => q.lock && q !== r);
+      return r.lock ? r.lock : want && Math.floor(r.pos) % 2 === 0 ? want.lock : base;
+    },
+    at(S, r, d) { const p = r.pos; r.pos = p + d; const s = this.sym(S, r); r.pos = p; return s; },
     step(S, g) {
-      for (const p of S.pops) { p.t += g; if (p.t >= 0 && !p.done) { p.done = true; G.burst(p.x, p.y, G.GEMS[p.c][0], 8); G.sound(p.n); } }
-      S.pops = S.pops.filter((p) => !p.done);
-      if (S.open || S.pet) return;
-      const K = S.links;
-      S.stun = Math.max(0, S.stun - g);
-      const speed = S.rush ? 420 : S.stun ? 0 : K.length < 16 ? 90 : 20 + S.lvl * 2;
-      if (!K.length || K[K.length - 1].s >= GAP) {
-        S.fed++; if (Math.random() > 0.58) S.last = Math.floor(Math.random() * 4);
-        K.push({ c: S.last, s: K.length ? K[K.length - 1].s - GAP : 0, pop: 0, kind: S.fed % 26 === 12 ? 'power' : S.fed % 17 === 8 ? 'bomb' : '' });
-      }
-      K[K.length - 1].s += speed * g;
-      for (let i = K.length - 2; i >= 0; i--) {
-        const q = K[i], want = K[i + 1].s + GAP;
-        if (q.s > want + 0.5) { q.gap = true; q.s = Math.max(want, q.s - 340 * g); if (q.s === want) { q.gap = false; this.join(S, i); return; } } else { q.s = want; q.gap = false; }
-      }
-      if (S.rush && K[0].s > 560) S.rush = false;
-      if (K[0].s > LEN - 8) { const [x, y] = at(LEN); G.lose(5, x - 30, y); K.splice(0, 5); }
-      for (const q of K) { [q.x, q.y] = at(Math.max(0, q.s)); q.r = 12; q.pop = Math.max(0, q.pop - g * 5); }
+      const speed = 1.5 + S.lvl * 0.08;
+      for (const r of S.reels) { r.hit = Math.max(0, r.hit - g * 4); r.cd = Math.max(0, r.cd - g); r.win = Math.max(0, r.win - g); if (!r.lock) { r.v += (speed - r.v) * Math.min(1, g * 2.5); r.pos += r.v * g; } }
+      if (S.evalT > 0) { S.evalT -= g; if (S.evalT <= 0) this.reset(S); }
+      if (S.rainT > 0) { S.rainT -= g; if (Math.random() < g * 11) S.rain.push({ x: rnd(40, 360), y: 24, vy: rnd(90, 150), r: 10 }); }
+      for (const c of S.rain) { c.y += c.vy * g; if (c.y > 455) { c.x += (200 - c.x) * g * 2; } if (c.y > 590) { c.done = true; G.gain(0.6, c.x, 560, true); G.sound(5); } }
+      S.rain = S.rain.filter((c) => !c.done);
     },
-    // As duas pontas se encontraram: cores iguais explodem sozinhas.
-    join(S, i) {
-      const K = S.links;
-      if (K[i].c !== K[i + 1].c) { K[i].pop = K[i + 1].pop = 0.6; G.sound(1); return; }
-      S.casc++; G.word(`Cascata x${S.casc + 1}!`, 200, 440, 28 + S.casc * 5, ['#a8f3ff', '#ffe27a', '#ff9f1a', '#ff8fc0'][Math.min(3, S.casc - 1)]);
-      G.quake(5 + S.casc * 2); this.pop(S, i, 1 + S.casc);
+    reset(S) { for (const r of S.reels) { r.lock = false; r.v = 14; r.pos = Math.random() * 5; r.win = 0; } },
+    lockReel(S, r, force) {
+      if (r.lock || S.evalT > 0) return;
+      const other = S.reels.find((q) => q.lock);
+      r.lock = force ? (other ? other.lock : 'gem') : this.sym(S, { ...r, pos: r.pos + 0.5 });
+      r.hit = 1; r.win = 0.5; G.gain(3, r.x, r.y); G.hit(80, r.x, r.y - 40); G.burst(r.x, r.y, '#ffd23f', 14); G.quake(5); G.lockSound(S.reels.filter((q) => q.lock).length);
+      const L = S.reels.filter((q) => q.lock); if (L.length === 2 && L[0].lock === L[1].lock) G.word('Falta um!', 200, 440, 32, '#ffe27a');
+      if (L.length < 3) return;
+      const a = S.reels.map((q) => q.lock), same = a.filter((x) => x === a[0]).length === 3, pair = !same && (a[0] === a[1] || a[1] === a[2] || a[0] === a[2]);
+      S.evalT = same ? 1.5 : 0.75;
+      if (same) return this.prize(S, a[0]);
+      G.word(pair ? 'Par!' : 'Quase!', 200, 440, pair ? 36 : 28, pair ? '#a8f3ff' : '#fff'); G.gain(pair ? 12 : 4, 200, 352); if (pair) G.coinPop(200, 352, 14);
     },
-    pop(S, i, mult) {
-      const K = S.links, c = K[i].c; let a = i, b = i;
-      while (a > 0 && K[a - 1].c === c && !K[a - 1].gap) a--;
-      while (b < K.length - 1 && K[b + 1].c === c && !K[b].gap) b++;
-      this.cut(S, a, b, i, mult);
+    prize(S, s) {
+      const [txt, n] = PRIZE[s];
+      for (const r of S.reels) { r.win = 1.5; G.ring(r.x, r.y, 90); G.burst(r.x, r.y, '#ffd23f', 20); }
+      G.quake(12); G.freeze(0.12); G.word(txt, 200, 440, 44, '#ffe27a'); G.fanfare(); G.hit(1500, 200, 300); G.coinPop(200, 340, 26);
+      if (s === 'coin') S.rainT = 3.5; if (s === 'card') G.power(200, 330); if (s === 'bolt') G.fire(5);
+      G.gain(n, 200, 330);
     },
-    cut(S, a, b, i, mult) {
-      const K = S.links, out = K.splice(a, b - a + 1), n = out.length, m = out[Math.min(n - 1, i - a)];
-      out.forEach((q, k) => S.pops.push({ x: q.x, y: q.y, c: q.c, t: -Math.abs(k - (i - a)) * 0.045, n: k }));
-      G.hit(15 * n * n * mult, m.x, m.y); G.gain(n * mult, m.x, m.y);
-      if (n >= 4) { G.quake(n); if (mult === 1) G.word(n >= 7 ? `INCRÍVEL! ${n}` : `Boa! ${n}`, 200, 440, 26 + n); }
-      for (const q of out) { if (q.kind === 'bomb') { q.kind = ''; this.blast(S, q.x, q.y, 70); } else if (q.kind === 'power') G.power(q.x, q.y); }
+    ball(S, b) {
+      for (const r of S.reels) if (G.rect(b, r, 0.7, 250) && !r.cd) { r.cd = 0.12; const comet = b.comet > 0; if (r.lock) { r.hit = 0.6; G.hit(10, r.x, r.y - 40); G.gain(0.5, r.x, r.y, true); } else this.lockReel(S, r, comet); }
+      for (const c of S.rain) if (Math.hypot(b.x - c.x, b.y - c.y) < 24) { c.done = true; G.gain(1.2, c.x, c.y); G.hit(40, c.x, c.y); G.coinPop(c.x, c.y, 2); }
     },
-    ball(S, b, strong) {
-      const K = S.links; if (!K.length || S.rush) return;
-      const h = this.head(S);
-      if (h && G.circle(b, h, 0.8, 420)) { S.stun = 2.5; G.hit(200, h.x, h.y - 20); G.burst(h.x, h.y, '#fff', 10); G.word('Atordoada!', 200, 440, 26); G.quake(5); }
-      for (let i = 0; i < K.length; i++) {
-        const q = K[i]; if (q.x == null || q.s < 6) continue;
-        if (strong ? G.near(b, q) : G.circle(b, q, 0.75, 230)) { S.casc = 0; this.pop(S, i, 1); return; }
-      }
+    targets: (S) => { const f = S.reels.filter((r) => !r.lock); return f.length ? f : S.reels; },
+    strike(S, r) { this.lockReel(S, r, S.reels.filter((q) => q.lock).length < 2); },
+    blast(S) { const f = S.reels.filter((r) => !r.lock); if (f.length > 1) this.lockReel(S, f[0], true); },
+    clear(S) { S.rain = []; S.rainT = 0; },
+    icon(ctx, s, x, y, k) {
+      if (s === 'coin') G.coin(x, y, 1.75 * k); if (s === 'gem') G.gem(0, x, y, 1.35 * k);
+      if (s === 'card') { ctx.save(); ctx.translate(x, y); ctx.rotate(-0.12); ctx.fillStyle = '#260442'; ctx.beginPath(); ctx.roundRect(-14 * k, -19 * k, 28 * k, 38 * k, 5); ctx.fill(); ctx.fillStyle = '#2ed573'; ctx.beginPath(); ctx.roundRect(-11.5 * k, -16.5 * k, 23 * k, 33 * k, 3); ctx.fill(); ctx.restore(); G.star(x, y, 9 * k, '#fff'); }
+      if (s === 'seven') { ctx.font = `700 ${44 * k}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.strokeStyle = '#7a0a34'; ctx.fillStyle = '#ff3d5f'; ctx.strokeText('7', x, y + 2); ctx.fillText('7', x, y + 2); ctx.textBaseline = 'alphabetic'; }
+      if (s === 'bolt') { G.poly([[4, -20], [-13, 4], [-2, 4], [-5, 20], [13, -5], [2, -5]].map(([a, b]) => [x + a * k, y + b * k]), '#7a3a00'); G.poly([[3, -15], [-9, 2], [0, 2], [-3, 14], [9, -3], [1, -3]].map(([a, b]) => [x + a * k, y + b * k]), '#ffb800'); }
     },
-    head(S) { if (!S.links.length || S.links[0].x == null) return null; const [x, y] = at(Math.min(LEN, S.links[0].s + 27)); return { x, y, r: 17 }; },
-    targets: (S) => (S.rush ? [] : S.links.filter((q) => q.x != null && q.s > 6)),
-    strike(S, q) { const i = S.links.indexOf(q); if (i >= 0) this.pop(S, i, 1); },
-    blast(S, x, y, r) {
-      const K = S.links; let a = -1, b = -1;
-      K.forEach((q, i) => { if (q.x != null && Math.hypot(q.x - x, q.y - y) < r) { if (a < 0) a = i; if (i - b <= 1 || b < 0) b = i; } });
-      if (a >= 0) this.cut(S, a, b, a, 1);
-    },
-    clear(S) { S.links.forEach((q, i) => q.x != null && S.pops.push({ x: q.x, y: q.y, c: q.c, t: -i * 0.014, n: i % 10 })); S.links = []; },
     draw(S, ctx) {
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      for (const [w, c] of [[30, 'rgba(38,4,66,.28)'], [3, 'rgba(255,255,255,.22)']]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); for (let s = 0; s <= LEN; s += 14) ctx.lineTo(...at(s)); ctx.stroke(); }
-      const [ex, ey] = at(LEN); G.disc(ctx, ex + 6, ey, 19, '#260442'); G.disc(ctx, ex + 6, ey, 11 + Math.sin(G.clock() * 6) * 2, '#ff3d7f'); G.disc(ctx, 20, 172, 17, '#260442');
-      for (const q of S.pops) if (q.x != null) G.gem(q.c, q.x, q.y, 1.25);
-      for (let i = S.links.length - 1; i >= 0; i--) {
-        const q = S.links[i]; if (q.x == null || q.s < 6) continue;
-        const wob = Math.sin(G.clock() * 7 - i * 0.7) * 1.6;
-        if (q.kind) G.disc(ctx, q.x, q.y + wob, 16 + Math.sin(G.clock() * 8) * 1.5, q.kind === 'bomb' ? '#260442' : '#fff6a8');
-        G.gem(q.c, q.x, q.y + wob, 0.9 + q.pop * 0.3);
-        if (q.kind === 'bomb') { G.disc(ctx, q.x, q.y + wob, 6.5, '#260442'); G.disc(ctx, q.x + 4, q.y - 5 + wob, 3, '#ff9f1a'); }
-        if (q.kind === 'power') G.star(q.x, q.y + wob, 8);
+      const T = G.clock(); ctx.globalAlpha = S.open ? 0.3 : 1;
+      for (const r of S.reels) {
+        const k = 1 + r.hit * 0.14, glow = r.win > 0 && Math.sin(T * 26) > 0;
+        ctx.save(); ctx.translate(r.x, r.y); ctx.scale(k, k);
+        const box = (m, c, q) => { ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(-r.w / 2 - m, -r.h / 2 - m, r.w + m * 2, r.h + m * 2, q); ctx.fill(); };
+        ctx.fillStyle = 'rgba(38,4,66,.35)'; ctx.beginPath(); ctx.roundRect(-r.w / 2, -r.h / 2 + 7, r.w, r.h, 14); ctx.fill();
+        box(0, glow ? '#fff' : r.lock ? '#ffd23f' : '#d98200', 14); box(-6, r.lock ? '#fff6c9' : '#fff', 9);
+        ctx.beginPath(); ctx.roundRect(-r.w / 2 + 6, -r.h / 2 + 6, r.w - 12, r.h - 12, 9); ctx.clip();
+        if (r.lock) this.icon(ctx, r.lock, 0, 0, 1);
+        else { const p = r.pos + 0.5, f = p - Math.floor(p); for (const d of [-1, 0, 1]) this.icon(ctx, this.sym(S, { ...r, pos: Math.floor(p) + d }), 0, (f - 0.5 - d) * 52, 1); ctx.fillStyle = 'rgba(38,4,66,.2)'; ctx.fillRect(-40, -40, 80, 17); ctx.fillRect(-40, 23, 80, 17); }
+        ctx.restore();
       }
-      const h = this.head(S); if (h) { ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(S.stun ? Math.sin(G.clock() * 30) * 0.2 : Math.sin(G.clock() * 5) * 0.1); G.spr(G.mob(5), 0, 0, 50); ctx.restore(); }
+      ctx.globalAlpha = 1; for (const c of S.rain) G.coin(c.x, c.y, 1.05);
     }
   };
-
-  // ---------- C: Multibolas. Portões móveis multiplicam; diamantes gigantes têm vida ----------
-  const SLOTS = [[60, 196], [60, 292], [340, 196], [340, 292], [122, 262], [278, 262], [148, 344], [252, 344], [200, 318]];
-  const multi = {
-    id: 'c', name: 'Multibolas', hint: 'Passe pelos portões para multiplicar a bola e quebre os diamantes gigantes.', need: (l, act) => 165 + l * 14 + act * 60,
-    init(S) {
-      S.rocks = []; S.rockN = 0; S.maxBalls = 0; S.called = 0; S.rockT = 0;
-      S.gates = [{ x: 120, y: 412, w: 104, n: 2, v: 62 }, { x: 290, y: 452, w: 78, n: 3, v: -84 }, { x: 200, y: 166, w: 84, n: 3, v: 70 }];
-      for (let i = 0; i < 5; i++) this.add(S);
-    },
-    add(S) {
-      const free = SLOTS.filter(([x, y]) => S.rocks.every((r) => Math.hypot(r.x - x, r.y - y) > 56)); if (!free.length) return;
-      const [x, y] = free[Math.floor(Math.random() * free.length)], hp = Math.round(rnd(14, 26) + S.lvl * 3 + S.act * 6);
-      S.rocks.push({ x, y, r: 24, hp, max: hp, c: S.rockN % 4, hit: 0, t: 0, power: ++S.rockN % 4 === 2 });
-    },
-    step(S, g) {
-      for (const q of S.gates) { q.x += q.v * g; if (q.x < 20 + q.w / 2 || q.x > W - 20 - q.w / 2) { q.v *= -1; q.x += q.v * g * 2; } q.pop = Math.max(0, (q.pop || 0) - g * 6); }
-      for (const r of S.rocks) { r.hit = Math.max(0, r.hit - g * 7); r.t += g; }
-      if (S.open || S.pet) return;
-      S.rockT -= g; if (S.rocks.length < 5 && S.rockT <= 0) { this.add(S); S.rockT = 0.6; }
-      const n = S.balls.length; S.maxBalls = Math.max(S.maxBalls, n);
-      for (const [k, w] of [[12, 'Chuva!'], [24, 'Tempestade!'], [40, 'DILÚVIO!']]) if (n >= k && S.called < k) { S.called = k; G.word(`${w} ${n} bolas`, 200, 500, 26 + k / 3, '#ffe27a'); G.quake(6); }
-      if (n < 6) S.called = 0;
-    },
-    ball(S, b, strong) {
-      for (const [i, q] of S.gates.entries()) {
-        if (b.py == null || Math.abs(b.py - b.y) > 14 || (b.py - q.y) * (b.y - q.y) > 0 || Math.abs(b.x - q.x) > q.w / 2 || (b.gate && b.gate[i] > G.clock())) continue;
-        b.gate = b.gate || {}; b.gate[i] = G.clock() + 1.3; q.pop = 1; G.sound(6 + i);
-        for (let k = 1; k < q.n && S.balls.length + S.born.length < 55; k++) {
-          const a = Math.atan2(b.vy, b.vx) + (k % 2 ? 1 : -1) * rnd(0.12, 0.34), v = Math.max(420, Math.hypot(b.vx, b.vy));
-          S.born.push({ x: b.x, y: b.y, py: b.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, trail: [], still: 0, mini: true, life: 6.5, gate: { ...b.gate } });
-        }
-      }
-      b.py = b.y;
-      for (const r of S.rocks) {
-        const hot = b.rcd > G.clock();
-        if (strong && !b.mini ? G.near(b, r) && !hot : G.circle(b, r, 0.8, b.mini ? 260 : 330)) { if (strong) b.rcd = G.clock() + 0.07; this.hurt(S, r, b.mini ? 1 : strong ? 6 : 4); if (r.hp <= 0) break; }
-      }
-    },
-    hurt(S, r, n) {
-      if (r.hp <= 0) return;
-      n = Math.min(n, r.hp); r.hp -= n; r.hit = 1; G.hit(5 * n, r.x, r.y, true); G.gain(n, r.x, r.y, true);
-      G.burst(r.x + rnd(-14, 14), r.y + rnd(-14, 14), G.GEMS[r.c][0], 2);
-      if (r.hp > 0) return;
-      S.rocks = S.rocks.filter((q) => q !== r); S.rockT = 0.6;
-      G.burst(r.x, r.y, G.GEMS[r.c][0], 22); G.ring(r.x, r.y, 80); G.quake(8); G.crash(); G.gain(8, r.x, r.y); G.hit(300, r.x, r.y - 20);
-      if (r.power) G.power(r.x, r.y);
-    },
-    targets: (S) => S.rocks.filter((r) => r.hp > 0),
-    strike(S, r) { this.hurt(S, r, 9); },
-    blast(S, x, y, rad) { for (const r of [...S.rocks]) if (Math.hypot(r.x - x, r.y - y) < rad + r.r) this.hurt(S, r, 9); },
-    clear(S) { for (const r of S.rocks) { G.burst(r.x, r.y, G.GEMS[r.c][0], 16); G.ring(r.x, r.y, 70); } S.rocks = []; },
-    draw(S, ctx) {
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      for (const q of S.gates) {
-        const k = 1 + (q.pop || 0) * 0.18, c = q.n === 2 ? '#20e0ff' : '#7dffb0';
-        ctx.save(); ctx.translate(q.x, q.y); ctx.scale(k, k);
-        ctx.globalAlpha = 0.4; ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(-q.w / 2, -12, q.w, 24, 8); ctx.fill(); ctx.globalAlpha = 1;
-        ctx.fillStyle = '#fff'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.roundRect(s * q.w / 2 - 4, -16, 8, 32, 4); ctx.fill(); }
-        ctx.font = '700 22px Fredoka, sans-serif'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeStyle = '#260442'; ctx.strokeText(`x${q.n}`, 0, 1); ctx.fillText(`x${q.n}`, 0, 1); ctx.restore();
-      }
-      for (const r of S.rocks) {
-        const k = Math.min(1, r.t * 5) * (0.82 + 0.18 * r.hp / r.max) * (1 + r.hit * 0.1), j = r.hit * 2;
-        if (r.power) { ctx.globalAlpha = 0.6; G.disc(ctx, r.x, r.y, 33 + Math.sin(r.t * 7) * 2, '#fff6a8'); ctx.globalAlpha = 1; }
-        G.gem(r.c, r.x + rnd(-j, j), r.y + rnd(-j, j), 1.75 * k);
-        ctx.font = '700 20px Fredoka, sans-serif'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeStyle = '#260442'; ctx.fillStyle = '#fff'; ctx.strokeText(r.hp, r.x, r.y); ctx.fillText(r.hp, r.x, r.y);
-      }
-      ctx.textBaseline = 'alphabetic';
-    }
-  };
-  return { a: invasion, b: snake, c: multi };
+  return { a: rails, b: pool, c: trio };
 };
