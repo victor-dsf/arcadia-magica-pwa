@@ -152,7 +152,7 @@ window.Modes = (G) => {
     },
     sink(S, q, p) {
       if (q.done) return; q.done = true; S.pocketN++; S.pocketT = 1.4; S.total++;
-      const big = p === VAULT, n = S.pocketN, hot = S.f >= 4 && p === POCKETS[S.hotP]; if (!big) p.pop = 1;
+      const big = p === VAULT, n = S.pocketN; G.gemSound(n); const hot = S.f >= 4 && p === POCKETS[S.hotP]; if (!big) p.pop = 1;
       G.gain((big ? 2 : hot ? 3 : 1) + (n > 2 ? 1 : 0), p.x, p.y); G.hit((big ? 300 : 150) * n, Math.max(50, Math.min(350, p.x)), p.y - 26);
       G.burst(p.x, p.y, G.GEMS[q.c][0], 14); G.ring(p.x, p.y, big ? 80 : 48); G.quake(3 + n * 1.5); G.coinPop(p.x, p.y, 3);
       const w = hot ? 'Caçapa acesa! x3' : big && n < 2 ? 'No cofre! x2' : { 2: 'Dupla!', 3: 'Tripla!', 4: 'Quádrupla!', 5: 'INCRÍVEL!', 7: 'LIMPOU A MESA!' }[n]; if (w) G.word(w, 200, 440, 28 + n * 3, ['#fff', '#a8f3ff', '#7dffb0', '#ffe27a', '#ff9f1a'][Math.min(4, n - 1)]);
@@ -246,7 +246,7 @@ window.Modes = (G) => {
     prize(S, s) {
       const [txt, n] = PRIZE[s];
       for (const r of S.reels) { r.win = 1.5; G.ring(r.x, r.y, 90); G.burst(r.x, r.y, '#ffd23f', 20); }
-      G.quake(12); G.freeze(0.12); G.word(txt, 200, 440, 44, '#ffe27a'); G.fanfare(); G.hit(1500, 200, 300); G.coinPop(200, 340, 26);
+      G.quake(12); G.blink(0.7); G.freeze(0.12); G.word(txt, 200, 440, 44, '#ffe27a'); G.fanfare(); G.hit(1500, 200, 300); G.coinPop(200, 340, 26);
       if (s === 'coin') S.rainT = 3.5; if (s === 'card') G.power(200, 330); if (s === 'bolt') G.fire(5);
       G.gain(n, 200, 330);
     },

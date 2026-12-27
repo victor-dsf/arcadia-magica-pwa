@@ -3,14 +3,14 @@
 // O Golpe usa a mira do núcleo (game.js); aqui ele só se identifica.
 window.Actions = (G) => {
   const { VAULT, TAU } = G;
-  const spend = (n) => { const S = G.S; if (S.energy < n) { G.empty(); return false; } S.energy -= n; return true; };
+  const spend = (n) => { const S = G.S; if (S.energy < n) { G.empty(); return false; } S.energy -= n; G.used(); return true; };
 
   const impulso = {
     id: 'impulso', name: 'Impulso', label: 'Toque: impulso', how: 'Toque na mesa e a bola salta na direção de um alvo. No trilho, toque rápido para acelerar.',
     down() {
       const S = G.S, b = G.ball(); if (!b) return;
       if (b.rail) {
-        b.rail.v = Math.min(1150, b.rail.v + 70); G.gain(0.22, b.x, b.y); G.coinPop(b.x, b.y, 2); G.sound(Math.min(9, b.rail.v / 120)); G.quake(2); S.score += 50 * S.mult; return;
+        b.rail.v = Math.min(1150, b.rail.v + 70); G.gain(0.22, b.x, b.y); G.coinPop(b.x, b.y, 2); G.sound(Math.min(9, b.rail.v / 120)); G.quake(2); G.used(); S.score += 50 * S.mult; return;
       }
       if (!spend(0.5)) return;
       const q = G.targets().filter((z) => z.y < b.y - 20).sort((m, n) => Math.hypot(m.x - b.x, m.y - b.y) - Math.hypot(n.x - b.x, n.y - b.y))[0];
@@ -35,7 +35,7 @@ window.Actions = (G) => {
   let hold = null;
   const ima = {
     id: 'ima', name: 'Ímã', label: 'Segure: ímã', how: 'Segure o dedo na mesa e a bola vem até ele. Solte para lançar.',
-    down(p) { if (G.S.energy < 0.15) { G.empty(); return; } hold = p; G.place(); }, move(p) { if (hold) hold = p; }, up() { hold = null; },
+    down(p) { if (G.S.energy < 0.15) { G.empty(); return; } hold = p; G.used(); G.place(); }, move(p) { if (hold) hold = p; }, up() { hold = null; },
     active: () => !!hold,
     step(g) {
       const S = G.S, b = G.ball(); S.energy = Math.min(2, S.energy + g * 0.1);
@@ -72,7 +72,7 @@ window.Actions = (G) => {
     },
     parry(p) {
       const S = G.S, c = S.chips.filter((z) => z.back == null && z.t > 0.18 && Math.hypot(z.x - p.x, z.y - p.y) < 58).sort((a, b) => b.t - a.t)[0]; if (!c) return false;
-      c.good = c.t > PERFECT[0] && c.t < PERFECT[1]; c.back = 0; G.burst(c.x, c.y, '#fff', 14); G.ring(c.x, c.y, 60); G.freeze(0.05); G.place();
+      c.good = c.t > PERFECT[0] && c.t < PERFECT[1]; c.back = 0; G.used(); if (c.good) G.blink(0.35); G.burst(c.x, c.y, '#fff', 14); G.ring(c.x, c.y, 60); G.freeze(0.05); G.place();
       S.parry = c.good ? S.parry + 1 : 0; G.word(c.good ? (S.parry > 1 ? `Perfeito x${S.parry}!` : 'Perfeito!') : 'Rebateu!', 200, 470, c.good ? 36 : 26, c.good ? '#ffe27a' : '#fff');
       if (S.action.id === 'rebate') { S.energy = Math.min(2, S.parry * 0.67); if (S.parry >= 3 && !S.pet && !S.open) { S.parry = 0; S.energy = 0; G.power(200, 330); } }
       return true;
