@@ -3,7 +3,6 @@
 // Código de uma mesa: [material/]mesa['] pedidos peças-especiais. Mesas da mesma fase separadas por |   ' espelha a mesa.
 //   pedidos: lugar + cor + quantidade. Lugar: # blocos, R rampa, B rebatedor, T alvos, H buraco, G catraca, L faixas. Cor: b azul, y amarelo, g verde, p rosa.
 //   peças: h reforçada, s aço, x dinamite, k trancada (com uma chave), r que volta, t estrela (poder da carta).
-//   !modo: como a carta é pega nesta mesa (hunt.js).
 window.Levels = (() => {
   const PER = 14, CARDS = [1, 3, 6, 8, 11, 13], W = 400, TALL = 1.18;   // TALL: as mesas foram desenhadas para um campo mais baixo. CARDS: fases (de 0 a 13) que dão carta
   const GRID = { w: 28, h: 25 };
@@ -58,11 +57,11 @@ window.Levels = (() => {
   };
   // ---------- Os estágios: material próprio; o Banco mistura todos ----------
   const STAGES = [
-    { mat: 'bloco', ph: ['avenida #b3', 'viaduto Rb2 #y3 !queda', 'obra #g3 Tp1', 'terminal By2 #b3 !rebate', 'quarteirao Gg2 #b3 t1', 'tunel Hp2 #y3 h6', 'arranhaceu #b4 By2 h6 t1 !giro', 'terminal\' Lb1 #y3 x2', 'obra\' Tg2 #p3 h6 x2 !pedacos', 'tunel\' Hb2 Gy2 #p2 h6', 'avenida\' #g4 Gp1 x2', 'viaduto\' Rg3 By2 #b2 x2 !rampa', 'quarteirao\' #p3 Tg1 Bb2 h6', 'terminal Lp1 By2 #g2 x2|tunel Hp2 #b2 Gy1 h4 t1 !buraco'] },
-    { mat: 'bolha', ph: ['praia #b5', 'redemoinho Hb1 #y4 !solta', 'canal Gg2 #b3 s3', 'porto #p4 !alvos', 'tobogan Rb2 #g3', 'farol Lp1 #b4 k3', 'arquipelago #y4 k3 t1 !pedacos', 'porto\' Tb1 #g4 k3 s3', 'tobogan\' Rp2 By2 #g2 r6 !rampa', 'redemoinho\' Hy2 Bg2 #p3 s4', 'canal\' Gp2 #b3 k2', 'praia By3 #g4 r8 t1 !queda', 'arquipelago\' Hb2 #p4 k3 s3', 'canal Gb2 #y3|farol Lb1 #g3 By2 r6 t1 !faixas'] },
-    { mat: 'pedra', ph: ['mina #b3', 'garimpo Bp2 #y2 !rebate', 'vitrine #g3', 'mina\' Rb2 #p2 !giro', 'elevador Hg2 #y2 x2', 'salao Lb1 #p3 h4', 'galerias #y3 x2 t1 !buraco', 'vitrine\' Tp1 #b3 k2', 'oficina\' Tg1 #y3 h4 x2 !solta', 'elevador\' Hp2 #b2 By2', 'galerias\' Hb2 #p2 By2 h4', 'salao\' Lg2 #y3 r4 x2 t1 !queda', 'oficina #p3 Tb1 h6', 'garimpo\' Bb2 #g2|vitrine Ty2 #b2 k2 t1 !alvos'] },
-    { mat: 'vidro', ph: ['pista Bb2 #y2', 'tapete Rp2 #b2 !solta', 'palco Gy2 #g2', 'letreiro Tb1 #p2 !queda', 'limusine Ly1 #b3', 'camarote #p4 h4', 'terraco Hg2 #b2 k2 t1 !buraco', 'palco\' Gp2 Bb2 #y2', 'letreiro\' Tg2 #p3 r4 !pedacos', 'pista\' Bp3 #b2 #g2', 'camarote\' Ty1 #b3 Bg2 k2', 'limusine\' Lb1 #g3 h4 !faixas', 'tapete\' Ry3 #p2 k2', 'palco Gg2 #p2|pista By2 #b2 #g1 x2 t1 !rebate'] },
-    { mat: 'porco', ph: ['agencia #y4', 'tubos Hb2 #p2 !buraco', 'esteira #g4', 'gaveteiro Gy2 #b2 !catraca', 'casaforte #y3 Bp2', 'bolha/esteira\' By2 #b4', 'agencia\' Tg1 #p2 k2 t1 !rebate', 'bolsa\' Lp1 #b3', 'bloco/gaveteiro\' Gb3 #y3 h6 !giro', 'tesouro Rg2 #p2', 'pedra/esteira #g4 Bb2 x2', 'vidro/bolsa Ly2 #p2 h4 t1 !queda', 'tesouro\' Rb2 By2 #g3 x3 h4', 'vidro/tubos\' Hb2 #p2|pedra/casaforte\' Tp1 #b2 By2 t1 !pedacos'] }
+    { mat: 'bloco', ph: ['avenida #b3', 'viaduto Rb2 #y3', 'obra #g3 Tp1', 'terminal By2 #b3', 'quarteirao Gg2 #b3 t1', 'tunel Hp2 #y3 h6', 'arranhaceu #b4 By2 h6 t1', 'terminal\' Lb1 #y3 x2', 'obra\' Tg2 #p3 h6 x2', 'tunel\' Hb2 Gy2 #p2 h6', 'avenida\' #g4 Gp1 x2', 'viaduto\' Rg3 By2 #b2 x2', 'quarteirao\' #p3 Tg1 Bb2 h6', 'terminal Lp1 By2 #g2 x2|tunel Hp2 #b2 Gy1 h4 t1'] },
+    { mat: 'bolha', ph: ['praia #b5', 'redemoinho Hb1 #y4', 'canal Gg2 #b3 s3', 'porto #p4', 'tobogan Rb2 #g3', 'farol Lp1 #b4 k3', 'arquipelago #y4 k3 t1', 'porto\' Tb1 #g4 k3 s3', 'tobogan\' Rp2 By2 #g2 r6', 'redemoinho\' Hy2 Bg2 #p3 s4', 'canal\' Gp2 #b3 k2', 'praia By3 #g4 r8 t1', 'arquipelago\' Hb2 #p4 k3 s3', 'canal Gb2 #y3|farol Lb1 #g3 By2 r6 t1'] },
+    { mat: 'pedra', ph: ['mina #b3', 'garimpo Bp2 #y2', 'vitrine #g3', 'mina\' Rb2 #p2', 'elevador Hg2 #y2 x2', 'salao Lb1 #p3 h4', 'galerias #y3 x2 t1', 'vitrine\' Tp1 #b3 k2', 'oficina\' Tg1 #y3 h4 x2', 'elevador\' Hp2 #b2 By2', 'galerias\' Hb2 #p2 By2 h4', 'salao\' Lg2 #y3 r4 x2 t1', 'oficina #p3 Tb1 h6', 'garimpo\' Bb2 #g2|vitrine Ty2 #b2 k2 t1'] },
+    { mat: 'vidro', ph: ['pista Bb2 #y2', 'tapete Rp2 #b2', 'palco Gy2 #g2', 'letreiro Tb1 #p2', 'limusine Ly1 #b3', 'camarote #p4 h4', 'terraco Hg2 #b2 k2 t1', 'palco\' Gp2 Bb2 #y2', 'letreiro\' Tg2 #p3 r4', 'pista\' Bp3 #b2 #g2', 'camarote\' Ty1 #b3 Bg2 k2', 'limusine\' Lb1 #g3 h4', 'tapete\' Ry3 #p2 k2', 'palco Gg2 #p2|pista By2 #b2 #g1 x2 t1'] },
+    { mat: 'porco', ph: ['agencia #y4', 'tubos Hb2 #p2', 'esteira #g4', 'gaveteiro Gy2 #b2', 'casaforte #y3 Bp2', 'bolha/esteira\' By2 #b4', 'agencia\' Tg1 #p2 k2 t1', 'bolsa\' Lp1 #b3', 'bloco/gaveteiro\' Gb3 #y3 h6', 'tesouro Rg2 #p2', 'pedra/esteira #g4 Bb2 x2', 'vidro/bolsa Ly2 #p2 h4 t1', 'tesouro\' Rb2 By2 #g3 x3 h4', 'vidro/tubos\' Hb2 #p2|pedra/casaforte\' Tp1 #b2 By2 t1'] }
   ];
   const COLOR = { b: 0, y: 1, g: 2, p: 3 };
 
@@ -92,9 +91,9 @@ window.Levels = (() => {
       g: Q.g.map(([x, y, s]) => { const R = s.split('/'), n = Math.max(...R.map((r) => r.length)); return [m ? W - x - n * GRID.w : x, Y(y), R.map((r) => (m ? [...r.padEnd(n, '.')].reverse().join('') : r))]; }) };
   }
   function parse(code, mat) {
-    const [, m, id, mir, rest] = code.trim().match(/^(?:(\w+)\/)?(\w+)('?)\s+(.*)$/), sp = {}, need = []; let hunt = 'solta';
-    for (const w of rest.split(' ')) { const q = w.match(/^([#RBTHGL])([bygp])(\d+)$/); if (q) need.push({ src: q[1], c: COLOR[q[2]], n: +q[3] }); else if (w[0] === '!') hunt = w.slice(1); else sp[w[0]] = +w.slice(1); }
-    const tab = layout(id, !!mir); return { t: m || mat, tab, name: tab.name, v: tab.v, need, sp, hunt };
+    const [, m, id, mir, rest] = code.trim().match(/^(?:(\w+)\/)?(\w+)('?)\s+(.*)$/), sp = {}, need = [];
+    for (const w of rest.split(' ')) { const q = w.match(/^([#RBTHGL])([bygp])(\d+)$/); if (q) need.push({ src: q[1], c: COLOR[q[2]], n: +q[3] }); else sp[w[0]] = +w.slice(1); }
+    const tab = layout(id, !!mir); return { t: m || mat, tab, name: tab.name, v: tab.v, need, sp };
   }
   const phase = (st, ph) => { const card = CARDS.indexOf(ph); return { plan: STAGES[st].ph[ph].split('|').map((c, i) => ({ ...parse(c, STAGES[st].mat), st, seed: st * 1000 + ph * 10 + i + 1, deep: ph / (PER - 1) })), card: card < 0 ? -1 : st * 6 + card, boss: ph === PER - 1 }; };
   // Laboratório: material escolhido, numa mesa qualquer do jogo.

@@ -62,6 +62,11 @@ window.Sfx = (() => {
       if (kind === 'vidro') { hiss(broke ? 0.16 : 0.04, 5200, broke ? 0.2 : 0.12); for (let i = 0; i < (broke ? 3 : 1); i++) tone((1900 + Math.random() * 1500), 0.14, 'sine', 0.06, i * 0.03); buzz(broke ? 16 : 8); return; }
       hiss(broke ? 0.09 : 0.03, 2600, broke ? 0.26 : 0.14); tone((broke ? 620 : 880) * vary(0.04), 0.12, 'triangle', 0.13, 0, broke ? 300 : 0); if (broke) tone(1318, 0.16, 'square', 0.03, 0.05); buzz(broke ? 16 : 10);
     },
+    // Canhão: estouro grave e assobio subindo. Estilingue: elástico. Fuga: queda curta.
+    cannon() { hiss(0.3, 300, 0.6, 0, 80); tone(150, 0.32, 'sine', 0.42, 0, 38); tone(420, 0.45, 'triangle', 0.1, 0.05, 1500); buzz([30, 20, 45]); },
+    shot() { tone(180, 0.16, 'triangle', 0.24, 0, 760); hiss(0.08, 1400, 0.2, 0, 3000); buzz(18); },
+    bad() { [0, 1, 2].forEach((i) => tone(440 / (1 + i * 0.22), 0.2, 'triangle', 0.13, i * 0.13)); buzz(24); },
+    boom() { hiss(0.5, 260, 0.6, 0, 60); tone(110, 0.5, 'sine', 0.45, 0, 32); for (let i = 0; i < 10; i++) tone(note(i % 11, 1046.5), 0.16, 'square', 0.035, 0.45 + i * 0.07); buzz([40, 30, 60, 30, 90]); },
     count(k) { tone(700 + k * 700, 0.035, 'square', 0.025); }
   };
 })();

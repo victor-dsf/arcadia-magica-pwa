@@ -192,9 +192,9 @@ ${n >= 2 ? `<button class="ghost" id="guard" ${m.coins < guard ? 'disabled' : ''
   const cardIn = (st, p) => { const q = CARDS.find((z) => z > p); return q == null ? 'A fase final é a próxima.' : q - p === 1 ? 'A próxima fase dá uma carta.' : `Faltam ${q - p} fases para a próxima carta.`; };
   function result(S) {
     const won = S.won, v = save.votes, key = S.key, c = S.card, k = c && LIST[c.i], isLab = S.lab, last = S.stage === 4 && S.boss, hasCard = S.prize >= 0, left = C.missing(), q = S.sum;
-    const title = c ? (!c.was ? 'Nova carta!' : c.now > c.was ? `Subiu para o nível ${c.now}!` : k.name) : isLab && S.caught ? 'Carta conquistada!' : won ? hasCard ? 'A carta escapou' : 'Fase vencida!' : left < 3 && S.act === S.rounds - 1 ? 'Quase lá!' : 'Não foi desta vez';
+    const title = c ? (!c.was ? 'Nova carta!' : c.now > c.was ? `Subiu para o nível ${c.now}!` : k.name) : isLab && S.caught ? 'Carta conquistada!' : won ? hasCard ? 'A carta ficou na cartola' : 'Fase vencida!' : left < 3 && S.act === S.rounds - 1 ? 'Quase lá!' : 'Não foi desta vez';
     const text = c ? (c.n > 1 ? 'Dois Mega Jackpots: valeu por duas cópias.' : c.now < 3 ? `${save.own[c.i]} cópia${save.own[c.i] > 1 ? 's' : ''}. Próximo nível com ${c.now === 1 ? 2 : 4}.` : 'Nível máximo.')
-      : isLab ? comboName(key) : won ? hasCard ? 'Fase vencida. Se voltar, a carta estará mais fácil.' : cardIn(S.stage, S.phase) : `${left > 1 ? `Faltaram ${left} diamantes` : 'Faltou 1 diamante'} para ${S.act < S.rounds - 1 ? 'a segunda mesa' : 'vencer'}.`;
+      : isLab ? comboName(key) : won ? hasCard ? 'Fase vencida. Se voltar, a cartola já começa com um acerto.' : cardIn(S.stage, S.phase) : `${left > 1 ? `Faltaram ${left} diamantes` : 'Faltou 1 diamante'} para ${S.act < S.rounds - 1 ? 'a segunda mesa' : 'vencer'}.`;
     const next = won && !isLab && !last, boss = won && S.boss;
     const step = () => { if (boss) { save.stage++; save.phase = 0; } else save.phase++; persist(); };
     const streak = q && (q.streak.kept ? `Sequência de ${m.streak} guardada` : won ? `Sequência: ${m.streak}` : q.streak.was > 1 ? `A sequência de ${q.streak.was} acabou` : '');

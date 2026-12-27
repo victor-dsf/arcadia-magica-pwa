@@ -10,12 +10,13 @@
     ballSave: 7,       // segundos em que a bola perdida volta de graça
     gemSave: 3.5,      // cada diamante protege a bola por mais alguns segundos
     loose: 9,          // segundos sem diamante até o último se soltar e flutuar pela mesa (com mais de um, 12 a mais)
-    meter: [3600, 0.5], // pontos para o primeiro jackpot e quanto cada um seguinte pede a mais
+    meter: [4200, 0.5], // pontos para o primeiro jackpot e quanto cada um seguinte pede a mais
     assist: 0.6,       // quanto o flipper corrige a mira para um diamante próximo (0 desliga)
     tapTime: 2.8,      // duração do toque rápido no jackpot
     tapMax: 16,        // toques para o jackpot máximo
     turbo: 5,
     hold: 1.25,        // pausa após o jackpot: os efeitos somem antes de a bola voltar
+    party: 2.1,        // festa do jackpot, antes de os canhões esperarem o toque
     gravity: 600
   };
 
@@ -49,7 +50,7 @@
   ];
   const FL = 70, FR = 7.5, REST = 0.46, UP = -0.5;
   let S = null, mode = 'menu';
-  let parts = [], floats = [], flying = [], rings = [], bolts = [], words = [], clock = 0;
+  let parts = [], floats = [], flying = [], rings = [], bolts = [], words = [], clock = 0, zoom = 1, shake = 0, flash = 0;
 
   // O Coelho muda de lugar a cada fase. Depois de um jackpot, desliza até o lugar novo.
   function place(q, glide) {
@@ -62,10 +63,10 @@
     S = {
       lab, stage: st, theme: st, phase: ph, boss: P.boss, plan: list, rounds: list.length, key: [...new Set(list.map((q) => q.t))].join(' '), prize: P.card, act: 0, score: 0, combo: 0, comboT: 0, mult: 1,
       ballsLeft: lv.balls - 1, balls: [], launchT: 0.7, saveT: 0, time: 0, roundT: 0,
-       goals: [], pot: 0, openT: 0, jacks: 0, meter: 0, need: TUNE.meter[0], extra: 0, over: 0, show: 0, fin: null, loose: null, hunt: null, gems: 0, broken: 0, fill: 0, open: false, slow: 0, hold: 0, ease: 0, mark: 0, ready: '', readyT: 0, intro: null, tapT: 0, taps: 0, turboT: 0, freeze: 0, endT: 0, won: false,
+       goals: [], pot: 0, openT: 0, jacks: 0, meter: 0, need: TUNE.meter[0], extra: 0, over: 0, show: 0, fin: null, loose: null, hat: null, trick: null, again: false, party: false, rain: 0, win: 0, line: null, kick: [0, 0], comet: 0, gems: 0, broken: 0, fill: 0, open: false, slow: 0, hold: 0, ease: 0, mark: 0, ready: '', readyT: 0, intro: null, tapT: 0, taps: 0, turboT: 0, freeze: 0, endT: 0, won: false,
       caught: false, mega: 0, gem: 0, lv, boost, top: 1, shown: 0, launched: false, cont: false, sum: null
     };
-    parts = []; floats = []; flying = []; rings = []; bolts = []; words = [];
+    parts = []; floats = []; flying = []; rings = []; bolts = []; words = []; zoom = 1; shake = flash = 0;
     round(); sky = null; scenery(S.theme, 0);
     // Vitórias seguidas: o jackpot já começa com pontos.
     S.meter = S.need * meta.RULES.streakFill[boost]; S.fill = S.meter / S.need; if (S.prize >= 0) loadPet(S.prize);
@@ -78,9 +79,9 @@
   const total = () => S.goals.reduce((a, q) => a + q.n, 0), share = () => S.goals.reduce((a, q) => a + q.got, 0) / total(), missing = () => S.goals.reduce((a, q) => a + q.n - q.got, 0);
   function round() {
     const spec = S.plan[S.act]; M.init(S, spec); place(spec, S.act > 0); S.goals = spec.need.map((q) => ({ ...q, got: 0 })); S.dry = 0; S.loose = null; S.over = 0;
-    // A carta aparece no meio da última mesa da fase. Cada fuga anterior pede uma etapa a menos.
-    S.hunt = S.prize >= 0 && S.act === S.rounds - 1 ? HUNT.make(spec.hunt, S.lab ? 0 : Math.min(3, save.miss[S.prize] || 0)) : null;
-    const more = S.act < S.rounds - 1, where = (q) => Levels.place(q, spec), goal = more ? 'Pegue os diamantes para abrir a próxima mesa.' : `Pegue todos os diamantes${S.prize < 0 ? '' : '. No meio da fase, aparece uma carta'}.`;
+    // A cartola da carta fica na última mesa da fase. Cada tentativa anterior sem carta já vale um acerto.
+    S.hat = S.prize >= 0 && S.act === S.rounds - 1 ? HAT.make(S, S.lab ? 0 : save.miss[S.prize] || 0) : null;
+    const more = S.act < S.rounds - 1, where = (q) => Levels.place(q, spec), goal = more ? 'Pegue os diamantes para abrir a próxima mesa.' : `Pegue todos os diamantes${S.prize < 0 ? '' : `. Acerte a cartola ${HAT.NEED} vezes para tentar a carta`}.`;
     S.intro = S.act ? { title: spec.name, small: `Mesa ${S.act + 1} de ${S.rounds}`, need: S.goals, where, goal }
       : { title: spec.name, small: S.lab ? M.MATS[spec.t].name : `${THEMES[S.stage].name} ${S.phase + 1}`, need: S.goals, where, news: S.lab ? '' : newsOf(S.stage, S.phase), goal };
   }
@@ -90,18 +91,24 @@
   // A proteção vale uma vez por bola: a relançada de graça não ganha outra.
   // A bola sempre espera um toque para voltar: no lançamento, na perda e depois do jackpot.
   function wait(kind) { S.ready = kind; S.readyT = 0; showReady(); }
-  function releaseBall() {
+  // O lado tocado escolhe o canhão que dispara.
+  function releaseBall(i = S.tab.side) {
     if (!S.ready || S.readyT < (S.ready === 'vault' ? 0.35 : 0.12)) return;
-    const k = S.ready; S.ready = ''; S.intro = null; showReady();
-    if (k === 'vault') { giveBack(); return; }
+    const back = S.ready === 'vault', b = (back && (S.held || S.balls[0])) || newBall(); S.ready = ''; S.intro = null; S.held = null; S.hold = 0; showReady();
     if (!S.launched) { S.launched = true; if (S.boost) banner(`Sequência ${meta.m.streak}: bônus!`); if (S.boost === 3) fire(4); }
-    launch();
+    if (!back) { S.balls.push(b); S.saveT = S.saved ? 0 : TUNE.ballSave; } else { S.balls = [b]; S.saveT = Math.max(S.saveT, 9); if (S.party) S.turboT = TUNE.turbo; }
+    S.saved = false; S.party = false; cannon(i, b);
   }
-  function launch() {
-    const R = S.tab.side; S.balls.push({ x: R ? 378 : 22, y: 480, vx: (R ? -1 : 1) * (20 + Math.random() * 40), vy: -860, trail: [], still: 0, ghost: 0 });
-    S.mark = 0.8;
-    S.saveT = S.saved ? 0 : TUNE.ballSave; S.saved = false;
-    Sfx.place();
+  // Canhões nos cantos de baixo. A bola sai por cima das peças e recolhe a fila de moedas do lado escolhido.
+  const MOUTH = (i) => [i ? 373 : 27, 536], SHOT = [64, -900], LINE = [0.07, 0.14, 0.21, 0.28, 0.36, 0.45, 0.55];
+  const lineOf = (i) => LINE.map((t) => ({ x: MOUTH(i)[0] + (i ? -1 : 1) * SHOT[0] * t, y: MOUTH(i)[1] + SHOT[1] * t + TUNE.gravity * t * t / 2 }));
+  function cannon(i, b) {
+    const [x, y] = MOUTH(i), d = i ? -1 : 1; b.x = x; b.y = y; b.vx = d * SHOT[0]; b.vy = SHOT[1]; b.trail = []; b.ghost = 0.56; b.rail = b.hole = null; b.loop = b.still = 0;
+    S.line = lineOf(i); S.kick[i] = 1; S.comet = 1; S.mark = 0.9;
+    for (let k = 0; k < 9; k++) parts.push({ x, y, vx: d * 20 + (Math.random() - 0.5) * 130, vy: -40 - Math.random() * 150, t: 0, life: 0.5 + Math.random() * 0.4, r: 7 + Math.random() * 8, smoke: true });
+    for (let k = 0; k < 22; k++) { const a = -Math.PI / 2 + d * 0.1 + (Math.random() - 0.5) * 1.1, v = 200 + Math.random() * 420; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.3 + Math.random() * 0.4, color: ['#fff', '#ffe98a', '#ffb02e', '#ff5a3d'][k % 4], r: 2 + Math.random() * 3 }); }
+    for (let k = 0; k < 8; k++) parts.push({ x, y, vx: d * 40 + (Math.random() - 0.5) * 240, vy: -160 - Math.random() * 260, t: 0, life: 0.7 + Math.random() * 0.4, coin: true, r: 6 + Math.random() * 4 });
+    rings.push({ x, y, t: 0, r: 80 }, { x, y, t: 0.25, r: 46 }); word('BUM!', i ? 306 : 94, 470, 40, '#ffe98a'); Sfx.cannon();
   }
 
   // ---------- Pontuação ----------
@@ -118,8 +125,8 @@
   }
   // Todo ponto enche o jackpot. Cheio, o cofre do Coelho abre. É um bônus: não depende dos diamantes nem termina a fase.
   function charge(n) {
-    if (S.open || S.fin || S.over || S.tapT > 0 || S.hold > 0) return; S.meter += n; S.fill = Math.min(1, S.meter / S.need); if (S.fill < 1) return;
-    S.open = true; S.slow = 0.4; S.openT = 0; coinsOut(16, 260); rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 100 }); banner('Jackpot liberado!'); word('Acerte o Coelho!', 200, 540, 30, '#ffe98a'); Sfx.seal(5);
+    if (S.open || S.trick || S.fin || S.over || S.tapT > 0 || S.hold > 0) return; S.meter += n; S.fill = Math.min(1, S.meter / S.need); if (S.fill < 1) return;
+    S.open = true; S.slow = 0.55; S.freeze = 0.1; S.openT = 0; blink(0.55); coinsOut(24, 280); rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 100 }); banner('Jackpot liberado!'); word('Acerte o Coelho!', 200, 540, 30, '#ffe98a'); Sfx.seal(5);
   }
   // A câmera nunca se mexe: sem tremor, zoom ou clarão (davam enjoo). O impacto aparece na própria peça e na vibração.
   // Diamante solto: voa para o alto da tela e conta para o objetivo da fase.
@@ -130,11 +137,10 @@
     q.got++; q.pop = true; S.dry = 0; if (S.loose && S.loose.c === c && q.got >= q.n) S.loose = null; const n = missing();
     if (!n) { S.over = 0.7; S.slow = 0.7; S.open = false; S.loose = null; rings.push({ x, y, t: 0, r: 90 }); Sfx.upgrade(); return; }
     if (n === 1 && total() > 2) banner('Último diamante!');
-    if (S.hunt && !S.hunt.on && share() >= 0.34) HUNT.appear(S);
   }
   // Todos pegos: abre a próxima mesa ou começa o final da fase.
   function done() {
-    if (S.act < S.rounds - 1) { S.act++; S.held = S.balls[0] || newBall(); S.held.rail = S.held.hole = null; S.balls = [S.held]; S.held.x = VAULT.x; S.held.y = VAULT.y; S.held.vx = S.held.vy = 0; S.hold = TUNE.hold; round(); banner('Mesa completa!'); word(`Mesa ${S.act + 1} de ${S.rounds}`, 200, 470, 40, '#ffe98a'); Sfx.jackpot(); notes(50); return; }
+    if (S.act < S.rounds - 1) { S.act++; S.held = S.balls[0] || newBall(); S.held.rail = S.held.hole = null; S.balls = [S.held]; S.held.vx = S.held.vy = 0; S.hold = TUNE.hold; round(); banner('Mesa completa!'); word(`Mesa ${S.act + 1} de ${S.rounds}`, 200, 470, 40, '#ffe98a'); Sfx.jackpot(); notes(50); return; }
     S.won = true; S.open = false; S.turboT = 0; S.held = null; FIN.start(S); scenery(S.theme, 3, true); Sfx.jackpot(); notes(90); coinsOut(60, 380);
   }
   // Ninguém fica preso no último: ele se solta e passeia no meio da mesa, fácil de acertar.
@@ -163,48 +169,46 @@
     shuffle(targets().slice()).slice(0, n).forEach((q, i) => { bolts.push({ x, y, x2: q.x, y2: q.y, t: -i * 0.25 }); aimed(q); });
     Sfx.burst();
   }
-  function word(txt, x, y, size, color = '#fff', hold = 0) { words = words.filter((w) => Math.abs(w.y - y) > 60); words.push({ txt, x, y, size, color, t: 0, rot: 0, hold }); if (words.length > 2) words.shift(); }
+  function word(txt, x, y, size, color = '#fff', hold = 0) { words = words.filter((w) => Math.abs(w.y - y) > 60); const big = S.tapT > 0 || S.party; words.push({ txt, x, y, size, color, t: 0, rot: big ? (Math.random() - 0.5) * 0.24 : 0, hold, big }); if (words.length > 3) words.shift(); }
 
   // Bola entrou no cofre: o jogador toca rápido para aumentar o prêmio.
   function enterVault(b) {
     S.slow = 0; S.open = false; S.tapT = TUNE.tapTime; S.taps = 0; S.held = b; S.pot = 3000 * (S.jacks + 1);
     b.x = VAULT.x; b.y = VAULT.y; b.vx = b.vy = 0; b.trail = [];
-    $('banner').classList.remove('on'); Sfx.seal(3);
+    $('banner').classList.remove('on'); blink(0.4); Sfx.seal(3);
   }
   function tap() {
     if (mode !== 'play' || !(S.tapT > 0) || S.taps >= TUNE.tapMax) return;
     S.taps++; S.pot = Math.round(S.pot * 1.08 / 10) * 10;
-    coinsOut(5, 240); Sfx.pegHit(Math.min(9, S.taps >> 1));
+    coinsOut(4 + S.taps, 240 + S.taps * 14); quake(1.5 + S.taps * 0.3); Sfx.pegHit(Math.min(9, S.taps >> 1)); rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 60 + S.taps * 8 });
     // Elogio a cada dois toques, cada vez maior e mais quente.
     const lv = Math.min(WORDS.length, Math.ceil(S.taps / 2)) - 1;
-    if (S.taps % 2) { words = []; word(WORDS[lv], 200, VAULT.y > 250 ? VAULT.y - 90 : 372, 30 + lv * 2, ['#fff', '#a8f3ff', '#7dffb0', '#ffe98a', '#f7bb2c', '#ff9f1a', '#ff8fc0', '#ffe98a'][lv]); }
+    if (S.taps % 2) { words = words.filter((w) => w.t > 0.12); word(WORDS[lv], 200 + (lv % 2 ? 1 : -1) * Math.max(0, 40 - lv * 8), VAULT.y > 250 ? VAULT.y - 96 : 360, 32 + lv * 4, ['#fff', '#a8f3ff', '#7dffb0', '#ffe98a', '#f7bb2c', '#ff9f1a', '#ff8fc0', '#ffe98a'][lv]); }
     if (S.taps >= TUNE.tapMax) S.tapT = Math.min(S.tapT, 0.5);
   }
+  // Efeitos fortes ficam no jackpot, e só ele treme a tela. Movimento mínimo desliga todos.
+  const blink = (n) => { if (!REDUCED) flash = Math.max(flash, n); }, quake = (n) => { if (!REDUCED) shake = Math.max(shake, Math.min(11, n)); }, room = () => parts.length < (lite || REDUCED ? 90 : 340);
   function coinsOut(n, v0) {
-    for (let i = 0; i < Math.ceil(n * 0.2) && parts.length < 60; i++) {
+    for (let i = 0; i < n && room(); i++) {
       const a = Math.random() * TAU, v = v0 * (0.4 + Math.random());
       parts.push({ x: VAULT.x, y: VAULT.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 160, t: 0, life: 0.55 + Math.random() * 0.55, coin: true, r: 6 + Math.random() * 6 });
     }
   }
-  const notes = (n, x = VAULT.x, y = VAULT.y) => { for (let i = 0; i < Math.ceil(n * 0.12) && parts.length < 60; i++) { const a = Math.random() * TAU, v = 90 + Math.random() * 200; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 220, t: 0, life: 1.1 + Math.random() * 0.9, r: 9 + Math.random() * 5, flat: 1 + Math.random() * 9 }); } };
+  const notes = (n, x = VAULT.x, y = VAULT.y) => { for (let i = 0; i < n * 0.6 && room(); i++) { const a = Math.random() * TAU, v = 120 + Math.random() * 380; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 220, t: 0, life: 1.1 + Math.random() * 0.9, r: 9 + Math.random() * 5, flat: 1 + Math.random() * 9 }); } };
+  // Chuva de moedas e notas do alto, durante a festa do jackpot.
+  function pour(dt) { S.rain -= dt; for (let i = 0; i < (Math.random() < dt * 90 ? 2 : 1) && room(); i++) parts.push(Math.random() < 0.72 ? { x: 14 + Math.random() * 372, y: -14, vx: (Math.random() - 0.5) * 40, vy: 160 + Math.random() * 200, t: 0, life: 1.7, coin: true, r: 7 + Math.random() * 6 } : { x: 14 + Math.random() * 372, y: -14, vx: 0, vy: 150, t: 0, life: 2, r: 10 + Math.random() * 5, flat: 1 + Math.random() * 9 }); }
   function jackpot() {
-    const b = S.held, max = S.taps >= TUNE.tapMax; S.tapT = 0; S.hold = TUNE.hold;
-    S.score += S.pot; S.freeze = 0.25; S.jacks++; S.meter = 0; S.fill = 0; S.need = Math.round(TUNE.meter[0] * (1 + S.jacks * TUNE.meter[1])); S.extra += max ? 8 : 5;
-    banner(max ? 'MEGA JACKPOT!' : 'JACKPOT!'); S.gem = 1; Sfx.jackpot(); pop('meter');
-    notes(max ? 110 : 60); coinsOut(max ? 130 : 60, 380); rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 120 });
+    const b = S.held, max = S.taps >= TUNE.tapMax; S.tapT = 0; S.hold = TUNE.party; S.party = true; S.rain = 1.4; S.win = S.pot;
+    S.score += S.pot; S.freeze = 0.12; blink(0.9); quake(max ? 11 : 8); S.jacks++; S.meter = 0; S.fill = 0; S.need = Math.round(TUNE.meter[0] * (1 + S.jacks * TUNE.meter[1])); S.extra += max ? 8 : 5;
+    words = []; word(max ? 'MEGA JACKPOT!' : 'JACKPOT!', 200, 300, 66, '#ffe98a', 1.1); S.gem = 1; Sfx.jackpot(); Sfx.boom(); pop('meter');
+    notes(max ? 110 : 60); coinsOut(max ? 130 : 60, 380); for (const [t, r] of [[0, 330], [0.15, 220], [0.3, 130]]) rings.push({ x: VAULT.x, y: VAULT.y, t, r });
     S.saved = false; S.mega += max ? 1 : 0; S.balls = [b]; b.x = VAULT.x; b.y = VAULT.y; b.vx = b.vy = 0;
     const B = Scene.BUILD[S.theme]; S.intro = S.jacks <= 3 ? { title: `+${ui.fmt(S.pot)}`, small: `Jackpot ${S.jacks}`, built: `${B[S.jacks - 1]} virou ${B[S.jacks]}` } : { title: `+${ui.fmt(S.pot)}`, small: `Jackpot ${S.jacks}` };
     scenery(S.theme, levelNow(), true);
   }
-  // Os efeitos já sumiram: o cofre devolve a bola devagar, com destaque, para ninguém perdê-la de vista.
-  function giveBack() {
-    const b = S.held; S.held = null; S.hold = 0; parts = parts.filter((p) => !p.coin);
-    b.x = 200; b.y = 520; b.vx = (Math.random() < 0.5 ? -1 : 1) * 120; b.vy = -590; b.trail = []; b.ghost = 0;
-    S.ease = 1.3; S.mark = 2; rings.push({ x: b.x, y: b.y, t: 0, r: 70 }); Sfx.place(); S.turboT = TUNE.turbo; S.saveT = Math.max(S.saveT, 9); S.saved = false;
-  }
   // Carta conquistada: o jogo para um instante, ela cresce, vira e a bola continua de onde estava.
   function gotCard(x, y) {
-    if (S.caught) return; S.caught = true; S.show = 1.9; S.from = [x, y]; words = []; banner('Carta conquistada!'); Sfx.card(); Sfx.upgrade(); notes(60, x, y); S.score += 5000;
+    if (S.caught) return; S.caught = S.again = true; S.show = 1.9; coinsOut(0, 0); blink(0.5); S.from = [x, y]; words = []; banner('Carta conquistada!'); Sfx.card(); Sfx.upgrade(); notes(60, x, y); S.score += 5000;
   }
 
   // ---------- Física ----------
@@ -245,7 +249,7 @@
   // Depois de alguns segundos sem achar nenhum, a ajuda cresce e o tiro sai mais forte: ninguém fica preso no último diamante.
   function assist(b) {
     const lost = S.dry > 7, v = Math.max(Math.hypot(b.vx, b.vy), lost ? 850 : 600); if (b.vy > -160 || !TUNE.assist) return;
-    const now = Math.atan2(b.vx, -b.vy), L = [...targets(), ...HUNT.target(S)].filter((q) => TAB.sees(S.tab, b.x, b.y, q.x, q.y)).map((q) => Math.atan2(q.x - b.x, b.y - q.y) - now).filter((a) => Math.abs(a) < (lost ? 0.8 : 0.3)).sort((a, c) => Math.abs(a) - Math.abs(c));
+    const now = Math.atan2(b.vx, -b.vy), L = [...targets(), ...HAT.target(S)].filter((q) => TAB.sees(S.tab, b.x, b.y, q.x, q.y)).map((q) => Math.atan2(q.x - b.x, b.y - q.y) - now).filter((a) => Math.abs(a) < (lost ? 0.8 : 0.3)).sort((a, c) => Math.abs(a) - Math.abs(c));
     const a = now + (L.length ? L[0] * (lost ? 0.9 : TUNE.assist) : 0); b.vx = Math.sin(a) * v; b.vy = -Math.cos(a) * v;
   }
   function sub(dt) {
@@ -278,7 +282,8 @@
       }
       if (S.fin) { TAB.ball(S, S.tab, b, dt); FIN.ball(S, b); circle(b, VAULT, 0.6, 260) && hit(100, VAULT.x, VAULT.y - 40); if (b.y < 570) b.x = Math.max(10 + R, Math.min(W - 10 - R, b.x)); continue; }
       if (!S.endT) TAB.ball(S, S.tab, b, dt); if (b.rail || b.hole) continue;
-      if (S.loose && Math.hypot(S.loose.x - b.x, S.loose.y - b.y) < 30) takeLoose(); HUNT.ball(S, b);
+      if (S.loose && Math.hypot(S.loose.x - b.x, S.loose.y - b.y) < 30) takeLoose(); if (HAT.ball(S, b, dt)) return;
+      if (S.line) S.line = S.line.filter((z) => { if (Math.hypot(z.x - b.x, z.y - b.y) > 20) return true; hit(50, z.x, z.y, true); Sfx.coin(); API.coinPop(z.x, z.y, 4); });
       if (!S.endT && !b.ghost) M.ball(S, b, S.turboT > 0);
       if (S.open) {   // cofre aberto puxa a bola que passa perto, cada vez de mais longe
         const far = 170 + Math.max(0, S.openT - 5) * 40;
@@ -298,7 +303,7 @@
     if (mode !== 'play') return;
     if (S.freeze > 0) { S.freeze -= dt; vfx(dt); return; }
     vfx(dt);
-    if (S.show > 0) { S.show -= dt; if (S.show <= 0) { S.show = 0; S.ease = 1.3; S.mark = 1.4; } hud(); return; }   // a carta está sendo mostrada
+    if (S.show > 0) { S.show -= dt; if (S.show <= 0) { S.show = 0; if (S.again) { S.again = false; S.intro = null; wait('vault'); } } hud(); return; }   // a carta está sendo mostrada
     if (S.endT > 0) {
       S.endT -= dt;
       if (S.endT <= 0) { finish(); return; }
@@ -306,9 +311,10 @@
     if (S.fin) { if (S.comboT > 0) { S.comboT -= dt; if (S.comboT <= 0) { S.combo = 0; S.mult = 1; } } TAB.step(S, S.tab, dt); M.step(S, dt); FIN.step(S, dt); hud(); return; }
     const g = (S.slow > 0 ? 0.3 : S.ease > 0 ? 1 - S.ease * 0.45 : 1) * dt;
 
+    if (S.trick) { HAT.play(S, dt, turn[1] - turn[0]); hud(); return; }
     if (S.tapT > 0) { S.tapT -= dt; if (S.tapT <= 0) jackpot(); hud(); return; }
     if (S.hold > 0) {
-      S.hold -= dt; if (S.glide) { const k = Math.min(1, Math.max(0, 1.15 - S.hold / TUNE.hold)), e = k * k * (3 - 2 * k), [x, y] = S.glide; VAULT.x = x + (S.v[0] - x) * e; VAULT.y = y + (S.v[1] - y) * e; if (S.hold <= 0) { VAULT.x = S.v[0]; VAULT.y = S.v[1]; S.glide = null; } }
+      S.hold -= dt; if (S.rain > 0) pour(dt); if (S.glide) { const k = Math.min(1, Math.max(0, 1.15 - S.hold / TUNE.hold)), e = k * k * (3 - 2 * k), [x, y] = S.glide; VAULT.x = x + (S.v[0] - x) * e; VAULT.y = y + (S.v[1] - y) * e; if (S.hold <= 0) { VAULT.x = S.v[0]; VAULT.y = S.v[1]; S.glide = null; } }
       M.step(S, dt); if (S.hold <= 0) { parts = parts.filter((p) => !p.coin); wait('vault'); } hud(); return;
     }
     if (S.ready) { S.readyT += dt; M.step(S, dt); hud(); return; }
@@ -317,7 +323,7 @@
     S.slow = Math.max(0, S.slow - dt);
     if (S.balls.length && !S.over && !S.endT) { S.dry += S.open ? 0 : g; if (S.loose) drift(g); else if (S.dry > TUNE.loose + (missing() > 1 ? 12 : 0)) setFree(); }
     for (const b of S.balls) b.aided = Math.max(0, (b.aided || 0) - g);
-    TAB.step(S, S.tab, g); M.step(S, g); HUNT.step(S, g); S.openT = S.open ? S.openT + g : 0;
+    TAB.step(S, S.tab, g); M.step(S, g); HAT.step(S, g); S.comet = Math.max(0, S.comet - g); if (S.line && S.comet <= 0) S.line = null; S.openT = S.open ? S.openT + g : 0;
     S.turboT = Math.max(0, S.turboT - g);
     if (S.launchT > 0) { S.launchT -= dt; if (S.launchT <= 0) wait('launch'); }
     S.saveT = Math.max(0, S.saveT - g);
@@ -328,7 +334,8 @@
   }
   // Move as bolas e solta as que ficaram presas.
   function roll(g) {
-    const n = Math.max(1, Math.ceil(g * 300)); for (let i = 0; i < n && !(S.tapT > 0) && !S.show; i++) sub(g / n);
+    const n = Math.max(1, Math.ceil(g * 300)); for (let i = 0; i < n && !(S.tapT > 0) && !S.show && !S.trick; i++) sub(g / n);
+    if (S.trick) return;
     for (const b of S.balls) {
       b.trail.push([b.x, b.y]); if (b.trail.length > 8) b.trail.shift();
       b.still = !b.rail && !b.hole && Math.hypot(b.vx, b.vy) < 22 && !flips.some((f) => f.on) ? b.still + g : 0;
@@ -379,7 +386,7 @@
     if (!S.launched) { ui.home(); return; } if (S.fin) S.balls = [];
     settle(false); ui.home();
   }
-  const hintNow = () => [...S.goals.filter((q) => q.got < q.n).map((q) => (q.src === '#' ? M.MATS[S.mat].hint : Levels.TELL[q.src])), ...(S.hunt && S.hunt.on && !S.caught ? [`${S.hunt.tell}.`] : [])].slice(0, 3).join(' ');
+  const hintNow = () => [...S.goals.filter((q) => q.got < q.n).map((q) => (q.src === '#' ? M.MATS[S.mat].hint : Levels.TELL[q.src])), ...(S.hat && !S.caught ? [`Acerte a cartola ${HAT.NEED} vezes para tentar a carta.`] : [])].slice(0, 3).join(' ');
   function pause() {
     if (mode !== 'play') return;
     mode = 'pause'; flips.forEach((_, i) => press(i, false)); ui.pause(S, hintNow());
@@ -392,7 +399,7 @@
   function showReady() {
     if (window.__noHud) return;
     const e = $('ready'), q = S && S.intro, on = S && S.ready && mode === 'play'; e.hidden = !on; if (!on) return;
-    e.innerHTML = `${q ? `<div>${q.small ? `<small>${q.small}</small>` : ''}<b>${q.title}</b>${q.need && S.rounds > 1 ? Scene.way(S.act, S.rounds, false, S.prize >= 0) : ''}${q.built ? `<p class="built">${q.built}</p>` : ''}${q.need ? Gems.list(q.need, q.where) : ''}${q.how ? `<p>${q.how}</p>` : ''}${q.news ? `<p>${q.news}</p>` : ''}${q.goal ? `<p class="aim">${q.goal}</p>` : ''}</div>` : ''}<strong>${S.ready === 'vault' ? 'Toque para soltar a bola' : 'Toque para lançar'}</strong>`;
+    e.innerHTML = `${q ? `<div>${q.small ? `<small>${q.small}</small>` : ''}<b>${q.title}</b>${q.need && S.rounds > 1 ? Scene.way(S.act, S.rounds, false, S.prize >= 0) : ''}${q.built ? `<p class="built">${q.built}</p>` : ''}${q.need ? Gems.list(q.need, q.where) : ''}${q.how ? `<p>${q.how}</p>` : ''}${q.news ? `<p>${q.news}</p>` : ''}${q.goal ? `<p class="aim">${q.goal}</p>` : ''}</div>` : ''}<strong>${'Escolha o lado!'}</strong>`;
   }
   const last = {};
   const put = (id, v) => { if (last[id] !== v) { last[id] = v; $(id).textContent = v; } };
@@ -400,10 +407,10 @@
     if (window.__noHud) return;
     put('score', ui.fmt(S.shown)); put('mult', S.turboT > 0 ? 'TURBO' : S.mult > 1 ? `x${S.mult}` : '');
     const full = S.open || S.tapT > 0, bar = full ? 1 : Math.round(S.fill * 100) / 100; if (last.bar !== bar) { last.bar = bar; $('fill').style.transform = `scaleX(${bar})`; $('meter').classList.toggle('full', full); $('meter').setAttribute('aria-label', full ? 'Jackpot liberado' : `Jackpot em ${Math.round(bar * 100)}%`); }
-    const acts = `${S.act}:${S.goals.map((q) => q.got)}:${S.hunt ? S.caught ? 2 : +S.hunt.on : -1}`;
+    const acts = `${S.act}:${S.goals.map((q) => q.got)}:${S.hat ? S.caught ? 9 : S.hat.got : -1}`;
     if (last.acts !== acts) {
       last.acts = acts; $('goal').setAttribute('aria-label', S.goals.map((q) => (q.got < q.n ? `Faltam ${Gems.say(q.c, q.n - q.got)}` : '')).filter(Boolean).join(', ') || 'Todos os diamantes');
-      $('acts').innerHTML = S.goals.map((q) => `<span class="need${q.got >= q.n ? ' ok' : ''}${q.pop ? ' pop' : ''}">${Gems.svg(q.c)}<b>${q.got >= q.n ? '✓' : q.n - q.got}</b></span>`).join('') + (S.hunt ? `<i class="${S.caught ? 'got' : S.hunt.on ? 'on' : ''}">${S.caught ? '✓' : '★'}</i>` : '');
+      $('acts').innerHTML = S.goals.map((q) => `<span class="need${q.got >= q.n ? ' ok' : ''}${q.pop ? ' pop' : ''}">${Gems.svg(q.c)}<b>${q.got >= q.n ? '✓' : q.n - q.got}</b></span>`).join('') + (S.hat ? `<i class="${S.caught ? 'got' : S.hat.got ? 'on' : ''}">${S.caught ? '✓' : '★'}</i>` : '');
       for (const q of S.goals) q.pop = false;
     }
     const dots = `${S.ballsLeft}/${S.lv.balls}`; if (last.balls !== dots) {
@@ -416,15 +423,17 @@
   function press(i, on) {
     if (on && mode !== 'play') return;
     if (on && S.tapT > 0) { tap(); return; }
-    if (on && S.ready) { releaseBall(); return; }
+    if (S && S.trick) { turn[i] = +on; return; }
+    if (on && S.ready) { releaseBall(i); return; }
     if (S && S.fin) { if (on) FIN.tap(S); return; }
     if (on && !flips[i].on) Sfx.tick();
     if (on && S.tab && !flips[i].on) TAB.shift(S.tab, i);
     for (const f of all()) if ((f.side ?? (f.dir > 0 ? 0 : 1)) === i) f.on = on;
   }
+  const turn = [0, 0];
   const KEYS = { ArrowLeft: 0, a: 0, ArrowRight: 1, d: 1 };
   addEventListener('keydown', (e) => {
-    if (e.key === ' ' && mode === 'play') { e.preventDefault(); if (!e.repeat) { if (S.tapT > 0) tap(); else if (S.ready) releaseBall(); else if (S.fin) FIN.tap(S); else for (const i of [0, 1]) press(i, true); } return; }
+    if (e.key === ' ' && mode === 'play') { e.preventDefault(); if (!e.repeat) { if (S.tapT > 0) tap(); else if (S.trick) HAT.key(S); else if (S.ready) releaseBall(); else if (S.fin) FIN.tap(S); else for (const i of [0, 1]) press(i, true); } return; }
     if (e.key in KEYS && !e.repeat) press(KEYS[e.key], true);
     if (e.key === 'Escape') pause();
   });
@@ -433,10 +442,14 @@
 
   // A mesa é o botão: a metade esquerda e a direita movem o flipper de cada lado. Os cantos de baixo mostram onde tocar.
   const cv = $('cv'), ctx = cv.getContext('2d'), fingers = new Map();
+  const spot = (e) => { const q = cv.getBoundingClientRect(); return [(e.clientX - q.left) / q.width * W, (e.clientY - q.top) / q.height * H]; };
+  $('stage').addEventListener('pointermove', (e) => { if (mode === 'play' && S.trick) HAT.move(S, ...spot(e)); });
+  for (const t of ['pointerup', 'pointercancel']) $('stage').addEventListener(t, () => { if (mode === 'play' && S.trick) HAT.up(S); });
   $('stage').addEventListener('pointerdown', (e) => {
     if (mode !== 'play') return;
     if (S.tapT > 0) { tap(); return; }
-    if (S.ready) { releaseBall(); return; }
+    if (S.trick) { $('stage').setPointerCapture(e.pointerId); HAT.down(S, ...spot(e)); return; }
+    if (S.ready) { releaseBall(e.clientX < innerWidth / 2 ? 0 : 1); return; }
     if (S.fin) { FIN.tap(S); return; }
     const i = e.clientX < innerWidth / 2 ? 0 : 1; $('stage').setPointerCapture(e.pointerId); fingers.set(e.pointerId, i); press(i, true);
   });
@@ -451,14 +464,15 @@
   }
   function vfx(dt) {
     S.shown += (S.score - S.shown) * Math.min(1, dt * 9); if (S.score - S.shown < 1) S.shown = S.score;
-    for (const p of parts) { p.t += dt; if (p.flat) { p.vx *= 1 - 1.6 * dt; p.vy += (190 - p.vy) * 2.2 * dt; } else p.vy += 520 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+    for (const p of parts) { p.t += dt; if (p.flat) { p.vx *= 1 - 1.6 * dt; p.vy += (190 - p.vy) * 2.2 * dt; } else if (p.smoke) { p.vx *= 1 - 3 * dt; p.vy *= 1 - 3 * dt; } else p.vy += 520 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     parts = parts.filter((p) => p.t < p.life);
     for (const f of floats) f.t += dt; floats = floats.filter((f) => f.t < 0.75);
     for (const f of flying) f.t += dt * 2; flying = flying.filter((f) => f.t < 1);
     for (const q of rings) q.t += dt * 2; rings = rings.filter((q) => q.t < 1);
     for (const q of bolts) q.t += dt * 3.5; bolts = bolts.filter((q) => q.t < 1);
     for (const w of words) { if (w.hold > 0 && w.t > 0.4) w.hold -= dt; else w.t += dt; } words = words.filter((w) => w.t < 0.9);
-    grow = Math.min(1, grow + dt / 1.1); if (S) S.gem = Math.max(0, S.gem - dt * 1.4);
+    grow = Math.min(1, grow + dt / 1.1); shake = Math.max(0, shake - dt * 22); flash = Math.max(0, flash - dt * 3.4); S.kick = S.kick.map((k) => Math.max(0, k - dt * 3));
+    const near = REDUCED ? 1 : S.tapT > 0 ? 1.12 : S.slow > 0 && S.open ? 1.2 : 1; zoom += (near - zoom) * Math.min(1, dt * 8); if (Math.abs(zoom - 1) < 0.002) zoom = 1; if (S) S.gem = Math.max(0, S.gem - dt * 1.4);
   }
 
   // ---------- Desenho ----------
@@ -512,19 +526,20 @@
   function draw() {
     if (!bg) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0); const place = S ? S.theme : save.stage; if (!sky || !S) scenery(place, levelNow());
-    ctx.drawImage(old || sky, 0, 0);
+    const zx = VAULT.x * scale * (1 - zoom) + (Math.random() - 0.5) * shake * 2 * scale, zy = VAULT.y * scale * (1 - zoom) + (Math.random() - 0.5) * shake * 2 * scale, z = S ? zoom * (1 + shake * 0.004) : 1;
+    ctx.setTransform(z, 0, 0, z, S ? zx : 0, S ? zy : 0); ctx.drawImage(old || sky, 0, 0);
     if (old) { ctx.globalAlpha = grow; ctx.drawImage(sky, 0, 0); ctx.globalAlpha = 1; if (grow >= 1) old = null; }   // o cenário novo aparece aos poucos
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.setTransform(scale * z, 0, 0, scale * z, S ? zx : 0, S ? zy : 0);
     for (const i of [0, 1]) corner(i, S && flips[i].on);
     const open = S && S.open;
     const hot = open || (S && (S.turboT > 0 || S.tapT > 0 || S.hold > 0 || S.fin));
-    const tick = Math.floor(clock * (REDUCED ? 0 : hot ? 1.6 : 0.8));
+    const tick = Math.floor(clock * (REDUCED ? 0 : S && (S.tapT > 0 || S.party) ? 8 : hot ? 1.6 : 0.8));
     BULBS.forEach(([x, y], i) => { if ((i + tick) % 3 === 0) spr(lamps[place], x, y, 20); });   // as apagadas já estão no fundo
     if (!S) { drawVault(0, false); return; }
 
-    TAB.under(S, S.tab, ctx, cv.width, cv.height, REDUCED ? 0 : clock); M.draw(S, ctx); drawVault(S.fill, open); HUNT.draw(S, ctx, cardImg.back, glowOf(), REDUCED ? 0 : clock); if (S.loose) drawLoose();
-    ctx.strokeStyle = '#fff';
-    for (const q of rings) { ctx.globalAlpha = (1 - q.t) * 0.55; ctx.lineWidth = 5 * (1 - q.t) + 1; ctx.beginPath(); ctx.arc(q.x, q.y, q.r * (1 - (1 - q.t) ** 2), 0, TAU); ctx.stroke(); }
+    if (S.trick) { flat(); HAT.scene(S, ctx, cardImg.back, glowOf(), REDUCED ? 0 : clock, REDUCED); drawRings(); drawParts(); drawFloats(); drawWords(); drawFlash(); return; }
+    TAB.under(S, S.tab, ctx, cv.width, cv.height, REDUCED ? 0 : clock); M.draw(S, ctx); drawVault(S.fill, open); HAT.draw(S, ctx, cardImg.back, glowOf(), REDUCED ? 0 : clock); if (S.loose) drawLoose();
+    if (S.party && S.hold > 0) drawRays(); drawRings();
     for (const q of bolts) {
       if (q.t < 0) continue;
       ctx.globalAlpha = 1 - q.t; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(q.x, q.y);
@@ -538,38 +553,59 @@
       const [tx, ty] = tip(f);
       for (const [w, c] of [[FR * 2 + 5, '#2b0a4a'], [FR * 2, '#c9780e'], [FR * 2 - 4, '#ffdc50'], [5, '#5a1f9a']]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(tx, ty); ctx.stroke(); }
     }
-    for (const p of parts) {
-      if (p.coin) spr(coinSpr, p.x, p.y, 24, p.r / 9);
-      else if (p.flat) { const z = p.flat + p.t * 7; ctx.globalAlpha = Math.min(1, (p.life - p.t) * 4); ctx.save(); ctx.translate(p.x + Math.sin(z) * 5, p.y); ctx.rotate(Math.sin(z * 0.6) * 0.9); ctx.scale(1, 0.25 + 0.75 * Math.abs(Math.cos(z))); note(ctx, p.r, p.r * 0.5); ctx.restore(); ctx.globalAlpha = 1; }
-      else { ctx.globalAlpha = 1 - p.t / p.life; disc(ctx, p.x, p.y, p.r, p.color); ctx.globalAlpha = 1; }
-    }
+    for (const i of [0, 1]) drawCannon(i); drawLine(); drawParts();
     for (const f of flying) if (f.t > 0) { const e = f.t * f.t; ctx.save(); ctx.translate(f.x + (f.to[0] - f.x) * e, f.y + (f.to[1] - f.y) * e); Gems.draw(ctx, f.c, 1.05 - e * 0.3); ctx.restore(); }
-    ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#2b0a4a';
-    for (const f of floats) { const z = f.n >= 1000 ? 22 : f.n >= 250 ? 18 : 14, t = `+${ui.fmt(f.n)}`; ctx.globalAlpha = Math.min(1, (0.75 - f.t) * 4); ctx.font = `700 ${z}px Fredoka, sans-serif`; ctx.lineWidth = z * 0.32; ctx.fillStyle = f.n >= 1000 ? '#ffdc50' : f.n >= 250 ? '#ffe98a' : '#fff'; ctx.strokeText(t, f.x, f.y - f.t * 34); ctx.fillText(t, f.x, f.y - f.t * 34); ctx.globalAlpha = 1; }
-    if (S.fin) FIN.draw(S, ctx, REDUCED ? 0 : clock, (x, y) => { ctx.save(); ctx.translate(x, y); const im = cardImg.back; if (im.complete && im.naturalWidth) ctx.drawImage(im, -14, -19, 28, 38); ctx.restore(); });
+    drawFloats();
+    if (S.fin) FIN.draw(S, ctx, REDUCED ? 0 : clock);
     drawBalls(false); TAB.over(S, S.tab, ctx, REDUCED ? 0 : clock); drawBalls(true);
-    if (S.ready) {   // a bola espera o toque, pulsando
-      const [x, y] = S.ready === 'vault' ? [VAULT.x, VAULT.y] : [S.tab.side ? 378 : 22, 480], k = (clock * 1.3) % 1;
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(x, y, 14 + k * 34, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
-      drawBall(ctx, x, y, R + 2, skinOf(), false);
-    }
     if (S.tapT > 0) {
-      ctx.fillStyle = 'rgba(43,10,74,.78)'; ctx.fillRect(-20, -20, W + 40, H + 40);
-      drawVault(0, true);
+      ctx.fillStyle = 'rgba(43,10,74,.66)'; ctx.fillRect(-60, -60, W + 120, H + 120);
+      drawRays(); drawVault(0, true); drawRings();
       for (const p of parts) if (p.coin) spr(coinSpr, p.x, p.y, 24, p.r / 9);
-      ctx.lineWidth = 12; ctx.strokeStyle = '#2b0a4a'; ctx.fillStyle = '#fff';
-      const k = 1 + (REDUCED ? 0 : Math.sin(clock * 6) * 0.02);
+      flat(); ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = '#2b0a4a'; ctx.fillStyle = '#fff';
+      const k = 1 + (REDUCED ? 0 : Math.sin(clock * 22) * 0.05);
       ctx.save(); ctx.translate(200, 420); ctx.scale(k, k); ctx.font = '700 44px Fredoka, sans-serif'; ctx.fillStyle = '#ffdc50'; ctx.strokeText('TOQUE RÁPIDO!', 0, 0); ctx.fillText('TOQUE RÁPIDO!', 0, 0); ctx.restore();
       ctx.fillStyle = '#3a0d60'; ctx.beginPath(); ctx.roundRect(60, 446, 280, 30, 15); ctx.fill();
       ctx.fillStyle = '#f7bb2c'; ctx.beginPath(); ctx.roundRect(65, 451, Math.max(20, 270 * S.taps / TUNE.tapMax), 20, 10); ctx.fill();
-      ctx.font = '700 30px Fredoka, sans-serif'; ctx.lineWidth = 9; ctx.strokeStyle = '#2b0a4a'; ctx.fillStyle = '#fff'; ctx.strokeText(ui.fmt(S.pot), 200, 516); ctx.fillText(ui.fmt(S.pot), 200, 516);
+      big(`+${ui.fmt(S.pot)}`, 200, 524, 34 + S.taps * 1.4, '#ffe98a');
     }
-    drawWords(); if (S.show > 0) drawCard();
+    if (S.hold > 0 && S.party) { flat(); const t = TUNE.party - S.hold, k = Math.min(1, t / 1.1), v = S.win * (1 - (1 - k) ** 3); big(`+${ui.fmt(v)}`, 200, 392, REDUCED ? 52 : 44 + k * 16 + Math.abs(Math.sin(t * 14)) * (1 - k) * 8, '#ffdc50'); }
+    drawWords(); if (S.show > 0) { flat(); drawCard(); } drawFlash();
+  }
+  const flat = () => ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  function big(t, x, y, size, c) { ctx.font = `700 ${size}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.3; ctx.strokeStyle = '#2b0a4a'; ctx.fillStyle = c; ctx.strokeText(t, x, y); ctx.fillText(t, x, y); }
+  function drawFlash() { if (flash <= 0) return; flat(); ctx.globalAlpha = Math.min(1, flash) * 0.6; ctx.fillStyle = '#fff8dc'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  function drawRings() { ctx.strokeStyle = '#fff'; for (const q of rings) { ctx.globalAlpha = (1 - q.t) * (q.r > 100 ? 0.8 : 0.55); ctx.lineWidth = (q.r > 100 ? 10 : 5) * (1 - q.t) + 1; ctx.beginPath(); ctx.arc(q.x, q.y, q.r * (1 - (1 - q.t) ** 2), 0, TAU); ctx.stroke(); } ctx.globalAlpha = 1; }
+  // Raios de luz que saem do Coelho no jackpot.
+  function drawRays() { ctx.fillStyle = '#ffe98a'; for (let i = 0; i < 14; i++) { const a = i * TAU / 14 + (REDUCED ? 0 : clock * 0.8); ctx.globalAlpha = i % 2 ? 0.1 : 0.2; ctx.beginPath(); ctx.moveTo(VAULT.x, VAULT.y); ctx.arc(VAULT.x, VAULT.y, 640, a, a + 0.22); ctx.fill(); } ctx.globalAlpha = 1; }
+  function drawParts() {
+    for (const p of parts) {
+      if (p.coin) spr(coinSpr, p.x, p.y, 24, p.r / 9);
+      else if (p.flat) { const z = p.flat + p.t * 7; ctx.globalAlpha = Math.min(1, (p.life - p.t) * 4); ctx.save(); ctx.translate(p.x + Math.sin(z) * 5, p.y); ctx.rotate(Math.sin(z * 0.6) * 0.9); ctx.scale(1, 0.25 + 0.75 * Math.abs(Math.cos(z))); note(ctx, p.r, p.r * 0.5); ctx.restore(); ctx.globalAlpha = 1; }
+      else if (p.smoke) { const k = p.t / p.life; ctx.globalAlpha = (1 - k) * 0.55; disc(ctx, p.x, p.y, p.r * (1 + k * 1.6), '#fff'); ctx.globalAlpha = 1; }
+      else { ctx.globalAlpha = 1 - p.t / p.life; disc(ctx, p.x, p.y, p.r, p.color); ctx.globalAlpha = 1; }
+    }
+  }
+  function drawFloats() {
+    ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#2b0a4a';
+    for (const f of floats) { const z = f.n >= 1000 ? 22 : f.n >= 250 ? 18 : 14, t = `+${ui.fmt(f.n)}`; ctx.globalAlpha = Math.min(1, (0.75 - f.t) * 4); ctx.font = `700 ${z}px Fredoka, sans-serif`; ctx.lineWidth = z * 0.32; ctx.fillStyle = f.n >= 1000 ? '#ffdc50' : f.n >= 250 ? '#ffe98a' : '#fff'; ctx.strokeText(t, f.x, f.y - f.t * 34); ctx.fillText(t, f.x, f.y - f.t * 34); ctx.globalAlpha = 1; }
+  }
+  // Fila de moedas de cada canhão: as duas à espera do toque, só a escolhida depois.
+  function drawLine() { const L = S.ready ? [0, 1].flatMap((i) => lineOf(i)) : S.line || []; L.forEach((z, i) => spr(coinSpr, z.x, z.y, 24, 0.66 + (REDUCED ? 0 : Math.sin(clock * 5 - (i % LINE.length) * 0.7) * 0.1))); }
+  // Canhão preso no canto da mesa. Carregado, mostra a bola na boca e pulsa; ao disparar, recua.
+  function drawCannon(i) {
+    const m = i ? -1 : 1, load = !!S.ready && mode === 'play', p = load && !REDUCED ? 1 + Math.sin(clock * 6 + i * 3) * 0.06 : 1, [mx, my] = MOUTH(i), back = S.kick[i] ** 2 * 9;
+    if (load) { const k = (clock * 1.3 + i * 0.5) % 1; ctx.strokeStyle = '#ffe98a'; ctx.lineWidth = 5; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(mx, my, 14 + k * 30, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+    ctx.save(); ctx.translate(i ? 379 : 21, 572); ctx.scale(m, 1); ctx.rotate(0.17); ctx.translate(0, back); ctx.scale(p, p); const box = (x, y, w, h, r, f) => { ctx.fillStyle = f; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); };
+    box(-13, -36, 26, 48, 7, '#2b0a4a'); box(-10.5, -33, 21, 43, 5, '#7a35d2'); box(-10.5, -33, 7, 43, 4, '#a872ff'); box(-12, -14, 24, 5, 2, '#ffd54a');
+    if (load) drawBall(ctx, 0, -39, R + 1, skinOf(), false); box(-15.5, -40, 31, 11, 5, '#2b0a4a'); box(-13, -37.8, 26, 6.6, 3, '#ffd54a'); box(-13, -37.8, 26, 2.4, 2, '#fff3b8'); ctx.restore();
+    disc(ctx, i ? 379 : 21, 576, 12.5, '#2b0a4a'); disc(ctx, i ? 379 : 21, 576, 10, '#f0a81c'); disc(ctx, i ? 379 : 21, 576, 6, '#fff3b8'); disc(ctx, i ? 379 : 21, 576, 3, '#c9780e');
+    if (S.kick[i] > 0.5) { ctx.globalAlpha = S.kick[i]; for (const [r, c] of [[34, '#ffb02e'], [22, '#ffe98a'], [12, '#fff']]) { ctx.fillStyle = c; ctx.beginPath(); for (let a = 0; a < 16; a++) { const q = a * TAU / 16, z = r * (a % 2 ? 0.5 : 1); ctx.lineTo(mx + Math.cos(q) * z, my - 6 + Math.sin(q) * z); } ctx.fill(); } ctx.globalAlpha = 1; }
   }
   function drawWords() {
     ctx.setTransform(scale, 0, 0, scale, 0, 0); ctx.textAlign = 'center'; ctx.lineJoin = 'round';
     for (const w of words) {
-      const k = REDUCED ? 1 : Math.min(1, 0.8 + w.t * 2);
+      const k = REDUCED ? 1 : w.big ? (w.t < 0.1 ? 0.4 + w.t * 9 : 1.3 - Math.min(0.3, (w.t - 0.1) * 3)) : Math.min(1, 0.8 + w.t * 2);
       ctx.save(); ctx.globalAlpha = Math.min(1, (0.9 - w.t) * 4); ctx.translate(w.x, w.y - w.t * 14); ctx.rotate(w.rot * 0.6); ctx.scale(k, k);
       ctx.font = `700 ${w.size}px Fredoka, sans-serif`; const fit = Math.min(1, 330 / ctx.measureText(w.txt).width); ctx.scale(fit, fit); const q = ctx.createLinearGradient(0, -w.size * 0.75, 0, w.size * 0.1); q.addColorStop(0, '#fff'); q.addColorStop(0.45, w.color === '#fff' ? '#ffe98a' : w.color); q.addColorStop(1, w.color === '#fff' || w.color === '#ffe98a' ? '#c9780e' : w.color);
       for (const [z, k] of [[0.42, '#2b0a4a'], [0.16, '#a8460a']]) { ctx.lineWidth = w.size * z; ctx.strokeStyle = k; ctx.strokeText(w.txt, 0, 0); } ctx.fillStyle = q; ctx.fillText(w.txt, 0, 0); ctx.restore();
@@ -595,7 +631,7 @@
     if (pics[i]) return pics[i]; const c = document.createElement('canvas'); c.width = c.height = 120; const g = c.getContext('2d'); g.scale(120 / 26, 120 / 26); const t = clock; clock = 0; drawBall(g, 13, 13, 10, meta.SKINS[i], false); clock = t; return (pics[i] = c.toDataURL());
   }
   function drawBalls(high) {
-    const hot = S.turboT > 0;
+    const hot = S.turboT > 0 || S.comet > 0;
     for (const b of S.balls) {
       if (b === S.held || !!b.rail !== high) continue; if (b.hole) { ctx.globalAlpha = Math.max(0, b.hole.t * 1.6 - 0.2); drawBall(ctx, b.x, b.y, R * 0.7, skinOf(), false); ctx.globalAlpha = 1; continue; }
       const fire = hot;
@@ -610,7 +646,7 @@
     const x = i ? 282 : 0, y = 580 + (on ? 5 : 0), put = (s) => s && ctx.drawImage(s.corners[i], x, y, s.corners[i].width / scale, s.corners[i].height / scale);
     if (old) { put(old); ctx.globalAlpha = grow; put(sky); ctx.globalAlpha = 1; } else put(sky);
     if (on) { ctx.save(); ctx.translate(0, 5); ctx.globalAlpha = 0.28; ctx.fillStyle = '#fff'; Scene.cap(ctx, i); ctx.fill(); ctx.restore(); }
-    if (S && S.ready === 'launch') {   // antes de lançar, uma seta lembra que ali se toca
+    if (S && S.ready) {   // antes de lançar, uma seta lembra que ali se toca
       const d = i ? 1 : -1, cx = i ? 340 : 60, k = REDUCED ? 0 : Math.sin(clock * 4) * 3, P = (r) => poly(ctx, [[cx + d * (13 + r + k), 672], [cx - d * (9 + r * 0.6 - k), 672 - 14 - r], [cx - d * (9 + r * 0.6 - k), 672 + 14 + r]], r ? '#2b0a4a' : '#fff'); P(5); P(0);
     }
   }
@@ -628,14 +664,14 @@
     if (t > 0.6 && !out) { ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#2b0a4a'; ctx.fillStyle = '#fff'; ctx.font = '700 30px Fredoka, sans-serif'; ctx.lineWidth = 9; ctx.strokeText(q.name, 200, 446); ctx.fillText(q.name, 200, 446); ctx.font = '700 18px Fredoka, sans-serif'; ctx.lineWidth = 7; ctx.fillStyle = glowOf(); ctx.strokeText(`Carta ${RARITY[q.rarity].name.toLowerCase()}`, 200, 472); ctx.fillText(`Carta ${RARITY[q.rarity].name.toLowerCase()}`, 200, 472); }
   }
   function drawVault(charge, open) {
-    const { x, y } = VAULT, r = VAULT.r + (S && S.tapT > 0 ? S.taps * 0.9 + 6 : S && S.hold > 0 ? (S.hold < 0.45 ? 3 : 2) : 0);
+    const { x, y } = VAULT, r = VAULT.r + (S && S.tapT > 0 ? S.taps * 2 + 8 : S && S.party ? 10 : 0);
     if (open) for (let i = 0; i < 12; i++) {
-      const a = i * TAU / 12 + clock * 0.25;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r + 16, a, a + 0.26); ctx.fillStyle = '#ffe98a'; ctx.fill();
+      const a = i * TAU / 12 + clock * 0.8;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r + 20 + (REDUCED ? 0 : Math.sin(clock * 8) * 4), a, a + 0.26); ctx.fillStyle = '#ffe98a'; ctx.fill();
     }
     const lv = levelNow(), k = r / 36;
     spr(ringSpr[lv ? lv === 3 ? 2 : 1 : 0], x, y, 112, k);
-    if (faceSpr) spr(faceSpr, x, y, 72, (r - 7) / 36 * (open && !REDUCED ? 1 + Math.sin(clock * 5) * 0.03 : 1));
+    if (faceSpr) spr(faceSpr, x, y, 72, (r - 7) / 36 * (open && !REDUCED ? 1 + Math.sin(clock * 14) * 0.05 : 1));
     ctx.lineCap = 'butt'; ctx.lineWidth = 7; ctx.strokeStyle = '#2b0a4a'; ctx.beginPath(); ctx.arc(x, y, r - 4, 0, TAU); ctx.stroke();
     ctx.lineCap = 'butt'; ctx.lineWidth = 5; ctx.strokeStyle = '#4dff6a'; ctx.beginPath(); ctx.arc(x, y, r - 4, -Math.PI / 2, -Math.PI / 2 + TAU * (open ? S.tapT > 0 ? S.tapT / TUNE.tapTime : 1 : charge)); ctx.stroke();
     if (S && !S.fin) for (let i = 0; i < MEDALS; i++) {   // uma joia por jackpot ganho; o próximo pulsa
@@ -648,14 +684,14 @@
   // O que as mecânicas podem usar do núcleo.
   const API = {
     W, VAULT, TAU, get S() { return S; }, hit, word, burst, circle, rect, size, power: usePower, sfx: (k) => Sfx.table(k), badge: (g, t, x, y, k) => { g.save(); g.translate(x, y); g.scale(k, k); Scene.badge(g, t); g.restore(); }, disc, collect, sprite, far: (x, y, [a, b, c, d]) => { const [qx, qy] = nearest(x, y, a, b, c, d); return Math.hypot(x - qx, y - qy); }, sees: (a, b, c, d) => TAB.sees(S.tab, a, b, c, d), say: banner, card: () => Sfx.card(), gem: (n) => Sfx.gem(n), got: gotCard,
-    hunt: (o) => HUNT.part(S, o), broke: (p) => HUNT.broke(S, p), put: spr, scale: () => scale,
+    rarity: (S) => LIST[S.prize].rarity, freeze: (t) => { S.freeze = Math.max(S.freeze, t); }, big: (t) => { words = []; word(t, 200, 330, 40, '#ffe98a', 0.4); }, bad: () => Sfx.bad(), coelho: (x, y, k) => { spr(ringSpr[levelNow() ? 1 : 0], x, y, 112, k); if (faceSpr) spr(faceSpr, x, y, 72, k); }, shot: () => Sfx.shot(), back: () => { S.intro = null; wait('vault'); }, ballAt: (x, y) => drawBall(ctx, x, y, R + 3, skinOf(), false), put: spr, scale: () => scale,
     ring: (x, y, r) => rings.push({ x, y, t: 0, r }), fx: (k, broke, n) => Sfx.smash(k, broke, n), poly: (pts, f) => poly(ctx, pts, f), gemAt: (c, x, y, k) => { ctx.save(); ctx.translate(x, y); Gems.draw(ctx, c, k); ctx.restore(); },
     coinPop: (x, y, n = 1) => { for (let i = 0; i < Math.ceil(n * 0.2) && parts.length < 60; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2, v = 90 + Math.random() * 90; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.35 + Math.random() * 0.35, coin: true, r: 6 + Math.random() * 3 }); } }
   };
-  const TAB = Table(API), M = Blocks(API), HUNT = Hunt(API);
+  const TAB = Table(API), M = Blocks(API), HAT = Hat(API);
   const FIN = Final({
     big: (t) => { words = []; word(t, 200, 330, 44, '#ffe98a'); words[0].hold = 0.9; }, pop: (p) => { if (!p.out) M.crash(S, p); hit(100, p.x, p.y, true); API.coinPop(p.x, p.y, 6); }, roll, circle, drop: () => Sfx.place(), hold: (x, y) => drawBall(ctx, x, y, R + 2, skinOf(), false),
-    prize(x, y, q, id) { hit(0, x, y, true); floats.pop(); word(id === 'c' ? 'Carta!' : `+${ui.fmt(q.pts)}`, Math.max(90, Math.min(310, x)), 470, id === 'x' ? 50 : 36, '#ffe98a'); rings.push({ x, y, t: 0, r: 70 }); for (let i = 0; i < (id === 'x' ? 16 : 7); i++) API.coinPop(x, y, 5); if (id === 'x') Sfx.jackpot(); else Sfx.upgrade(); if (id === 'c') gotCard(x, y); }
+    prize(x, y, q, id) { hit(0, x, y, true); floats.pop(); word(`+${ui.fmt(q.pts)}`, Math.max(90, Math.min(310, x)), 470, id === 'x' ? 50 : 36, '#ffe98a'); rings.push({ x, y, t: 0, r: 70 }); for (let i = 0; i < (id === 'x' ? 16 : 7); i++) API.coinPop(x, y, 5); if (id === 'x') Sfx.jackpot(); else Sfx.upgrade(); }
   });
 
   const ui = Screens({
@@ -671,7 +707,7 @@
   new ResizeObserver(resize).observe($('stage'));
   resize(); ui.home(); document.fonts?.ready.then(() => { delete pics[4]; });
   const test = new URLSearchParams(location.search).has('teste');
-  if (test) window.__pj = { TUNE, M, TAB, FIN, HUNT, takeLoose, setFree, missing, share, hit, got: gotCard, collect, vault: () => VAULT, round(r) { S.act = r; round(); S.glide = null; VAULT.x = S.v[0]; VAULT.y = S.v[1]; }, power: usePower, save, finish, targets, releaseBall, ui, meta, tap, start, step, press, draw, flips, get S() { return S; }, get mode() { return mode; }, get lite() { return lite; }, pace };
+  if (test) window.__pj = { TUNE, M, TAB, FIN, HAT, takeLoose, setFree, missing, share, hit, got: gotCard, collect, vault: () => VAULT, round(r) { S.act = r; round(); S.glide = null; VAULT.x = S.v[0]; VAULT.y = S.v[1]; }, power: usePower, save, finish, targets, releaseBall, ui, meta, tap, start, step, press, draw, flips, get S() { return S; }, get mode() { return mode; }, get lite() { return lite; }, pace };
   if (!test) requestAnimationFrame(loop);
   history.pushState(1, ''); addEventListener('popstate', () => {
     if (mode === 'play') pause(); else if (!ui.back(mode)) { history.back(); return; }

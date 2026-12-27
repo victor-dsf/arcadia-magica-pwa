@@ -35,7 +35,7 @@ window.Table = (G) => {
   // ---------- Diamantes da mesa ----------
   const goal = (S, k) => (S.fin || S.over ? null : S.goals.find((q) => q.src === k && q.got < q.n));
   function pay(S, o, x = o.x, y = o.y) {
-    const q = goal(S, o.k); o.n = 0; G.ring(x, y, 34); if (o.k !== 'L') G.hunt(o);
+    const q = goal(S, o.k); o.n = 0; G.ring(x, y, 34); 
     if (q) G.collect(q.c, x, y); else { G.hit(o.k === 'G' ? 150 : 400, x, y); G.coinPop(x, y, 8); }
   }
   const open = (T) => { for (const o of T.parts) if (o.k === 'D' && !o.open) { o.open = true; o.hit = 1; T.opened = true; } };
@@ -47,7 +47,7 @@ window.Table = (G) => {
       if (o.k === 'o') { o.t += g; const x = o.x0 + Math.sin(o.t * 0.9) * o.amp; o.v = g ? (x - o.x) / g : 0; o.x = x; }
       if (o.k === 'c') { o.spd += (2.4 - o.spd) * Math.min(1, g); o.a += o.spd * g * (o.x0 > 200 ? -1 : 1); }
       if (o.k === 'W') { o.t += g; o.f = o.osc ? Math.sin(o.t * 0.8) : 1; }
-      if (o.k === 'G' && o.spin > 0) { const was = Math.floor(o.a); o.a += o.spin * g; o.spin -= o.spin * 1.5 * g + g; if (Math.floor(o.a) > was) { G.sfx('spin'); G.hit(40, o.x, o.y, true); if (++o.n >= SPIN) pay(S, o); else G.hunt(o); } }
+      if (o.k === 'G' && o.spin > 0) { const was = Math.floor(o.a); o.a += o.spin * g; o.spin -= o.spin * 1.5 * g + g; if (Math.floor(o.a) > was) { G.sfx('spin'); G.hit(40, o.x, o.y, true); if (++o.n >= SPIN) pay(S, o); } }
       if (o.k === 'T' && o.wait > 0) { o.wait -= g; if (o.wait <= 0) { o.wait = 0; for (const z of o.list) z.down = false; } }
       if ((o.k === 'L' || o.k === 'U') && o.wait > 0) { o.wait -= g; if (o.wait <= 0) { o.wait = 0; for (const z of o.list) z.on = false; } }
     }
@@ -95,7 +95,7 @@ window.Table = (G) => {
       else if (k === 'I') { if (G.circle(b, o, 0.6, 60) && o.cd <= 0) { o.cd = 0.2; o.hit = 0.6; G.hit(30, o.x, o.y, true); } }
       else if (k === 'B') {
         if (!G.circle(b, o, 0.6, 330) || o.cd > 0) continue;
-        o.cd = 0.12; o.hit = 1; G.sfx('bump'); G.hit(100, o.x, o.y, true); if (!goal(S, 'B')) { o.n = 0; G.hunt(o); } else if (++o.n >= HITS) pay(S, o); else G.hunt(o);
+        o.cd = 0.12; o.hit = 1; G.sfx('bump'); G.hit(100, o.x, o.y, true); if (!goal(S, 'B')) { o.n = 0; } else if (++o.n >= HITS) pay(S, o);
       }
       else if (k === 'T') {
         for (const z of o.list) if (!z.down && G.rect(b, { x: z.x, y: z.y, w: o.w, h: o.h }, 0.6, 140) && !S.endT) {
@@ -112,7 +112,7 @@ window.Table = (G) => {
       else if (k === 'G') { if (Math.abs(b.x - o.x) < o.w / 2 && Math.abs(b.y - o.y) < 7 && o.cd <= 0 && Math.abs(b.vy) > 40) { o.cd = 0.25; o.hit = 1; o.spin = Math.min(16, (o.spin || 0) + Math.abs(b.vy) / 60); } }
       else if (k === 'L') {
         if (o.wait > 0) continue;
-        for (const z of o.list) if (!z.on && Math.hypot(b.x - z.x, b.y - z.y) < 17) { z.on = true; z.hit = 1; G.sfx('lane'); G.hit(120, z.x, z.y, true); G.hunt(o); if (o.list.every((y) => y.on)) { o.wait = 1.4; pay(S, o); } }
+        for (const z of o.list) if (!z.on && Math.hypot(b.x - z.x, b.y - z.y) < 17) { z.on = true; z.hit = 1; G.sfx('lane'); G.hit(120, z.x, z.y, true); if (o.list.every((y) => y.on)) { o.wait = 1.4; pay(S, o); } }
       }
       else if (k === 'W') { if (Math.abs(b.x - o.x - o.w / 2) < o.w / 2 && Math.abs(b.y - o.y - o.h / 2) < o.h / 2) { b.vx += o.ax * o.f * dt; b.vy += o.ay * o.f * dt; } }
       else if (k === 'R') {
@@ -195,7 +195,7 @@ window.Table = (G) => {
   }
   const gemAt = (g, S, o, x, y, k) => { const q = goal(S, o.k); if (q) G.gemAt(q.c, x, y, k); return !!q; };
   function under(S, T, g, w, h, time) {
-    if (!T) return; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(base(T, w, h), 0, 0); g.restore(); const Q = LOOK[T.st], [c, l] = Q.tint; g.lineCap = g.lineJoin = 'round';
+    if (!T) return; g.save(); const m = g.getTransform(), z = m.a * 400 / w; g.setTransform(z, 0, 0, z, m.e, m.f); g.drawImage(base(T, w, h), 0, 0); g.restore(); const Q = LOOK[T.st], [c, l] = Q.tint; g.lineCap = g.lineJoin = 'round';
     for (const o of T.parts) {
       const z = 1 + o.hit * 0.12, k = o.k;
       if (k === 'W') { g.strokeStyle = T.st === 4 ? 'rgba(255,220,120,.55)' : 'rgba(230,250,255,.5)'; g.lineWidth = 3; const vert = Math.abs(o.ay) > Math.abs(o.ax), s = Math.sign(vert ? o.ay : o.ax * o.f), L = vert ? o.h : o.w, n = Math.floor(L / 44); g.globalAlpha = Math.min(1, Math.abs(o.f)); g.beginPath(); for (let i = 0; i < n; i++) { const p = (((i * L / n + time * 34 * s) % L) + L) % L, x = vert ? o.x + o.w / 2 : o.x + p, y = vert ? o.y + p : o.y + o.h / 2; if (p < 8 || p > L - 8) continue; if (vert) { g.moveTo(x - 8, y - 5 * s); g.lineTo(x, y + 3 * s); g.lineTo(x + 8, y - 5 * s); } else { g.moveTo(x - 5 * s, y - 8); g.lineTo(x + 3 * s, y); g.lineTo(x - 5 * s, y + 8); } } g.stroke(); g.globalAlpha = 1; }

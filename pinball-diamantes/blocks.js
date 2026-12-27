@@ -66,7 +66,7 @@ window.Blocks = (G) => {
     const next = (f) => S.blocks.filter((z) => !z.out && z !== p && f(Math.abs(z.c - p.c), Math.abs(z.r - p.r), z));
     if (p.mat === 'porco') { S.score += 100; G.coinPop(p.x, p.y, 8); }
     if (p.gem >= 0) G.collect(p.gem, p.x, p.y);
-    G.broke(p); if (S.fin) return;
+    if (S.fin) return;
     if (p.kind === 'star') G.power(p.x, p.y);
     if (p.kind === 're') { p.wait = 8; return; }
     if (p.kind === 'key') { for (const z of S.blocks) if (z.lock) { z.lock = false; z.hit = 1; G.ring(z.x, z.y, 30); } G.word('Destrancou!', 200, 540, 30, '#ffe98a'); G.fx('key'); }
