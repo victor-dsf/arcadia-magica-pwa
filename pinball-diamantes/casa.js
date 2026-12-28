@@ -134,25 +134,39 @@ window.Casa = (() => {
       win: '<circle cx="200" cy="98" r="80" fill="#062c34"/><circle cx="200" cy="98" r="70" fill="#7f9a9e"/><circle cx="200" cy="98" r="52" fill="#4d6a70"/><g stroke="#d6a13a" stroke-width="8" stroke-linecap="round"><path d="M200 58V138M160 98H240M172 70L228 126M228 70L172 126"/></g><circle cx="200" cy="98" r="14" fill="#d6a13a"/><g fill="#d8e6da"><rect x="18" y="60" width="34" height="324"/><rect x="348" y="60" width="34" height="324"/><rect x="8" y="46" width="54" height="16" rx="3"/><rect x="338" y="46" width="54" height="16" rx="3"/></g><path d="M28 64V384M41 64V384M359 64V384M372 64V384" stroke="#7f9a9e" stroke-width="3"/>',
       deck: tiles('#ffe9a0', 0.07) })
   ];
-  const back = (h) => (memo[`b${h}`] ||= uri(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1440" viewBox="0 0 400 720">${BACK[h]}</svg>`));
+  const back = (h, demo) => { const d = planOf(h) && deco(h, demo), k = d ? `b${h}${d.wall}${d.floor}${d.win}` : `b${h}`; return (memo[k] ||= uri(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1440" viewBox="0 0 400 720">${d ? Planta.backdrop(d) : BACK[h]}</svg>`)); };
 
   // ---------- Estado ----------
   // house: casas compradas. own: estilos comprados de cada móvel. use: estilo em uso. spot: ordem dos móveis em SPOTS. best: recorde de diamantes. free: atalho de teste que põe todas à venda.
   let save = null, persist = () => {};
-  const fresh = () => ({ v: 2, house: {}, own: {}, use: {}, spot: {}, best: {}, free: false });
+  // deco: parede, piso e janela em uso; paint: as opções compradas. Só nas casas com planta fixa (casa-planta.js).
+  const fresh = () => ({ v: 2, house: {}, own: {}, use: {}, spot: {}, best: {}, deco: {}, paint: {}, free: false });
+  const planOf = (h) => Planta.PLANS[h], bestKey = (h) => (planOf(h) ? `p${h}` : h), best = (h) => D().best[bestKey(h)] || 0, center = (h) => planOf(h)?.v || V;   // regra nova, recorde novo
+  // Demonstração da aba Teste: decora de graça, só na memória.
+  const trial = { use: {}, deco: {} }, deco = (h, demo) => ({ wall: 0, floor: 0, win: 0, ...((demo ? trial.deco[h] : null) || D().deco?.[h]) });
+  const styleOf = (id, demo) => (demo ? trial.use[id] : null) ?? D().use[id] ?? (demo ? HOUSES[houseOf(id)].items.indexOf(id) % 3 : null);
   function bind(s, p) { save = s; persist = p; if (!s.casa || s.casa.v !== 2) s.casa = fresh(); }   // v 1 era o protótipo com cartas e ouro próprio
   const D = () => save.casa, reset = () => { save.casa = fresh(); persist(); };
   const open = (h) => !h || save.all || D().free || (save.done[h - 1] || 0) >= Levels.PER, mine = (h) => !!D().house[h];
   const built = (id) => D().use[id] != null, count = (h) => HOUSES[h].items.filter(built).length, ready = (h) => mine(h) && count(h) === HOUSES[h].items.length;
   const houseOf = (id) => HOUSES.findIndex((q) => q.items.includes(id));
   const order = (h) => { const s = D().spot[h]; return s && s.length === SPOTS.length ? s : HOUSES[h].items.slice(0, SPOTS.length); };
-  const where = (id) => { const k = order(houseOf(id)).indexOf(id); return k < 0 ? RUG : SPOTS[k]; };
+  const where = (id) => { const P = planOf(houseOf(id)); if (P) return P.at[id]; const k = order(houseOf(id)).indexOf(id); return k < 0 ? RUG : SPOTS[k]; };
   function swap(a, b) { const h = houseOf(a), L = [...order(h)], i = L.indexOf(a), j = L.indexOf(b); if (i < 0 || j < 0) return false; [L[i], L[j]] = [L[j], L[i]]; D().spot[h] = L; persist(); return true; }
   const price = (id, s = 0) => HOUSES[houseOf(id)].piece * (s === 3 ? 4 : 1), has = (id, s) => (D().own[id] || []).includes(s);
   const spend = (n) => { if (save.m.coins < n) return false; save.m.coins -= n; return true; };
   function buy(h) { if (mine(h) || !open(h) || !spend(HOUSES[h].price)) return false; D().house[h] = 1; persist(); return true; }
   // Compra um estilo, ou troca para um que já é do jogador.
   function build(id, s) { if (!mine(houseOf(id))) return false; if (!has(id, s)) { if (!spend(price(id, s))) return false; (D().own[id] = D().own[id] || []).push(s); } D().use[id] = s; persist(); return true; }
+  const painted = (h, kind, i) => !i || !!D().paint?.[`${h}${kind}${i}`];
+  // Decorar: aplica um estilo de móvel ou uma parede, piso ou janela, comprando se preciso. Nunca muda a mesa.
+  function decorate(h, kind, i, demo, id) {
+    if (kind === 'movel') { if (demo) { trial.use[id] = i; return true; } return build(id, i); }
+    if (demo) { trial.deco[h] = { ...deco(h, true), [kind]: i }; return true; }
+    const d = D(); d.deco ||= {}; d.paint ||= {}; if (!painted(h, kind, i)) { if (!spend(Planta.DECO[kind].price)) return false; d.paint[`${h}${kind}${i}`] = 1; } d.deco[h] = { ...deco(h), [kind]: i }; persist(); return true;
+  }
+  // A mesa em jogo passa a usar o que acabou de ser escolhido, sem recomeçar.
+  const restyle = (S) => { for (const o of S.x.home) o.s = styleOf(o.id, S.x.q.demo); };
   // A próxima compra: é o que liga as fases à casa no fim de cada partida.
   function goal() {
     for (let h = 0; h < HOUSES.length; h++) { if (!open(h)) return null; if (!mine(h)) return { h, name: HOUSES[h].name, cost: HOUSES[h].price }; const id = HOUSES[h].items.find((z) => !built(z)); if (id) return { h, id, name: F[id].name, cost: price(id) }; }
@@ -163,20 +177,21 @@ window.Casa = (() => {
   function furnish(h) { D().house[h] = 1; HOUSES[h].items.forEach((id, i) => { if (!built(id)) { D().own[id] = [i % 3]; D().use[id] = i % 3; } }); }
   // Fim da partida na casa: só o recorde e umas moedas. A demonstração da aba Teste não vale nada.
   function finish(S) {
-    const h = S.x.q.house, n = S.x.got, best = D().best[h] || 0, out = { from: save.m.coins, n, best, round: S.x.round, coins: 0, record: false }; if (S.x.q.demo) return out;
-    out.record = n > best; out.coins = Math.min(PAY.max, n * PAY.each) + (out.record ? PAY.record : 0); if (out.record) D().best[h] = n; save.m.coins += out.coins; persist(); return out;
+    const h = S.x.q.house, n = S.x.got, was = best(h), out = { from: save.m.coins, n, best: was, round: S.x.round, coins: 0, record: false }; if (S.x.q.demo) return out;
+    out.record = n > was; out.coins = Math.min(PAY.max, n * PAY.each) + (out.record ? PAY.record : 0); if (out.record) D().best[bestKey(h)] = n; save.m.coins += out.coins; persist(); return out;
   }
 
   // ---------- Gerador: casa pronta -> mesa ----------
   function table(h) {
+    const P = planOf(h); if (P) { const [x, y] = P.at[HOUSES[h].items.find((id) => F[id].shelf)], f = (v) => 10 + (v - 10) / 1.18; Levels.TABLES[`h_${h}`] = { name: HOUSES[h].name, ...P.table, v: [P.v[0], f(P.v[1])], g: [[x - 42, f(y - 37.5), '###/###/###']] }; return `bloco/h_${h} h0`; }
     const g = order(h).flatMap((id, k) => (F[id].shelf ? [[SPOTS[k][0] - 42, 10 + (SPOTS[k][1] - 37.5 - 10) / 1.18, '###/###/###']] : []));
     Levels.TABLES[`h_${h}`] = { name: HOUSES[h].name, v: [V[0], 10 + (V[1] - 10) / 1.18], g, S: HOUSES[h].S };
     return `bloco/h_${h} h0`;
   }
   // h_0 a h_4: a casa do jogador. t_0 a t_4: a mesma mesa pela aba Teste, com os móveis que faltam.
   function find(id) {
-    const m = /^([ht])_([0-4])$/.exec(id); if (!m) return null; const h = +m[2], demo = m[1] === 't', best = D().best[h];
-    return { id, casa: true, demo, house: h, name: HOUSES[h].name, small: demo ? 'Teste, sem recorde' : best ? `Recorde: ${best} diamantes` : 'Primeira vez na mesa', t: [table(h)], st: h, obj: 'home', how: 'Cada móvel esconde um diamante. Achou os 7, começa outra rodada: mais rápida e mais difícil. Vá o mais longe que puder.' };
+    const m = /^([ht])_([0-4])$/.exec(id); if (!m) return null; const h = +m[2], demo = m[1] === 't', top = best(h), P = planOf(h);
+    return { id, casa: true, demo, house: h, name: HOUSES[h].name, small: demo ? 'Teste, sem recorde' : top ? `Recorde: ${top} diamantes` : 'Primeira vez na mesa', t: [table(h)], st: h, obj: P ? 'plan' : 'home', how: P?.how || 'Cada móvel esconde um diamante. Achou os 7, começa outra rodada: mais rápida e mais difícil. Vá o mais longe que puder.' };
   }
   Mecs.more = find;
 
@@ -197,6 +212,7 @@ window.Casa = (() => {
       G.word(`Rodada ${x.round}`, 200, 330, 56, '#ffe98a'); H.pop();
     }
     function strike(S, x, o, b) {
+      if (x.strike) { x.strike(o, b); return; }
       const Q = F[o.id]; o.hit = 1; o.cd = 0.28; S.dry = 0; G.punch(1.2); G.fx(Q.fx || 'bloco', false, 1);
       if (Q.twin && o.rest <= 0 && S.balls.length < 2) { o.rest = 20 + x.round * 10; S.balls.push({ ...b, x: b.x, vx: -b.vx || 160, trail: [], at: null, zone: null }); G.word('Bola em dobro!', 200, 420, 34, '#a8f3ff'); G.ring(o.x, o.y, 90, '#a8f3ff'); }
       if (o.got) { G.hit(60, o.x, o.y, true); return; } if (--o.left > 0) G.hit(120, o.x, o.y, true); else found(S, x, o);
@@ -204,14 +220,14 @@ window.Casa = (() => {
     function release(o, b) {
       const up = o.y > 200; o.who = null; o.cd = 0.7; o.hit = 1; b.y = o.y + (up ? -38 : 38); b.vx = (200 - o.x) * 1.4 + (Math.random() - 0.5) * 120; b.vy = up ? -780 : 240; b.trail = []; G.sfx('out'); G.ring(o.x, o.y, 70, '#a8f3ff');
     }
-    return { home: {
+    const home = {
       setup(S, x) {
         const h = x.q.house; Object.assign(x, { round: 1, speed: 1, wait: 0, hops: 0, need: Infinity });
         x.home = HOUSES[h].items.map((id, i) => {
-          const [X, y] = where(id), Q = F[id], o = { id, s: D().use[id] ?? i % 3, x: X, y, x0: X, t: i * 1.7, c: i % 4, hit: 0, cd: 0, rest: 0, beat: i * 0.3, who: null, side: 1, amp: Q.swing ? Math.min(Q.swing, Math.min(X, 400 - X) - Q.w / 2 - 14) : 0 };
+          const [X, y] = where(id), Q = F[id], o = { id, s: styleOf(id, x.q.demo) ?? i % 3, x: X, y, x0: X, t: i * 1.7, c: i % 4, hit: 0, cd: 0, rest: 0, beat: i * 0.3, who: null, side: 1, amp: Q.swing ? Math.min(Q.swing, Math.min(X, 400 - X) - Q.w / 2 - 14) : 0 };
           fill(x, o); if (Q.shelf) o.list = x.floors[0].blocks; bitmap(pic(id, o.s), Q.w, Q.h); return o;
         });
-        bitmap(back(h), 400, 720, 2);
+        bitmap(back(h, x.q.demo), 400, 720, 2);
       },
       step(S, x, g) {
         if (x.wait > 0 && (x.wait -= g) <= 0) again(S, x);
@@ -237,7 +253,7 @@ window.Casa = (() => {
             continue;
           }
           for (const [k, dx, dy, w, h] of Q.body) {
-            if (!(k === 'c' ? G.circle(b, { x: o.x + dx, y: o.y + dy, r: w }, 0.5, Q.kick) : G.rect(b, { x: o.x + dx, y: o.y + dy, w, h }, 0.5, Q.kick))) continue;
+            if (!(k === 'c' ? G.circle(b, { x: o.x + dx, y: o.y + dy, r: w }, 0.5, o.kick ?? Q.kick) : G.rect(b, { x: o.x + dx, y: o.y + dy, w, h }, 0.5, o.kick ?? Q.kick))) continue;
             if (o.v) b.vx += o.v;
             if (Q.fling) { const ax = b.x - o.x, ay = b.y - o.y, d = Math.hypot(ax, ay) || 1; b.vx -= ay / d * Q.fling; b.vy += ax / d * Q.fling; }
             if (o.cd <= 0) { strike(S, x, o, b); if (Q.hold && !o.who) { o.who = b; o.hold = 0.55; G.sfx('hole'); } }
@@ -253,11 +269,11 @@ window.Casa = (() => {
       targets: (S, x) => x.home.filter(left).flatMap((o) => (o.list ? o.list.filter((p) => !p.out).sort((a, b) => b.r - a.r).slice(0, 2) : [o])),
       hud: (S, x) => `<span class="need">${Gems.svg(3)}<b>${x.got}</b></span>`,
       back(S, g, x) {
-        const im = bitmap(back(x.q.house), 400, 720, 2); if (!im) return; g.save(); g.beginPath();
+        const im = bitmap(back(x.q.house, x.q.demo), 400, 720, 2) || x.wasBack; if (!im) return; x.wasBack = im; g.save(); g.beginPath();
         for (const [a, b] of [[12, 84], [31, 40], [81, 12], [319, 12], [369, 40], [388, 84], [388, 566], [284, 643], [284, 720], [116, 720], [116, 643], [12, 566]]) g.lineTo(a, b); g.closePath(); g.clip(); g.drawImage(im, 0, 0, 400, 720); g.restore();
       },
       under(S, x, g, time) {
-        g.textAlign = 'center'; g.font = '700 30px Fredoka, sans-serif'; g.fillStyle = 'rgba(255, 244, 200, .5)'; g.fillText(`Rodada ${x.round}`, 200, 512);
+        g.textAlign = 'center'; g.font = '700 30px Fredoka, sans-serif'; g.fillStyle = 'rgba(255, 244, 200, .5)'; g.fillText(x.label || `Rodada ${x.round}`, 200, 512);
         for (const o of [...x.home].sort((a, b) => (F[b.id].floor ? 1 : 0) - (F[a.id].floor ? 1 : 0))) {
           const Q = F[o.id], im = bitmap(pic(o.id, o.s), Q.w, Q.h), k = 1 + o.hit * 0.09;
           if (!Q.floor) { g.fillStyle = 'rgba(6, 1, 18, .4)'; for (const [t, dx, dy, w, h] of Q.shelf ? [['r', 0, 0, 94, 86]] : Q.body) { g.beginPath(); if (t === 'c') g.arc(o.x + dx, o.y + dy + 6, w + 1, 0, TAU); else g.roundRect(o.x + dx - w / 2 - 1, o.y + dy - h / 2 + 6, w + 2, h + 2, 7); g.fill(); } }
@@ -277,8 +293,9 @@ window.Casa = (() => {
       },
       top(S, x, g) { const n = help(x); if (!S.open) for (let i = 0; i < n; i++) { const X = VAULT.x + (i - (n - 1) / 2) * 14; G.disc(g, X, VAULT.y + 60, 6.2, INK); G.disc(g, X, VAULT.y + 60, 4.4, i < x.hops ? '#7dffb0' : '#6a4a94'); } },
       shapes: (x) => x.home.flatMap((o) => F[o.id].body.map(([k, dx, dy, w, h]) => (k === 'c' ? ['c', o.x + dx, o.y + dy, w] : ['r', o.x + dx, o.y + dy, w, h])))
-    } };
+    };
+    return { home, plan: Planta.rules(G, H, { tick, home, F, STYLES }) };
   }
 
-  return { HOUSES, F, STYLES, SPOTS, V, bind, D, reset, find, open, mine, buy, built, count, ready, order, where, swap, price, has, build, goal, canBuy, furnish, finish, houseOf, pic, back, rules, save: () => persist() };
+  return { planOf, best, center, deco, styleOf, painted, decorate, restyle, HOUSES, F, STYLES, SPOTS, V, bind, D, reset, find, open, mine, buy, built, count, ready, order, where, swap, price, has, build, goal, canBuy, furnish, finish, houseOf, pic, back, rules, save: () => persist() };
 })();

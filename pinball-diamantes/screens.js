@@ -274,8 +274,8 @@ ${hot ? '<button class="primary hotbtn" id="hard">Jogar no Difícil</button>' : 
   }
   function pause(S, hint) {
     const lose = !S.lab && S.launched && m.streak > 0;
-    screen(`<div class="card"><h1>Pausado</h1><p>${hint}</p>${sound()}<button class="primary" id="go">Continuar</button><div class="row"><button class="ghost" id="hm">Sair da fase</button></div>${lose ? `<p class="tip">Sair conta como derrota e zera a sequência de ${m.streak}.</p>` : ''}</div>`, {
-      '#go': () => C.resume(), '#hm': () => C.quit()
+    screen(`<div class="card"><h1>Pausado</h1><p>${hint}</p>${sound()}<button class="primary" id="go">Continuar</button>${S.x?.q.casa && Casa.planOf(S.x.q.house) ? '<button class="ghost" id="dec">Decorar a casa<small>muda só a aparência</small></button>' : ''}<div class="row"><button class="ghost" id="hm">Sair da fase</button></div>${lose ? `<p class="tip">Sair conta como derrota e zera a sequência de ${m.streak}.</p>` : ''}</div>`, {
+      '#go': () => C.resume(), '#hm': () => C.quit(), '#dec': () => { Sfx.tap(); casa.live(S, () => pause(S, hint)); }
     }); soundOn();
   }
   // Voltar do Android: fecha a camada atual. Só sai do jogo a partir da aba Jogar.
