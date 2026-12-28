@@ -16,7 +16,7 @@
 - **Sem caixa de recompensa**: nenhum prêmio sorteado, nem com moeda ganha. Todo prêmio e preço aparece antes (ECA Digital, Lei 15.211/2025, art. 20).
 - **Álbum** é o das próprias cartas das fases, dentro da mecânica das cartas.
 - **Estágio 1 (Cidade) é o mais importante do jogo.** Começa simples; a fase 2 traz a primeira mecânica, a 3 outra, a 4 e a 5 evoluem, a 6 traz mais uma; depois combinam. Não pode frustrar nem entediar, e tem que deixar vontade de ver o que vem, sem mostrar tudo. Os estágios seguintes trazem mecânicas novas aos poucos.
-- **Ritmo das fases:** uma mecânica nova por fase, a seguinte sem novidade, pico seguido de alívio. Na estreia não dá para vencer sem usar a mecânica. Texto de até 8 palavras por fase.
+- **Ritmo das fases:** uma mecânica nova por fase, de preferência com a seguinte sem novidade; pico seguido de alívio. Na estreia não dá para vencer sem usar a mecânica. Texto de até 8 palavras por fase.
 - Mudança de fases ou progressão passa pelo agente `revisor-game-design` (`.claude/agents/`), que pesquisa na internet.
 - Meta de lançamento: pelo menos 200 fases, com mais em atualizações.
 - Reprovadas em teste: pintura do chão, gelo, bomba-relógio, mezanino na mesma tela, casa com móveis (e a casa que vira mesa).
@@ -26,7 +26,7 @@
 
 - Mecânicas em teste ficam em `mecanicas.js`, fora do mapa (`?mecanicas` ou aba Teste). Só sobem para as fases depois da validação do dono. No mapa hoje: resgate, portais, andares, chave, gol, multibola do Coelho e chefe (só na Cidade).
 - Fases da Cidade: lista `CITY` em `levels.js`. Cada uma tem nome, frase, mesas (`t`; mais de uma são andares) e mecânica (`x`, mesmos campos de `Mecs.L`). `STAR3` são os pontos da terceira estrela, medidos com robôs: refaça ao mudar uma fase. Os outros estágios ainda usam os códigos antigos.
-- Nas 6 primeiras fases, a primeira derrota vira bola de graça (`GIFT` em `game.js`), sem oferta nem anúncio.
+- Nas 9 primeiras fases, a primeira derrota vira bola de graça (`GIFT` em `game.js`), sem oferta nem anúncio.
 - A colisão tem que ser igual ao desenho. Ao mudar arte ou medida de uma peça, confira com "Ver colisão" na aba Teste (`Table.shapes`, `MEC.shapes`).
 - Quadros: `quadros.js` (partes, preços, títulos e a pintura; progresso em `save.fort[estágio]`, de 0 a 20). Cada parte é uma elipse sobre a arte `scene-<estágio>-<cenário>.jpg`: estágio novo pede 4 artes e uma linha em `STAGES`. Os cantos da mesa mostram o último quadro pronto. `?quadros` abre a aba.
 - Mesa personalizada: `mesa.js` (itens, preços e efeitos; `save.m.mesa` e `save.m.look`). Bola em chamas ignora o rastro comprado: é aviso de jogo.

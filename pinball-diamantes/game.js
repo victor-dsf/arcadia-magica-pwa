@@ -95,6 +95,7 @@
     const more = S.act < S.rounds - 1, where = (q) => Levels.place(q, spec), goal = more ? 'Pegue os diamantes para abrir a próxima mesa.' : S.prize < 0 && !S.lab ? S.hard ? 'Uma bola só. Vença para ganhar a carta foil.' : 'Pegue todos os diamantes para ganhar a carta.' : S.hard ? 'Uma bola só. Com 3 estrelas, você tenta a carta foil no final.' : 'Pegue todos os diamantes. Com 3 estrelas, você tenta a carta no final.';
     S.intro = S.act ? { title: spec.name, small: `Mesa ${S.act + 1} de ${S.rounds}`, need: S.goals, where, goal }
       : { title: spec.name, small: S.lab ? M.MATS[spec.t].name : `${THEMES[S.stage].name} ${S.phase + 1}${S.hard ? ', Difícil' : ''}`, need: S.goals, where, news: S.lab ? '' : newsOf(S.stage, S.phase), goal };
+    if (S.boss && S.act && !S.stage && !S.hard && !S.lab) S.ballsLeft = Math.max(1, S.ballsLeft);   // no primeiro chefe, ninguém chega sem uma bola de reserva
     if (S.x) { MEC.setup(S); S.tone0 = S.tone; } else S.tone = S.stage;
     // Na Cidade o jogador lê o nome, o que pegar e uma frase curta. O resto ele aprende jogando.
     if (spec.how && !S.lab) S.intro = { title: spec.title, small: S.act ? `Mesa ${S.act + 1} de ${S.rounds}` : `${THEMES[S.stage].name} ${S.phase + 1}${S.hard ? ', Difícil' : ''}`, list: Mecs.needs(spec), need: S.goals, how: spec.how, goal: S.hard && !S.act ? 'Uma bola só. Vença para ganhar a carta foil.' : '' };
@@ -427,7 +428,7 @@
     if (S.over > 0) { S.over -= dt; if (S.over <= 0) { S.over = 0; done(); hud(); return; } }
     S.mark = Math.max(0, S.mark - dt); S.ease = Math.max(0, S.ease - dt);
     S.slow = Math.max(0, S.slow - dt);
-    if (S.balls.length && !S.over && !S.endT) { S.dry += g; if (S.loose) drift(g); else if (S.x ? S.x.q.loose > 0 && MEC.canFree(S) && S.dry > S.x.q.loose + (missing() > 1 ? 12 : 0) : S.dry > TUNE.loose + (missing() > 1 ? 12 : 0)) setFree(); if (S.x && S.lab && !S.goals.length) S.dry = 0; }
+    if (S.balls.length && !S.over && !S.endT) { S.dry += g; if (S.loose) drift(g); else if (S.x ? S.x.q.loose > 0 && MEC.canFree(S) && S.dry > S.x.q.loose + (missing() > 1 ? 12 : 0) : S.dry > (S.lv.loose || TUNE.loose) + (missing() > 1 ? 12 : 0)) setFree(); if (S.x && S.lab && !S.goals.length) S.dry = 0; }
     for (const b of S.balls) b.aided = Math.max(0, (b.aided || 0) - g);
     TAB.step(S, S.tab, g); M.step(S, g); if (S.x) MEC.step(S, g); S.comet = Math.max(0, S.comet - g);
     S.turboT = Math.max(0, S.turboT - g);
@@ -471,7 +472,7 @@
   }
 
   // Fim: antes de fechar uma derrota, uma única oferta de bola extra, e só se havia algo a perder.
-  const GIFT = 6;   // nas primeiras fases do jogo, a primeira derrota vira bola de graça, sem oferta nem anúncio
+  const GIFT = 9;   // até aqui a primeira derrota vira bola de graça, sem oferta nem anúncio: cobre todas as estreias antes do primeiro pico
   function finish() {
     if (!S.won && !S.lab && !S.cont && !S.hard && !S.stage && S.phase < GIFT) { S.cont = true; extraBall(); banner('Presente do Coelho: mais uma bola!'); return; }
     if (!S.won && !S.lab && !S.cont && (share() >= 0.4 || S.act > 0 || meta.m.streak >= 2)) { S.cont = true; mode = 'offer'; showReady(); ui.offer(S); return; }

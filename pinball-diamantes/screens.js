@@ -239,7 +239,7 @@ ${n >= 2 ? `<button class="ghost" id="guard" ${m.coins < guard ? 'disabled' : ''
   // O que vem depois: mecânica nova na próxima fase ou, no fim do estágio, a sombra do que há no seguinte.
   function ahead(S) {
     if (!S.won || S.lab || S.hard || S.stage) return ''; if (S.boss) return `<div class="ahead"><img src="./assets/mover-boat.png" alt="" /><b>Vem aí: ${THEMES[1].name}</b></div>`;
-    const n = phase(0, S.phase + 1); return n.novo ? `<div class="ahead"><b>${n.boss ? 'Agora é a fase final: o chefe!' : 'Na próxima fase: mecânica nova'}</b></div>` : '';
+    const n = phase(0, S.phase + 1); return n.novo ? `<div class="ahead"><b>${n.boss ? 'Agora é a fase final: o chefe!' : `Novidade na próxima fase: ${n.plan[0].title}`}</b></div>` : '';
   }
   function result(S) {
     const won = S.won, v = save.votes, key = S.key, c = S.card, d = S.suit, city = !S.lab && !S.stage, who = S.newHero && HEROES[S.newHero], k = c && LIST[c.i], isLab = S.lab, last = S.stage === 4 && S.boss, full = S.stars > 2, need = S.marks[2] - S.score, left = C.missing(), q = S.sum;

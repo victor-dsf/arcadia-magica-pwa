@@ -98,7 +98,7 @@ window.Mecs = (() => {
     const { TAU, VAULT } = G, INK = '#24073d', C = Gems.COLORS, GROW = 3.8, FULL = 44, HATCH = 92;   // HATCH: meia largura da abertura no teto
     const pic = (n) => `<img class="gem" src="./assets/${n}" alt="" aria-hidden="true" />`, chip = (icon, txt) => `<span class="need">${icon}<b>${txt}</b></span>`;
     const rabbit = '<img class="gem round-pic" src="./assets/coelho.jpg" alt="" />';
-    const pets = {}; const petPic = (i) => { if (!pets[i]) { pets[i] = new Image(); pets[i].src = Cards.sprite(i); } return pets[i]; };
+    const pets = {}; const petPic = (i) => { if (!pets[i]) { pets[i] = new Image(); pets[i].src = Cards.sprite(i); } return pets[i]; }; [6, 12, 18].forEach(petPic);   // já na abertura: o bicho nunca aparece em branco
     const near = (px, py, [ax, ay, bx, by]) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1))); return [ax + dx * t, ay + dy * t]; };
     function wall(b, s, rest = 0.45) {
       const [qx, qy] = near(b.x, b.y, s), dx = b.x - qx, dy = b.y - qy, d = Math.hypot(dx, dy), R = G.size(b) + 9; if (d >= R || !d) return false;
@@ -165,6 +165,7 @@ window.Mecs = (() => {
     }
 
     // ---------- Objetivos ----------
+    const count = (S, x) => (S.lab ? `${x.got}/${x.need}` : x.need - x.got);   // nas fases, o painel mostra sempre quanto falta
     const tick = (S, x, X, y, pts = 500) => { if (S.over || S.endT || S.won) return; x.got++; S.dry = 0; G.hit(pts, X, y, true); G.ring(X, y, 70, '#ffe98a'); G.glow(X, y, 80, '#ffe98a'); G.sparks(X, y, '#ffe98a', 14, 280, true); G.gem(Math.min(10, x.got)); H.pop(); if (!H.missing()) { S.over = 0.7; S.slow = 0.7; S.loose = null; if (S.act < S.rounds - 1) S.open = false; else S.endJack = S.open; } };   // o jackpot aberto ainda é pago antes do fim, como no mapa
     const OBJ = {
       pets: {
@@ -270,7 +271,7 @@ window.Mecs = (() => {
         step(S, x, g) { x.net = Math.max(0, x.net - g * 1.6); x.cd2 -= g; x.walk += g * (1.1 + x.got * 0.35) * (x.q.pace || 1); VAULT.x = 200 + Math.sin(x.walk) * 70; },
         ball(S, x, b) { if (b.y < 36 && Math.abs(b.x - 200) < 94 && b.vy < 0 && !b.up && x.cd2 <= 0) { x.cd2 = 1.2; x.net = 1; b.vy = 160; b.vx *= 0.3; G.coinPop(b.x, b.y, 18); G.punch(3.5, 0.05); G.fx('key'); G.word('GOL!', 200, 330, 70, '#ffe98a'); tick(S, x, b.x, b.y, 1000); } },
         targets: () => [{ x: VAULT.x > 200 ? 125 : 275, y: 30 }],
-        hud: (S, x) => chip(pic('x-goal.svg'), `${x.got}/${x.need}`)
+        hud: (S, x) => chip(pic('x-goal.svg'), count(S, x))
       },
       pins: {
         setup(S, x) { x.need = 2; this.rack(x); },
@@ -437,7 +438,8 @@ window.Mecs = (() => {
       if (q.obj === 'raid') { g.globalAlpha = 0.75; g.strokeStyle = '#ff4d5e'; g.lineWidth = 4; g.setLineDash([12, 9]); g.beginPath(); g.moveTo(14, x.line); g.lineTo(386, x.line); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
       for (const o of here(x)) {
         const k = 1 + o.hit * 0.18;
-        if (o.k === 'portal') { g.save(); g.translate(o.x, o.y); g.globalAlpha = 0.4; G.disc(g, 0, 0, 25, C[o.c][0]); g.globalAlpha = 1; g.rotate(time * 2.4); put(g, 'x-portal', 0, 0, 42, 42, k); g.restore(); g.strokeStyle = C[o.c][0]; g.lineWidth = 3; g.beginPath(); g.arc(o.x, o.y, 21 * k, 0, TAU); g.stroke(); }
+        if (o.k === 'portal') { g.save(); g.translate(o.x, o.y); g.globalAlpha = 0.4; G.disc(g, 0, 0, 25, C[o.c][0]); g.globalAlpha = 1; if (o.aim) { g.rotate(time * 2.4); put(g, 'x-portal', 0, 0, 42, 42, k); } else { G.disc(g, 0, 0, 20, INK); g.strokeStyle = C[o.c][0]; g.lineWidth = 5; g.lineJoin = g.lineCap = 'round'; for (const d of [-7, 3]) { const m = d + (time * 9) % 5 - 2; g.beginPath(); g.moveTo(-8, m); g.lineTo(0, m + 7); g.lineTo(8, m); g.stroke(); } } g.restore();   // o do meio só devolve a bola: seta para baixo
+          g.strokeStyle = C[o.c][0]; g.lineWidth = 3; g.beginPath(); g.arc(o.x, o.y, 21 * k, 0, TAU); g.stroke(); }
         if (o.k === 'out') { g.globalAlpha = 0.75; g.setLineDash([5, 6]); g.lineDashOffset = -time * 20; g.strokeStyle = C[o.c][0]; g.lineWidth = 3.5; g.beginPath(); g.arc(o.x, o.y, 15 * k, 0, TAU); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
         if (o.k === 'tint') { for (const [w, c] of [[11, INK], [7, C[o.c][0]], [2.2, C[o.c][1]]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(o.x, o.y, 21 * k, 0, TAU); g.stroke(); } g.globalAlpha = 0.3 + o.hit * 0.4; G.disc(g, o.x, o.y, 17, C[o.c][0]); g.globalAlpha = 1; }
         if (o.k === 'mag') { if (o.cd <= 0) { g.globalAlpha = 0.22 + Math.sin(time * 5) * 0.08; G.disc(g, o.x, o.y, 32, '#ff5a7a'); } g.globalAlpha = o.cd > 0 ? 0.55 : 1; put(g, 'x-magnet', o.x, o.y, 46, 46, k); g.globalAlpha = 1; }
@@ -493,7 +495,7 @@ window.Mecs = (() => {
     }
     function hud(S) {
       const x = S.x, o = obj(x), gems = () => S.goals.filter((z) => !q0(x) || S.blocks.some((p) => p.gem === z.c)).map((q) => `<span class="need${q.got >= q.n ? ' ok' : ''}">${Gems.svg(q.c)}<b>${q.got >= q.n ? '✓' : q.n - q.got}</b></span>`).join('');
-      let h = o ? (o.hud ? o.hud(S, x) : chip(x.icon, `${x.got}/${x.need}`)) + gems() : gems(); if (x.q.shots) h += chip(pic('x-shot.svg'), x.shots); if (x.boost > 1) h += `<b class="tot">pontos x${x.boost}</b>`; return h + (x.q.map ? plan2(S) : '');
+      let h = o ? (o.hud ? o.hud(S, x) : chip(x.icon, count(S, x))) + gems() : gems(); if (x.q.shots) h += chip(pic('x-shot.svg'), x.shots); if (x.boost > 1) h += `<b class="tot">pontos x${x.boost}</b>`; return h + (x.q.map ? plan2(S) : '');
     }
     // Laje entre as duas telas durante a troca de andar.
     function slab(S, g) {
@@ -503,7 +505,7 @@ window.Mecs = (() => {
     const objects = (x) => [...(x.b ? [['c', x.b.x, x.b.y, x.b.r], ...OBJ.boss.walls(x).map((s) => ['l', ...s, 9])] : []), ...(x.orbs || []).map((o) => ['c', o.x, o.y, o.r]), ...(x.spots ? [['c', ...x.spots[x.at], 24]] : []), ...(x.car ? [['r', x.car.x, x.car.y, 60, 34]] : []), ...(x.pins || []).filter((p) => !p.d).map((p) => ['c', p.x, p.y, 11]), ...(x.foes || []).map((o) => ['c', o.x, o.y, o.big ? 20 : 15])];
     const shapes = (S) => here(S.x).flatMap((o) => (o.k === 'bar' ? ((o.door ? !o.open : S.x.gate === o.on) ? [['l', ...o.s, 9]] : []) : [['c', o.x, o.y, { sw: 19 }[o.k] || 3]])).concat(objects(S.x));
     // O último diamante só se solta sozinho depois de o jogador usar a mecânica: pegou o primeiro, e já esteve no andar do que falta.
-    const canFree = (S) => { const x = S.x, q = S.goals.find((z) => z.got < z.n); if (!q) return false; if (S.lab || x.q.soft) return true; const i = x.plan.findIndex((p) => p.need.some((z) => z.c === q.c)); return !!x.been[i] && (x.plan.length > 1 || S.goals.some((z) => z.got)); };
+    const canFree = (S) => { const x = S.x, q = S.goals.find((z) => z.got < z.n); if (!q) return false; if (S.lab) return true; if (x.q.id === 'chave' && !x.been[1]) return false; const i = x.plan.findIndex((p) => p.need.some((z) => z.c === q.c)); return !!x.been[i] && (x.plan.length > 1 || S.goals.some((z) => z.got)); };
     return { canFree, shapes, slab, below, setup, step, vfx, drain, carry, ball, vault, targets, press, lost, win, under, over, onBall, hud };
   }
   return { L, find, plan, needs, left, run };

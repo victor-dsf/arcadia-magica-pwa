@@ -23,6 +23,7 @@ window.Levels = (() => {
     quarteirao: { name: 'Quarteirão', v: [200, 140], g: [[56, 56, '###/###'], [260, 56, '###/###'], [56, 172, '###/###'], [260, 172, '###/###']], w: [[[56, 232], [140, 242]], [[344, 232], [260, 242]]], T: [[15, 296, 3, 0, 27]], G: [[200, 232, 104]], B: [[200, 312]], z: [[146, 40, 108, 220], [40, 114, 320, 50]], u: [[170, 64], [230, 64], [27, 140], [373, 140]], p: [[120, 350], [280, 350]], S: 3 },
     arranhaceu: { name: 'Arranha-céu', v: [112, 116], g: [[246, 66, '.#./###/###/###/###/###/###/###']], w: [[[10, 262], [76, 296]], [[242, 276], [334, 276]]], F: [[78, 300, 1, 50]], B: [[190, 200], [186, 96]], p: [[240, 330]], z: [[30, 50, 150, 200]], u: [[30, 90], [30, 160], [30, 230]], T: [[262, 336, 3, 28, 0]] },
     // Cidade com mecânicas
+    c_avenida: { name: 'Avenida', v: [200, 250], g: [[116, 50, '.####./######/######']], B: [[104, 220], [296, 220]], z: [[60, 150, 280, 180]], S: 2 },
     c_praca: { name: 'Praça', v: [200, 96], g: [[52, 170, '##/##'], [172, 196, '##/##'], [292, 170, '##/##']], z: [[120, 60, 160, 110]], u: [[27, 220], [373, 220]], S: 2 },
     c_portal: { name: 'Portais', v: [200, 320], g: [[144, 62, '####/####']], w: [[[110, 14], [110, 160], [180, 192]], [[290, 14], [290, 160], [220, 192]]], B: [[60, 120], [340, 120]], S: 2 },
     c_demolicao: { name: 'Demolição', v: [200, 300], g: [[24, 60, '##/##/##/##/##'], [172, 46, '##/##/##/##/##'], [320, 60, '##/##/##/##/##']], B: [[126, 150], [274, 150]], p: [[126, 270], [274, 270]], S: 2 },
@@ -30,8 +31,9 @@ window.Levels = (() => {
     c_terreo: { name: 'Térreo', v: [88, 270], g: [[20, 110, '##/###/###'], [296, 110, '.##/###/###']], p: [[312, 270]], S: 2 },
     c_segundo: { name: '2º andar', v: [200, 170], g: [[34, 60, '###/###/###'], [282, 60, '###/###/###']], B: [[110, 270], [290, 270]], S: 3 },
     c_cadeado: { name: 'Térreo', v: [312, 270], g: [[20, 110, '###/###'], [296, 110, '###/###']], B: [[88, 260]], S: 2 },
-    c_chaveiro: { name: '2º andar', v: [200, 150], g: [], p: [[90, 120], [310, 120], [100, 260], [300, 260]], S: 3 },
+    c_chaveiro: { name: '2º andar', v: [200, 150], g: [], p: [[90, 120], [310, 120], [100, 260], [300, 260]], S: 2 },
     c_estadio: { name: 'Estádio', v: [200, 116], g: [], w: [[[98, 14], [98, 56]], [[302, 14], [302, 56]]], B: [[56, 180], [344, 180]], p: [[110, 300], [290, 300]], S: 2 },
+    c_classico: { name: 'Clássico', v: [200, 116], g: [], w: [[[98, 14], [98, 56]], [[302, 14], [302, 56]]], B: [[56, 130], [344, 130], [200, 262]], p: [[110, 330], [290, 330]], z: [[98, 150, 204, 60]], S: 2 },
     c_viaduto: { name: 'Viaduto', v: [208, 122], g: [[138, 196, '#####/#####/##.##']], R: [[112, 374], [86, 280], [82, 160], [126, 74], [216, 46], [300, 76], [332, 170], [334, 290], [318, 386]], z: [[126, 82, 164, 200]], u: [[30, 340], [30, 270], [370, 340]], S: 2 },
     c_toca: { name: 'Toca', v: [200, 230], g: [[30, 60, '###/###/###'], [286, 60, '###/###/###'], [158, 46, '###/###']], S: 3 },
     c_rush: { name: 'Hora do rush', v: [208, 236], g: [[138, 92, '#####/#####']], R: [[112, 374], [86, 280], [82, 160], [126, 74], [216, 46], [300, 76], [332, 170], [334, 290], [318, 386]], B: [[150, 320], [266, 320]], z: [[126, 92, 164, 180]], S: 3 },
@@ -72,24 +74,24 @@ window.Levels = (() => {
   // ---------- Cidade: o primeiro estágio, montado com as mecânicas de mecanicas.js ----------
   // Regra de ritmo: uma ideia nova por fase (`novo`), a seguinte dá espaço para dominar, e só depois elas se combinam. Pico, alívio, novidade.
   // t: mesas da fase; com mais de uma, são andares (de baixo para cima). x: a mecânica (mesmos campos de Mecs.L). how: até 8 palavras, é tudo que o jogador lê.
-  // loose: segundos sem diamante até o último se soltar; só depois de o jogador usar a mecânica uma vez (soft: sem essa exigência). fill: quanto o jackpot já começa cheio. hops: batidas já contadas para a primeira bola extra. A final é uma lista de duas mesas.
+  // loose: segundos sem diamante até o último se soltar; só depois de o jogador usar a mecânica uma vez. fill: quanto o jackpot já começa cheio. hops: batidas já contadas para a primeira bola extra. A final é uma lista de duas mesas.
   const PETS = (at) => ({ obj: 'pets', n: at.length, at });   // at: [grupo de blocos, coluna] de cada bicho
   const CITY = [
-    { name: 'Avenida', how: 'Quebre os blocos e pegue os diamantes.', t: ['avenida #b3'], fill: 0.45 },
+    { name: 'Avenida', how: 'Quebre os blocos e pegue os diamantes.', t: ['c_avenida #b3'], fill: 0.45, loose: 14 },
     { name: 'Resgate', novo: 1, how: 'Tire os blocos de baixo dos bichos.', t: ['c_praca h0'], x: PETS([[0, 1], [1, 0], [2, 0]]) },
-    { name: 'Portais', novo: 1, how: 'A sala é fechada. Entre pelos portais.', t: ['c_portal #p3'], x: { set: 'portal', loose: 25 } },
+    { name: 'Portais', novo: 1, how: 'Entre por um dos portais dos lados.', t: ['c_portal #p3'], x: { set: 'portal', loose: 25 } },
     { name: 'Demolição', how: 'Dinamite abre caminho para os bichos.', t: ['c_demolicao x5'], x: PETS([[0, 1], [1, 1], [2, 0]]) },
-    { name: 'Metrô', how: 'Os bichos estão na sala. Use os portais.', t: ['c_metro #y2 h5'], x: { set: 'portal', loose: 25, ...PETS([[0, 0], [0, 3]]) } },
-    { name: 'Segundo andar', novo: 1, how: 'Acerte a abertura no teto para subir.', t: ['c_terreo #b1', 'c_segundo #y2'], x: { loose: 18, tones: [0, 3] } },
+    { name: 'Metrô', how: 'Os bichos estão na sala. Use os portais.', t: ['c_metro #y2 h2'], x: { set: 'portal', loose: 25, ...PETS([[0, 0], [0, 3]]) } },
+    { name: 'Segundo andar', novo: 1, how: 'Acerte a abertura no teto para subir.', t: ['c_terreo h0', 'c_segundo #y2'], x: { loose: 18, tones: [0, 3] } },
     { name: 'Chaveiro', how: 'Suba e acerte o Coelho para destrancar.', t: ['c_cadeado #g2', 'c_chaveiro h0'], x: { id: 'chave', loose: 25, tones: [0, 3] } },
-    { name: 'Gol', novo: 1, how: 'Faça 2 gols. O Coelho é o goleiro.', t: ['c_estadio h0'], x: { obj: 'goal', n: 2, pace: 0.7 } },
-    { name: 'Viaduto', how: 'Salve os bichos e complete a rampa.', t: ['c_viaduto Rb1'], x: { ...PETS([[0, 0], [0, 4]]), loose: 22, soft: true } },
-    { name: 'Cobertura', how: 'No alto, entre pelos portais.', t: ['c_terreo #b1 h4', 'c_portal #p4'], x: { set: 'portal', on: 1, loose: 40, tones: [0, 3] } },
+    { name: 'Gol', novo: 1, how: 'Faça 2 gols. O Coelho é o goleiro.', t: ['c_estadio h0'], x: { obj: 'goal', n: 2, pace: 0.7 }, fill: 0.45 },
+    { name: 'Viaduto', novo: 1, how: 'Salve os bichos e complete a rampa.', t: ['c_viaduto Rb1'], x: { ...PETS([[0, 0], [0, 4]]), loose: 22 } },
+    { name: 'Cobertura', how: 'No alto, entre pelos portais.', t: ['c_terreo #b1', 'c_portal #p3'], x: { set: 'portal', on: 1, loose: 25, tones: [0, 3] } },
     { name: 'Toca cheia', novo: 1, how: 'Três batidas no Coelho soltam outra bola.', t: ['c_toca #g3 #p2'], x: { multi: true, hops: 2, loose: 15 } },
     { name: 'Hora do rush', how: 'Várias bolas ajudam a completar a rampa.', t: ["c_rush' #y3 Rp4 h7"], x: { multi: true, loose: 40 } },
-    { name: 'Clássico', how: 'Cada 3 defesas do Coelho soltam outra bola.', t: ['c_estadio h0'], x: { obj: 'goal', n: 3, pace: 0.8, multi: true } },
+    { name: 'Clássico', how: 'Cada 3 defesas do Coelho soltam outra bola.', t: ['c_classico h0'], x: { obj: 'goal', n: 3, pace: 0.8, multi: true } },
     [
-      { name: 'Última carona', how: 'Salve todos para chegar ao chefe.', t: ['c_demolicao x3'], x: PETS([[0, 1], [1, 1], [2, 0]]) },
+      { name: 'Última carona', how: 'Salve todos para chegar ao chefe.', t: ['c_demolicao x5'], x: PETS([[0, 1], [1, 1], [2, 0]]) },
       { name: 'O chefe', novo: 1, how: 'Acerte o chefe até ele cair.', t: ['c_arena h0'], x: { obj: 'boss', n: 8, any: true, multi: true } }
     ]
   ];
@@ -137,12 +139,12 @@ window.Levels = (() => {
   const phase = (st, ph) => {
     const e = STAGES[st].ph[ph], mat = STAGES[st].mat, deep = ph / (PER - 1), card = CARDS.findIndex((z) => z >= ph), list = Array.isArray(e) ? e : typeof e === 'string' ? e.split('|') : [e];
     const one = (c, i, k = 0) => ({ ...parse(c, mat), st, seed: st * 1000 + ph * 10 + i + 1 + k * 5, deep }), info = typeof e === 'string' ? null : list[0];
-    return { plan: list.map((q, i) => (typeof q === 'string' ? one(q, i) : { ...one(q.t[0], i), title: q.name, how: q.how, floors: q.t.slice(1).map((c, k) => one(c, i, k + 1)), x: q.x && { name: q.name, how: q.how, ...q.x } })), card: st ? st * 6 + card : -1, boss: ph === PER - 1, how: info && info.how, novo: list.some((q) => q.novo), fill: (info && info.fill) || 0 };
+    return { plan: list.map((q, i) => (typeof q === 'string' ? one(q, i) : { ...one(q.t[0], i), title: q.name, how: q.how, floors: q.t.slice(1).map((c, k) => one(c, i, k + 1)), x: q.x && { name: q.name, how: q.how, ...q.x } })), card: st ? st * 6 + card : -1, boss: ph === PER - 1, how: info && info.how, novo: list.some((q) => q.novo), fill: (info && info.fill) || 0, loose: (info && info.loose) || 0 };
   };
   const specs = (st, ph) => phase(st, ph).plan.flatMap((r) => [r, ...(r.floors || [])]);
   // Pontos para 1, 2 e 3 estrelas em cada fase. Fora da Cidade, a terceira libera a carta.
   const STAR3 = [
-    [40, 27, 27, 48, 52, 46, 29, 28, 25, 60, 45, 98, 80, 185],
+    [33, 30, 30, 48, 48, 43, 28, 34, 27, 51, 64, 78, 97, 180],
     [40, 41, 46, 34, 30, 47, 36, 33, 43, 47, 46, 57, 43, 90],
     [24, 33, 33, 30, 48, 33, 36, 36, 38, 47, 38, 41, 41, 54],
     [28, 29, 41, 36, 30, 36, 33, 50, 46, 40, 47, 33, 32, 55],
