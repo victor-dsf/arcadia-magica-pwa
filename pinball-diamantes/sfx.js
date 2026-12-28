@@ -2,20 +2,42 @@
 // Cada recompensa tem uma família: batida, moeda, joia, carta. A nota sobe com a sequência e varia um pouco para não cansar.
 window.Sfx = (() => {
   const base = window.MagicAudio;
-  let ctx = null, out = null, noise = null, lastBuzz = 0, lastSmash = 0, lastTable = 0, coins = 0, lastCoin = 0;
+  // Preferências de som deste aparelho. Zerar o progresso não mexe nelas.
+  const KEY = 'pinball_diamantes_som', set = { music: true, mv: 0.5, fv: 0.8 };
+  try { Object.assign(set, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
+  let ctx = null, out = null, song = null, songGain = null, noise = null, lastBuzz = 0, lastSmash = 0, lastTable = 0, coins = 0, lastCoin = 0;
   const NOTES = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];   // pentatônica
   const note = (i, root = 523.25) => root * 2 ** (NOTES[Math.max(0, Math.min(NOTES.length - 1, Math.floor(i)))] / 12);
+  const FAN = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
   const vary = (k) => 1 + (Math.random() - 0.5) * 2 * k;
-  function on() {
-    if (base.isMuted()) return null;
+  let master = null;
+  const loud = (v) => v * v * 1.5;   // o ouvido percebe volume em curva
+  function open() {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-      ctx = new AC(); out = ctx.createWaveShaper(); out.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.4) * 0.8); out.connect(ctx.destination);   // teto suave: não estoura quando tudo toca junto
+      ctx = new AC(); out = ctx.createWaveShaper(); out.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.4) * 0.8); master = ctx.createGain(); master.gain.value = loud(set.fv); out.connect(master); master.connect(ctx.destination);   // teto suave: não estoura quando tudo toca junto
       noise = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     return ctx;
   }
+  const on = () => (base.isMuted() || !set.fv ? null : open());
+  // Música de fundo: uma faixa em repetição. Só começa depois do primeiro toque, como os navegadores exigem.
+  // O arquivo é lido inteiro uma vez: assim também toca sem internet.
+  let loading = false;
+  function play() {
+    if (!set.music || document.hidden) { song?.pause(); return; }
+    if (song) { if (song.paused && open()) song.play().catch(() => {}); return; }
+    if (loading) return; loading = true;
+    fetch('./musica.mp3').then((r) => { if (!r.ok) throw 0; return r.blob(); }).then((b) => {
+      const c = open(); if (!c) return; song = new Audio(URL.createObjectURL(b.type ? b : new Blob([b], { type: 'audio/mpeg' }))); song.loop = true;
+      songGain = c.createGain(); songGain.gain.value = 0.0001; c.createMediaElementSource(song).connect(songGain); songGain.connect(c.destination); level(1.2); play();
+    }).catch(() => {}).finally(() => { loading = false; });
+  }
+  const level = (t = 0.05) => { if (songGain) songGain.gain.setTargetAtTime(set.mv * set.mv * 0.9, ctx.currentTime, t / 3); };
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (_) {} };
+  document.addEventListener('visibilitychange', play);
+  for (const e of ['pointerup', 'keydown']) addEventListener(e, () => { if (!song || song.paused) play(); });
   function tone(f, dur, type, vol, delay = 0, end = 0) {
     const c = on(); if (!c) return; const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t); if (end) o.frequency.exponentialRampToValueAtTime(end, t + dur);
@@ -29,7 +51,20 @@ window.Sfx = (() => {
   }
   const buzz = (p) => { const n = performance.now(); if (n - lastBuzz < 60) return; lastBuzz = n; base.haptic(p); };
   return {
-    ...base, isMuted: () => base.isMuted(), toggleMute: () => base.toggleMute(), unlock() { base.unlock(); on(); }, haptic: buzz,
+    ...base, isMuted: () => base.isMuted(), unlock() { on(); play(); }, haptic: buzz, set,
+    toggleMute() { const off = base.toggleMute.call({ tap() {} }); if (!off) this.tap(); return off; },
+    toggleMusic() { set.music = !set.music; keep(); play(); return set.music; },
+    volume(k, v) { set[k] = Math.max(0, Math.min(1, v)); if (k === 'mv') level(); else if (master) master.gain.value = loud(set.fv); keep(); },
+    playing: () => !!song && !song.paused,
+    // Os sons herdados tocam por aqui para obedecer ao volume dos efeitos.
+    tap() { tone(620, 0.07, 'triangle', 0.12, 0, 780); buzz(10); }, tick() { tone(340, 0.06, 'triangle', 0.09, 0, 290); },
+    place() { tone(523.25, 0.11, 'sine', 0.15, 0, 659.25); tone(1046.5, 0.12, 'triangle', 0.08, 0.04); buzz(18); },
+    burst() { tone(440, 0.16, 'triangle', 0.15, 0, 740); tone(660, 0.18, 'sine', 0.12, 0.04, 990); buzz([20, 30, 25]); },
+    seal(n = 3) { FAN.slice(0, Math.max(4, n + 1)).forEach((f, i) => { tone(f, 0.32, 'triangle', 0.15, i * 0.055); tone(f * 1.5, 0.22, 'sine', 0.06, i * 0.055 + 0.02); }); buzz([25, 25, 45]); },
+    jackpot() { FAN.forEach((f, i) => { tone(f, 0.42, 'triangle', 0.17, i * 0.06); tone(f * 2, 0.2, 'sine', 0.06, i * 0.06 + 0.03); }); for (let i = 0; i < 5; i++) tone(1760 + i * 160, 0.14, 'sine', 0.09, 0.36 + i * 0.07, 2200 + i * 160); buzz([30, 35, 30, 35, 70]); },
+    upgrade() { FAN.slice(0, 4).forEach((f, i) => tone(f, 0.25, 'sine', 0.14, i * 0.07)); buzz([18, 25, 30]); },
+    hurt() { tone(240, 0.22, 'sawtooth', 0.11, 0, 110); tone(180, 0.24, 'triangle', 0.12, 0.04, 90); buzz([45, 30, 45]); },
+    gameover() { [440, 392, 349.23, 293.66].forEach((f, i) => tone(f, 0.28, 'triangle', 0.13, i * 0.11)); buzz([60, 40, 80]); },
     pegHit(n = 0) { tone(note(n) * vary(0.012), 0.16, 'sine', 0.12); tone(note(n) * 2, 0.09, 'triangle', 0.05, 0.01); tone(190 * vary(0.05), 0.06, 'sine', 0.08, 0, 90); buzz(10); },
     bump(n = 0) { hiss(0.05, 1900 * vary(0.05), 0.2); tone(260 * vary(0.05), 0.12, 'triangle', 0.22, 0, 120); tone(note(n) * vary(0.012), 0.14, 'sine', 0.12, 0.01); buzz(16); },
     coin() { const t = performance.now(); coins = t - lastCoin < 500 ? Math.min(10, coins + 1) : 0; lastCoin = t; const f = note(coins, 987.77) * vary(0.008); tone(f, 0.06, 'square', 0.045); tone(f * 1.335, 0.2, 'square', 0.04, 0.055); buzz(8); },

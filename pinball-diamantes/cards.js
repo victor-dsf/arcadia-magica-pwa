@@ -122,11 +122,12 @@ window.Cards = (() => {
     return `<svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="${id}" cy=".45" r=".8"><stop stop-color="${t.sky[0][0]}"/><stop offset=".6" stop-color="${t.sky[0][1]}"/><stop offset="1" stop-color="${t.sky[0][2]}"/></radialGradient></defs><rect width="120" height="90" fill="url(#${id})"/>${SCENE[k.theme](t.dark)}${aura}<g transform="translate(18 10) scale(.82)">${animal(k)}</g></svg>`;
   }
   // Carta em HTML. O tamanho vem da largura do elemento (unidades cqw no CSS).
-  function face(i, level) {
+  // foil: versão especial, só no Difícil. Moldura arco-íris, reflexo que corre e brilhos.
+  function face(i, level, foil) {
     const k = LIST[i], t = THEMES[k.theme];
-    return `<div class="cf r${RARITY[k.rarity].id}" style="--c:${t.color};--d:${t.dark};--l:${t.light}"><div class="cn${k.name.length > 14 ? ' long' : ''}">${k.name}</div><div class="ca">${art(k)}</div>
-<div class="ct">${t.full} <i>${RARITY[k.rarity].name}</i></div><div class="cx"><b>${t.power}</b> ${t.about}<q>${k.flavor}</q></div>
-<div class="cb"><span>${String(i + 1).padStart(2, '0')}/${LIST.length}</span><span class="lv" aria-label="Nível ${level}">${[1, 2, 3].map((n) => `<i class="${n <= level ? 'on' : ''}"></i>`).join('')}</span></div>${k.rarity > 1 || level > 2 ? '<div class="foil"></div>' : ''}</div>`;
+    return `<div class="cf r${RARITY[k.rarity].id}${foil ? ' holo' : ''}" style="--c:${t.color};--d:${t.dark};--l:${t.light}"><div class="cn${k.name.length > 14 ? ' long' : ''}">${k.name}</div><div class="ca">${art(k)}</div>
+<div class="ct">${t.full} <i>${foil ? 'Foil · ' : ''}${RARITY[k.rarity].name}</i></div><div class="cx"><b>${t.power}</b> ${t.about}<q>${k.flavor}</q></div>
+<div class="cb"><span>${String(i + 1).padStart(2, '0')}/${LIST.length}</span><span class="lv" aria-label="Nível ${level}">${[1, 2, 3].map((n) => `<i class="${n <= level ? 'on' : ''}"></i>`).join('')}</span></div>${foil ? '<div class="foil"></div><div class="spark"></div>' : ''}</div>`;
   }
   const back = (theme) => { const t = THEMES[theme]; return `<div class="cf bk" style="--c:${t.color};--d:${t.dark};--l:${t.light}"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8L60 38L92 38L66 57L76 88L50 69L24 88L34 57L8 38L40 38Z" fill="${t.light}"/><circle cx="50" cy="54" r="13" fill="${t.dark}"/></svg></div>`; };
   // A mesma carta como imagem, para usar dentro da mesa (100 x 140). O nome é escrito pelo jogo.

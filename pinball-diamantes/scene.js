@@ -183,6 +183,10 @@ window.Scene = (() => {
 
   // Três estrelas da fase: n ganhas.
   const STAR = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg>';
-  const stars = (n, k = '') => `<span class="trio ${k}" role="img" aria-label="${n} de 3 estrelas">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}">${STAR}</i>`).join('')}</span>`;
-  return { stars, STAR, BUILD, levelOf, board, corner, cap, bulb, badge, page, vignette, way, disc, poly, metal, cash, note, spark, jewel };
+  // Estrela do Difícil: a mesma, em chamas.
+  const STARP = 'M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z';
+  const BLAZE = `<svg class="blaze" viewBox="0 0 24 24"><path class="f1" d="M.5 15C-1.5 8 2 5 1.6-1C5 1 6.300 3 7 5C7.500-1 9.500-4 12.500-8C12.700-3 16 0 17 4C18.500 2 19.500 0 19.700-3C24 2 25.500 9 23.500 15C22 22.500 17 26 12 26C7 26 2 22.500 .5 15Z"/><path class="f2" d="M3.500 15C2.500 10 5 8 5 4C7 6 8 7.500 8.500 9C9 5 10.500 2 12.500-1C13 3 15.500 5 16 8.500C17.500 7 18.500 5 18.700 3.500C21 7 21.800 11 20.500 15C19 21 16 23.500 12 23.500C8 23.500 5 21 3.500 15Z"/><path class="fs" d="${STARP}" transform="translate(3.200 4.600) scale(.74)"/></svg>`;
+  // n: ganhas no Normal; h: ganhas no Difícil, que tomam o lugar das douradas.
+  const stars = (n, k = '', h = 0) => `<span class="trio ${k}" role="img" aria-label="${n} de 3 estrelas${h ? `, ${h} no Difícil` : ''}">${[1, 2, 3].map((i) => `<i class="${i <= n || i <= h ? 'on' : ''}">${i <= h ? BLAZE : STAR}</i>`).join('')}</span>`;
+  return { stars, STAR, BLAZE, BUILD, levelOf, board, corner, cap, bulb, badge, page, vignette, way, disc, poly, metal, cash, note, spark, jewel };
 })();

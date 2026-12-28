@@ -43,7 +43,7 @@ window.Final = (G) => {
   function offer(S) {
     const f = S.fin, hp = HITS[G.rarity()], L = spots(S), time = TIME + MORE * G.miss(); f.k = 'card'; f.t = 0; S.balls = []; S.dry = 0; S.saved = false; S.saveT = 0;
     f.card = { x: L[0].x, y: L[0].y, at: 0, L, hp, max: hp, time, all: time, hit: 0, cd: 0, out: 0, r: 25 };
-    G.show(); G.ring(L[0].x, L[0].y, 110); S.intro = { small: '3 estrelas!', title: 'Pegue a carta', goal: `Acerte a carta com a bola${hp > 1 ? ` ${hp} vezes` : ''} antes de o tempo acabar.` }; G.wait('card');
+    G.show(); G.ring(L[0].x, L[0].y, 110); S.intro = { small: '3 estrelas!', title: S.hard ? 'Pegue a carta foil' : 'Pegue a carta', goal: `Acerte a carta com a bola${hp > 1 ? ` ${hp} vezes` : ''} antes de o tempo acabar.` }; G.wait('card');
   }
   function hunt(S, dt) {
     const f = S.fin, c = f.card, q = c.L[c.at], k = Math.min(1, dt * 5); c.hit = Math.max(0, c.hit - dt * 2.4); c.cd = Math.max(0, c.cd - dt); c.x += (q.x - c.x) * k; c.y += (q.y - c.y) * k;
@@ -62,7 +62,7 @@ window.Final = (G) => {
     const c = S.fin.card; if (!c) return; const y = c.y + Math.sin(time * 2.6) * 4 - c.out * c.out * 460, late = c.time < 6 && !S.ready, k = 1.12 + c.hit * 0.3 + (late ? Math.abs(Math.sin(time * 9)) * 0.06 : 0);
     g.fillStyle = glow; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + time * 0.5; g.globalAlpha = 0.26 * (1 - c.out); g.beginPath(); g.moveTo(c.x, y); g.arc(c.x, y, 72, a, a + 0.28); g.fill(); } g.globalAlpha = 1;
     if (!c.out) { g.lineCap = 'round'; g.lineWidth = 9; g.strokeStyle = INK; g.beginPath(); g.arc(c.x, y, 45, 0, 7); g.stroke(); g.lineWidth = 5; g.strokeStyle = late ? '#ff4d5e' : '#4dff6a'; g.beginPath(); g.arc(c.x, y, 45, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.01, Math.min(1, c.time / c.all))); g.stroke(); }   // o anel é o tempo
-    g.save(); g.translate(c.x, y); g.rotate(Math.sin(time * 2) * 0.08 + c.out * 3); g.scale(k * Math.max(0.1, Math.abs(Math.cos(c.hit * Math.PI))), k); g.fillStyle = INK; g.beginPath(); g.roundRect(-22, -29, 44, 58, 8); g.fill(); g.fillStyle = glow; g.beginPath(); g.roundRect(-19.5, -26.5, 39, 53, 6); g.fill(); if (im.complete && im.naturalWidth) g.drawImage(im, -17, -24, 34, 48); g.restore();
+    g.save(); g.translate(c.x, y); g.rotate(Math.sin(time * 2) * 0.08 + c.out * 3); g.scale(k * Math.max(0.1, Math.abs(Math.cos(c.hit * Math.PI))), k); g.fillStyle = INK; g.beginPath(); g.roundRect(-22, -29, 44, 58, 8); g.fill(); g.fillStyle = glow; g.beginPath(); g.roundRect(-19.5, -26.5, 39, 53, 6); g.fill(); if (im.complete && im.naturalWidth) g.drawImage(im, -17, -24, 34, 48); if (S.hard) G.holo(g, 39, 53, time); g.restore();
     if (c.max > 1 && !c.out) for (let i = 0; i < c.max; i++) { const x = c.x + (i - (c.max - 1) / 2) * 17; G.disc(g, x, y + 58, 7, INK); G.disc(g, x, y + 58, 5, i < c.max - c.hp ? '#4dff6a' : '#fff3d8'); }
   }
 

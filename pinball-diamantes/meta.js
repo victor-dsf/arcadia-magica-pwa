@@ -5,8 +5,8 @@ window.Meta = (save, persist) => {
     start: 200,                         // moedas iniciais
     win: (phase, boss) => (boss ? 160 : 60 + phase * 4),
     lose: 15,                           // consolo por jackpot numa derrota
-    // Desafio: menos bolas, prêmio maior. Não custa moedas, então não há o que apostar.
-    levels: [{ name: 'Normal', balls: 3, x: 1 }, { name: 'Difícil', balls: 2, x: 2 }, { name: 'Mestre', balls: 1, x: 3 }],
+    // O Difícil abre, fase por fase, com 3 estrelas no Normal: uma bola só, prêmio triplo e carta foil.
+    levels: [{ name: 'Normal', balls: 3, x: 1 }, { name: 'Difícil', balls: 1, x: 3 }],
     streakCoins: 0.1, streakMax: 3,     // +10% de moedas por vitória seguida, até +30%
     streakFill: [0, 0.2, 0.35, 0.5],    // quanto o primeiro jackpot já começa cheio
     streakGift: [3, 5, 7],              // vitórias seguidas que dão Cofre Secreto (depois, a cada 5)
@@ -25,7 +25,7 @@ window.Meta = (save, persist) => {
   const MISSIONS = [
     [{ t: 'Vença 2 fases', n: 2, f: (r) => +r.won }, { t: 'Faça 4 jackpots', n: 4, f: (r) => r.act }, { t: 'Quebre 80 peças', n: 80, f: (r) => r.uses }],
     [{ t: 'Ganhe 2 cartas', n: 2, f: (r) => +r.caught }, { t: 'Chegue ao combo x4', n: 4, f: (r) => r.mult, max: true }, { t: 'Pegue 30 diamantes', n: 30, f: (r) => r.gems }],
-    [{ t: 'Vença 3 fases seguidas', n: 3, f: (r) => r.streak, max: true }, { t: 'Faça 3 Mega Jackpots', n: 3, f: (r) => r.mega }, { t: 'Vença no Difícil ou no Mestre', n: 1, f: (r) => +(r.won && r.x > 1) }]
+    [{ t: 'Vença 3 fases seguidas', n: 3, f: (r) => r.streak, max: true }, { t: 'Faça 3 Mega Jackpots', n: 3, f: (r) => r.mega }, { t: 'Vença uma fase no Difícil', n: 1, f: (r) => +(r.won && r.x > 1) }]
   ];
   const PAY = [40, 60, 90];
   // Bolas: só aparência. As três últimas vêm dos eventos.
@@ -38,7 +38,7 @@ window.Meta = (save, persist) => {
     { name: 'Holofote', ev: 2, main: '#fff6c8', shade: '#8a4ad8', trail: '#ffe98a', rim: '#f7bb2c', kind: 'ring' }
   ];
 
-  const m = save.m = { coins: RULES.start, lv: 0, streak: 0, best: 0, vaults: 0, pig: 0, day: -1, prog: [0, 0, 0], paid: [0, 0, 0], ev: { id: -1, pts: 0, got: 0 }, skins: [0], skin: 0, rec: {}, relief: -1, shift: 0, log: {}, ...(save.m || {}) };
+  const m = save.m = { coins: RULES.start, streak: 0, best: 0, vaults: 0, pig: 0, day: -1, prog: [0, 0, 0], paid: [0, 0, 0], ev: { id: -1, pts: 0, got: 0 }, skins: [0], skin: 0, rec: {}, relief: -1, shift: 0, log: {}, ...(save.m || {}) };
   const log = (k) => { m.log[k] = (m.log[k] || 0) + 1; };
   // Dia no relógio do aparelho; `shift` é o avanço do painel de teste.
   const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) + m.shift;
@@ -49,7 +49,6 @@ window.Meta = (save, persist) => {
   }
   const missions = () => { refresh(); return MISSIONS.map((L, i) => ({ ...L[(m.day * 7 + i * 5 + Math.floor(m.day / 3)) % L.length], i, at: m.prog[i], done: !!m.paid[i], pay: PAY[i] })); };
   const event = () => { refresh(); const e = EVENTS[m.ev.id % EVENTS.length]; return { ...e, pts: m.ev.pts, got: m.ev.got, marks: MARKS, next: MARKS[m.ev.got], left: RULES.eventDays - (m.day % RULES.eventDays) }; };
-  const level = () => RULES.levels[m.lv] || RULES.levels[0];
   const spend = (n) => { if (m.coins < n) return false; m.coins -= n; persist(); return true; };
   const giftAt = (n) => RULES.streakGift.includes(n) || (n > 7 && n % 5 === 0);
   const nextGift = () => { let n = m.streak + 1; while (!giftAt(n)) n++; return n; };
@@ -98,5 +97,5 @@ window.Meta = (save, persist) => {
   function breakPig() { const n = m.pig; m.pig = 0; m.coins += n; log('cofrinho'); persist(); return n; }
   function buySkin(i) { if (m.skins.includes(i)) { m.skin = i; persist(); return true; } const q = SKINS[i]; if (q.ev != null || !spend(q.price)) return false; m.skins.push(i); m.skin = i; log('bolas'); persist(); return true; }
 
-  return { m, RULES, SKINS, EVENTS, refresh, today, missions, event, level, spend, nextGift, finish, dealVault, payVault, breakPig, buySkin, log };
+  return { m, RULES, SKINS, EVENTS, refresh, today, missions, event, spend, nextGift, finish, dealVault, payVault, breakPig, buySkin, log };
 };

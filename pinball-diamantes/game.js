@@ -35,8 +35,8 @@
   const CORNERS = WALLS.slice(3, 7).map(([a, b, c, d]) => { const l = Math.hypot(c - a, d - b), nx = (b - d) / l, ny = (c - a) / l, s = nx * (200 - a) + ny * (300 - b) < 0 ? -1 : 1; return [a, b, nx * s, ny * s]; });
 
   // ---------- Dados salvos ----------
-  // own[i]: cópias da carta; done[estágio]: fases vencidas; miss[carta]: fugas seguidas; stars[fase]: melhor marca de estrelas; pick[fase]: carta já pega ali; runs e votes: dados do teste por combinação.
-  let save = { stage: 0, phase: 0, done: {}, all: false, own: {}, miss: {}, stars: {}, pick: {}, eq: null, lab: 'bloco', runs: [], votes: {} };
+  // own[i]: cópias da carta; done[estágio]: fases vencidas; miss[carta]: fugas seguidas; stars[fase] e hard[fase]: melhor marca no Normal e no Difícil; pick[fase]: carta já pega ali (2: foil); foil[carta]: tem a versão foil; runs e votes: dados do teste por combinação.
+  let save = { stage: 0, phase: 0, done: {}, all: false, own: {}, miss: {}, stars: {}, hard: {}, pick: {}, foil: {}, eq: null, lab: 'bloco', runs: [], votes: {} };
   try {
     save = { ...save, ...JSON.parse(localStorage.getItem(SAVE) || '{}') };
   } catch (_) {}
@@ -60,14 +60,16 @@
     const [x, y] = q.v || HOME; if (S) { S.v = [x, y]; if (q.tab) S.tab = TAB.make(q); S.glide = glide ? [VAULT.x, VAULT.y] : null; }
     if (!glide) { VAULT.x = x; VAULT.y = y; }
   }
-  function start(lab = false) {
-    meta.refresh(); const lv = lab ? meta.RULES.levels[0] : meta.level(), boost = lab ? 0 : Math.min(3, meta.m.streak);
+  // O Difícil de uma fase abre com as 3 estrelas do Normal. `all` é o atalho da aba Teste.
+  const hardOpen = (st, ph) => save.all || (save.stars[`${st}:${ph}`] || 0) > 2;
+  function start(lab = false, hard = false) {
+    hard = hard && !lab && hardOpen(save.stage, save.phase); meta.refresh(); const lv = meta.RULES.levels[+hard], boost = lab ? 0 : Math.min(3, meta.m.streak);
     const st = save.stage, ph = lab ? 4 : save.phase, P = lab ? { plan: [Levels.any(save.lab)], card: st * 6 + Math.floor(Math.random() * 6), boss: false } : Levels.phase(st, ph), list = P.plan;
     S = {
       lab, stage: st, theme: st, phase: ph, boss: P.boss, plan: list, rounds: list.length, key: [...new Set(list.map((q) => q.t))].join(' '), prize: P.card, act: 0, score: 0, combo: 0, comboT: 0, mult: 1,
       ballsLeft: lv.balls - 1, balls: [], launchT: 0.7, saveT: 0, time: 0, roundT: 0,
-       goals: [], pot: 0, jacks: 0, meter: 0, need: TUNE.meter[0], extra: 0, over: 0, show: 0, fin: null, loose: null, party: false, rain: 0, win: 0, kick: [0, 0], comet: 0, gun: 0, gunT: 0, stars: 0, starT: 0, starFx: null, marks: Levels.marks(st, ph), gems: 0, broken: 0, fill: 0, open: false, slow: 0, hold: 0, ease: 0, mark: 0, ready: '', readyT: 0, intro: null, tapT: 0, taps: 0, turboT: 0, freeze: 0, endT: 0, won: false,
-      caught: false, mega: 0, gem: 0, lv, boost, top: 1, shown: 0, launched: false, cont: false, sum: null
+       goals: [], pot: 0, jacks: 0, meter: 0, need: TUNE.meter[0], extra: 0, over: 0, show: 0, fin: null, loose: null, party: false, rain: 0, win: 0, kick: [0, 0], comet: 0, gun: 0, gunT: 0, stars: 0, starT: 0, starFx: null, marks: Levels.marks(st, ph, hard), hard, gems: 0, broken: 0, fill: 0, open: false, slow: 0, hold: 0, ease: 0, mark: 0, ready: '', readyT: 0, intro: null, tapT: 0, taps: 0, turboT: 0, freeze: 0, endT: 0, won: false,
+      caught: false, mega: 0, gem: 0, lv, boost, top: 1, shown: 0, launched: false, cont: hard, first: false, sum: null
     };
     parts = []; floats = []; flying = []; rings = []; bolts = []; words = []; zoom = 1; shake = flash = 0;
     round(); sky = null; scenery(S.theme, 0);
@@ -76,15 +78,15 @@
     flips.forEach((f) => { f.on = false; f.a = REST; });
     mode = 'play';
     ui.hide();
-    banner(lab ? 'Laboratório' : S.boss ? 'Fase final!' : `${THEMES[st].name} ${ph + 1}`);
+    banner(lab ? 'Laboratório' : hard ? 'Modo Difícil!' : S.boss ? 'Fase final!' : `${THEMES[st].name} ${ph + 1}`);
     hud();
   }
   const total = () => S.goals.reduce((a, q) => a + q.n, 0), share = () => S.goals.reduce((a, q) => a + q.got, 0) / total(), missing = () => S.goals.reduce((a, q) => a + q.n - q.got, 0);
   function round() {
     const spec = S.plan[S.act]; M.init(S, spec); place(spec, S.act > 0); S.goals = spec.need.map((q) => ({ ...q, got: 0 })); S.dry = 0; S.loose = null; S.over = 0;
-    const more = S.act < S.rounds - 1, where = (q) => Levels.place(q, spec), goal = more ? 'Pegue os diamantes para abrir a próxima mesa.' : 'Pegue todos os diamantes. Com 3 estrelas, você tenta a carta no final.';
+    const more = S.act < S.rounds - 1, where = (q) => Levels.place(q, spec), goal = more ? 'Pegue os diamantes para abrir a próxima mesa.' : S.hard ? 'Uma bola só. Com 3 estrelas, você tenta a carta foil no final.' : 'Pegue todos os diamantes. Com 3 estrelas, você tenta a carta no final.';
     S.intro = S.act ? { title: spec.name, small: `Mesa ${S.act + 1} de ${S.rounds}`, need: S.goals, where, goal }
-      : { title: spec.name, small: S.lab ? M.MATS[spec.t].name : `${THEMES[S.stage].name} ${S.phase + 1}`, need: S.goals, where, news: S.lab ? '' : newsOf(S.stage, S.phase), goal };
+      : { title: spec.name, small: S.lab ? M.MATS[spec.t].name : `${THEMES[S.stage].name} ${S.phase + 1}${S.hard ? ', Difícil' : ''}`, need: S.goals, where, news: S.lab ? '' : newsOf(S.stage, S.phase), goal };
   }
   const newsOf = (st, ph) => Levels.news(st, ph, M.MATS);
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -380,15 +382,15 @@
     mode = 'end'; S.card = null; const st = S.stage, ph = S.phase;
     save.runs.push({ k: S.key, e: S.lab ? 0 : st + 1, f: S.lab ? 0 : ph + 1, v: S.won ? 1 : 0, c: S.caught ? 1 : 0, s: Math.round(S.time), n: S.lv.name }); save.runs = save.runs.slice(-400);
     if (!S.lab) {
-      if (S.won) { S.stars = Math.max(1, starsOf()); save.done[st] = Math.max(save.done[st] || 0, ph + 1); save.stars[`${st}:${ph}`] = Math.max(save.stars[`${st}:${ph}`] || 0, S.stars); }
+      if (S.won) { S.stars = Math.max(1, starsOf()); save.done[st] = Math.max(save.done[st] || 0, ph + 1); const L = S.hard ? save.hard : save.stars, id = `${st}:${ph}`; S.first = !S.hard && S.stars > 2 && !(L[id] > 2); L[id] = Math.max(L[id] || 0, S.stars); }
       const i = S.prize;
       if (S.caught) {   // dois Mega Jackpots na fase: a carta conta em dobro. A carta é do jogador mesmo se ele perder a fase.
         const was = level(i), n = S.mega >= 2 ? 2 : 1;
-        save.own[i] = (save.own[i] || 0) + n; delete save.miss[i]; save.pick[`${st}:${ph}`] = 1;
-        S.card = { i, was, now: level(i), n }; if (save.eq == null) save.eq = i;
+        save.own[i] = (save.own[i] || 0) + n; delete save.miss[i]; save.pick[`${st}:${ph}`] = Math.max(save.pick[`${st}:${ph}`] || 0, S.hard ? 2 : 1); const newFoil = S.hard && !save.foil[i]; if (S.hard) save.foil[i] = 1;
+        S.card = { i, was, now: level(i), n, foil: S.hard, newFoil }; if (save.eq == null) save.eq = i;
       } else if (S.won && S.stars > 2) save.miss[i] = Math.min(3, (save.miss[i] || 0) + 1);
     }
-    if (!S.lab) S.sum = meta.finish({ won: S.won, caught: S.caught, boss: S.boss, phase: ph, key: `${st}:${ph}`, act: S.jacks, mega: S.mega, extra: S.won ? S.extra : 0, mult: S.top, uses: S.broken, gems: S.gems, score: S.score, x: S.lv.x, guard }), meta.log(S.lv.name);
+    if (!S.lab) S.sum = meta.finish({ won: S.won, caught: S.caught, boss: S.boss, phase: ph, key: `${st}:${ph}${S.hard ? ':d' : ''}`, act: S.jacks, mega: S.mega, extra: S.won ? S.extra : 0, mult: S.top, uses: S.broken, gems: S.gems, score: S.score, x: S.lv.x, guard }), meta.log(S.lv.name);
     showReady(); persist();
   }
   function endPhase(guard) { settle(guard); ui.result(S); }
@@ -398,7 +400,7 @@
     if (!S.launched) { ui.home(); return; } if (S.fin) S.balls = [];
     settle(false); ui.home();
   }
-  const hintNow = () => [...S.goals.filter((q) => q.got < q.n).map((q) => (q.src === '#' ? M.MATS[S.mat].hint : Levels.TELL[q.src])), ...(S.stars < 3 ? [`Com ${ui.fmt(S.marks[2])} pontos você ganha a terceira estrela, que libera a carta.`] : [])].slice(0, 3).join(' ');
+  const hintNow = () => [...S.goals.filter((q) => q.got < q.n).map((q) => (q.src === '#' ? M.MATS[S.mat].hint : Levels.TELL[q.src])), ...(S.stars < 3 ? [`Com ${ui.fmt(S.marks[2])} pontos você ganha a terceira estrela, que libera a carta${S.hard ? ' foil' : ''}.`] : [])].slice(0, 3).join(' ');
   function pause() {
     if (mode !== 'play') return;
     mode = 'pause'; flips.forEach((_, i) => press(i, false)); ui.pause(S, hintNow());
@@ -427,9 +429,10 @@
       $('acts').innerHTML = S.goals.map((q) => `<span class="need${q.got >= q.n ? ' ok' : ''}${q.pop ? ' pop' : ''}">${Gems.svg(q.c)}<b>${q.got >= q.n ? '✓' : q.n - q.got}</b></span>`).join('');
       for (const q of S.goals) q.pop = false;
     }
+    if (last.hard !== S.hard) { last.hard = S.hard; $('stars').classList.toggle('hot', S.hard); $('stars').querySelectorAll('i').forEach((e) => { e.innerHTML = S.hard ? Scene.BLAZE : Scene.STAR; }); }
     const dots = `${S.ballsLeft}/${S.lv.balls}`; if (last.balls !== dots) {
       last.balls = dots;
-      $('balls').innerHTML = Array.from({ length: S.lv.balls - 1 }, (_, i) => `<i class="${i < S.ballsLeft ? '' : 'off'}"></i>`).join('');
+      $('balls').innerHTML = S.hard ? '<em>Difícil</em>' : Array.from({ length: S.lv.balls - 1 }, (_, i) => `<i class="${i < S.ballsLeft ? '' : 'off'}"></i>`).join('');
     }
   }
 
@@ -602,9 +605,26 @@
   function drawPath() { for (const i of [0, 1]) for (let k = 0; k < 9; k++) { const z = (k + (REDUCED ? 0.5 : (clock * 1.6) % 1)) / 9, [x, y] = pathAt(i, 0.06 + z * 0.66); ctx.globalAlpha = Math.sin(z * Math.PI) * 0.75 * S.gun; disc(ctx, x, y, 4.4 - z * 1.6, '#ffe98a'); } ctx.globalAlpha = 1; }
   // Estrela ganha: cresce no alto da mesa e voa para a barra.
   function star(g, x, y, r, f, line) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * TAU / 10 - Math.PI / 2, q = i % 2 ? r * 0.5 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.lineJoin = 'round'; if (line) { g.lineWidth = line; g.strokeStyle = '#2b0a4a'; g.stroke(); } g.fillStyle = f; g.fill(); }
+  // Labaredas atrás da estrela do Difícil.
+  function flames(x, y, r) {
+    for (const [k, c] of [[1.75, '#2b0a4a'], [1.62, '#ff4a1a'], [1.25, '#ffb02e']]) {
+      ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - r * k * 0.72, y + r * 0.35);
+      for (let i = 0; i <= 4; i++) { const a = x + (i / 4 - 0.5) * r * k * 1.44, h = r * k * (i % 2 ? 0.45 : 0.95 + (REDUCED ? 0 : Math.sin(clock * 15 + i * 2.1) * 0.13)) * (i === 2 ? 1.18 : 0.9); ctx.quadraticCurveTo(a - r * 0.14, y - h * 0.5, a, y - h); }
+      ctx.quadraticCurveTo(x + r * k * 0.85, y, x + r * k * 0.72, y + r * 0.35); ctx.arc(x, y + r * 0.35, r * k * 0.72, 0, Math.PI); ctx.fill();
+    }
+  }
+  // Reflexo arco-íris sobre a carta foil, centrada na origem.
+  function holo(g, w, h, time) {
+    g.save(); g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, w * 0.1); g.clip(); const u = ((time * 0.45) % 1) * 2 - 1, q = g.createLinearGradient(-w * 1.2 + u * w, -h / 2, w * 1.2 + u * w, h / 2);
+    ['#ff5fa8', '#ffe27a', '#5ff0c0', '#6aa8ff', '#d07aff', '#ff5fa8', '#ffe27a', '#5ff0c0'].forEach((c, i) => q.addColorStop(i / 7, c)); g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.75; g.fillStyle = q; g.fillRect(-w, -h, w * 2, h * 2);
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.4; g.fillStyle = '#fff'; const x = u * w * 1.5; g.beginPath(); g.moveTo(x - w * 0.12, h); g.lineTo(x + w * 0.38, -h); g.lineTo(x + w * 0.56, -h); g.lineTo(x + w * 0.06, h); g.fill();
+    for (let i = 0; i < 7; i++) { const s = Math.max(0, Math.sin(time * 3.2 + i * 2.3)) * w * 0.075, a = (Math.sin(i * 12.9) * 0.42) * w, b = (Math.cos(i * 7.7) * 0.42) * h; g.globalAlpha = 0.95; g.beginPath(); g.moveTo(a, b - s); g.quadraticCurveTo(a, b, a + s, b); g.quadraticCurveTo(a, b, a, b + s); g.quadraticCurveTo(a, b, a - s, b); g.quadraticCurveTo(a, b, a, b - s); g.fill(); }
+    g.restore();
+  }
   function drawStar() {
     const { n, t } = S.starFx, u = Math.max(0, (t - 0.75) / 0.4), e = u * u, k = REDUCED ? 1 : t < 0.22 ? t / 0.22 * 1.25 : Math.max(1, 1.25 - (t - 0.22) * 2.5), x = 200 + (spotOf(n - 1) * 232 - 200) * e, y = 150 - 190 * e, r = 44 * k * (1 - e * 0.7); flat();
-    star(ctx, x, y, r, '#c9780e', 12 * (1 - e * 0.5)); star(ctx, x, y - 2, r * 0.94, '#ffd54a'); star(ctx, x - r * 0.05, y - r * 0.08, r * 0.6, '#fff3b8');
+    if (S.hard) flames(x, y, r);
+    star(ctx, x, y, r, S.hard ? '#a81c0a' : '#c9780e', 12 * (1 - e * 0.5)); star(ctx, x, y - 2, r * 0.94, '#ffd54a'); star(ctx, x - r * 0.05, y - r * 0.08, r * 0.6, '#fff3b8');
     if (!u) big(n === 3 ? '3 estrelas!' : n === 1 ? '1 estrela!' : '2 estrelas!', 200, 226, 28 * Math.min(1, k), '#ffe98a');
   }
   // Canhão preso no canto da mesa. Carregado, mostra a bola na boca e pulsa; ao disparar, recua.
@@ -656,7 +676,7 @@
       drawBall(ctx, b.x, b.y, r, skinOf(), fire);
     }
   }
-  const glowOf = () => (S.prize < 0 ? '#fff' : ['#fff', '#a8f3ff', '#dfe8ff', '#ffd54a'][LIST[S.prize].rarity]);
+  const glowOf = () => (S.hard ? `hsl(${REDUCED ? 45 : clock * 110 % 360} 95% 74%)` : S.prize < 0 ? '#fff' : ['#fff', '#a8f3ff', '#dfe8ff', '#ffd54a'][LIST[S.prize].rarity]);
   // O cenário do canto é o botão do flipper: afunda e acende enquanto está apertado.
   function corner(i, on) {
     const x = i ? 282 : 0, y = 580 + (on ? 5 : 0), put = (s) => s && ctx.drawImage(s.corners[i], x, y, s.corners[i].width / scale, s.corners[i].height / scale);
@@ -676,8 +696,8 @@
     ctx.fillStyle = `rgba(43,10,74,${0.55 * Math.min(1, t * 4) * (1 - out)})`; ctx.fillRect(0, 0, W, H);
     ctx.save(); ctx.translate(fx + (200 - fx) * a, fy + (300 - fy) * a - out * 380); ctx.fillStyle = glowOf(); for (let i = 0; i < 12; i++) { const z = i * TAU / 12 + clock * 0.2; ctx.globalAlpha = 0.25 * (1 - out); ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 170 * a, z, z + 0.24); ctx.fill(); }
     ctx.globalAlpha = 1; const z = (0.7 + a * 1.9) * (1 - out * 0.6); ctx.scale(z * Math.max(0.04, Math.abs(cos)), z); ctx.beginPath(); ctx.roundRect(-w / 2 - 3, -h / 2 - 3, w + 6, h + 6, 7); ctx.fill();
-    const im = face ? cardImg.front : cardImg.back; if (im.complete && im.naturalWidth) ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
-    if (t > 0.6 && !out) { ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#2b0a4a'; ctx.fillStyle = '#fff'; ctx.font = '700 30px Fredoka, sans-serif'; ctx.lineWidth = 9; ctx.strokeText(q.name, 200, 446); ctx.fillText(q.name, 200, 446); ctx.font = '700 18px Fredoka, sans-serif'; ctx.lineWidth = 7; ctx.fillStyle = glowOf(); ctx.strokeText(`Carta ${RARITY[q.rarity].name.toLowerCase()}`, 200, 472); ctx.fillText(`Carta ${RARITY[q.rarity].name.toLowerCase()}`, 200, 472); }
+    const im = face ? cardImg.front : cardImg.back; if (im.complete && im.naturalWidth) ctx.drawImage(im, -w / 2, -h / 2, w, h); if (S.hard) holo(ctx, w, h, REDUCED ? 0.6 : clock); ctx.restore();
+    if (t > 0.6 && !out) { ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#2b0a4a'; ctx.fillStyle = '#fff'; ctx.font = '700 30px Fredoka, sans-serif'; ctx.lineWidth = 9; ctx.strokeText(q.name, 200, 446); ctx.fillText(q.name, 200, 446); ctx.font = '700 18px Fredoka, sans-serif'; ctx.lineWidth = 7; ctx.fillStyle = glowOf(); ctx.strokeText(`Carta ${RARITY[q.rarity].name.toLowerCase()}${S.hard ? ' foil' : ''}`, 200, 472); ctx.fillText(`Carta ${RARITY[q.rarity].name.toLowerCase()}${S.hard ? ' foil' : ''}`, 200, 472); }
   }
   function drawVault(charge, open) {
     const { x, y } = VAULT, r = VAULT.r + (S && S.tapT > 0 ? S.taps * 2 + 8 : S && S.party ? 10 : 0);
@@ -706,13 +726,13 @@
   };
   const TAB = Table(API), M = Blocks(API);
   const FIN = Final({
-    big: (t) => { words = []; word(t, 200, 330, 44, '#ffe98a'); words[0].hold = 0.9; }, pop: (p) => { if (!p.out) M.crash(S, p); hit(100, p.x, p.y, true); API.coinPop(p.x, p.y, 6); }, roll, circle, rarity: () => LIST[S.prize].rarity, miss: () => (S.lab ? 0 : save.miss[S.prize] || 0), stars: starsOf, fmt: (n) => ui.fmt(n), wait, got: gotCard, far: API.far, sees: API.sees, hit, word, ring: API.ring, burst, coinPop: API.coinPop, disc, bad: () => Sfx.bad(), gem: (n) => Sfx.gem(n), show: () => { Sfx.card(); }, say: banner,
+    holo, big: (t) => { words = []; word(t, 200, 330, 44, '#ffe98a'); words[0].hold = 0.9; }, pop: (p) => { if (!p.out) M.crash(S, p); hit(100, p.x, p.y, true); API.coinPop(p.x, p.y, 6); }, roll, circle, rarity: () => LIST[S.prize].rarity, miss: () => (S.lab ? 0 : save.miss[S.prize] || 0), stars: starsOf, fmt: (n) => ui.fmt(n), wait, got: gotCard, far: API.far, sees: API.sees, hit, word, ring: API.ring, burst, coinPop: API.coinPop, disc, bad: () => Sfx.bad(), gem: (n) => Sfx.gem(n), show: () => { Sfx.card(); }, say: banner,
     drop: () => Sfx.place(), hold: (x, y) => drawBall(ctx, x, y, R + 2, skinOf(), false),
     prize(x, y, q, id) { hit(0, x, y, true); floats.pop(); word(`+${ui.fmt(q.pts)}`, Math.max(90, Math.min(310, x)), 470, id === 'x' ? 50 : 36, '#ffe98a'); rings.push({ x, y, t: 0, r: 70 }); for (let i = 0; i < (id === 'x' ? 16 : 7); i++) API.coinPop(x, y, 5); if (id === 'x') Sfx.jackpot(); else Sfx.upgrade(); }
   });
 
   const ui = Screens({
-    save, persist, meta, MATS: M.MATS, missing, share, REDUCED, newsOf, level, start, extraBall, endPhase, quit, ballPic,
+    save, persist, meta, MATS: M.MATS, missing, share, REDUCED, newsOf, hardOpen, level, start, extraBall, endPhase, quit, ballPic,
     toMenu() { mode = 'menu'; S = null; place({}); showReady(); }, resume() { mode = 'play'; ui.hide(); }, wipe() { localStorage.removeItem(SAVE); location.reload(); }
   });
 

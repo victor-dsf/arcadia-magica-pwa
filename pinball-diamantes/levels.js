@@ -104,7 +104,8 @@ window.Levels = (() => {
     [28, 29, 41, 36, 30, 36, 33, 50, 46, 40, 47, 33, 32, 55],
     [32, 28, 40, 59, 28, 33, 38, 40, 55, 33, 46, 39, 39, 40]
   ];   // em milhares, medidos com robôs: cerca de metade das vitórias chega à terceira
-  const marks = (st, ph) => [0.3, 0.62, 1].map((k) => Math.round(STAR3[st][ph] * k * 2) * 500);
+  const HARD = 0.8;   // no Difícil há uma bola só: as metas pedem um pouco menos
+  const marks = (st, ph, hard) => [0.3, 0.62, 1].map((k) => Math.round(STAR3[st][ph] * (hard ? HARD : 1) * k * 2) * 500);
   // Laboratório: material escolhido, numa mesa qualquer do jogo.
   function any(mat) {
     const pick = (a) => a[Math.floor(Math.random() * a.length)], st = Math.floor(Math.random() * 5);
