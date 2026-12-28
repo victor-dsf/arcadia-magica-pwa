@@ -87,7 +87,7 @@ window.Mecs = (() => {
   const plan = (q) => { const [a, ...floors] = tables(q); return [{ ...a, floors, x: q }]; }, tables = (q) => q.t.map((c, i) => { const p = Levels.parse(c, 'bloco'); return { ...p, st: (q.sts || [])[i] ?? q.st, seed: 7000 + L.indexOf(q) * 10 + i, deep: 0.35 }; });
 
   // O que a fase pede, em ícones: diamantes de todos os andares e o objetivo da mecânica.
-  const AIM = { pets: [() => Cards.sprite(6), 'bicho', 'bichos'], goal: [() => './assets/x-goal.svg', 'gol', 'gols'], boss: [() => './assets/x-boss.svg', 'golpe no chefe', 'golpes no chefe'] };
+  const AIM = { pets: [() => Cards.sprite(6), 'bicho', 'bichos'], goal: [() => './assets/x-goal.png', 'gol', 'gols'], boss: [() => './assets/x-boss.png', 'golpe no chefe', 'golpes no chefe'] };
   const needs = (r) => { const L = [r, ...(r.floors || [])].flatMap((z) => z.need), a = r.x && AIM[r.x.obj]; return `<span class="needs">${a ? `<span aria-label="${r.x.n} ${a[r.x.n > 1 ? 2 : 1]}"><img class="gem" src="${a[0]()}" alt="" /><b>${r.x.n}</b></span>` : ''}${L.map((q) => `<span aria-label="${Gems.say(q.c, q.n)}">${Gems.svg(q.c)}<b>${q.n}</b></span>`).join('')}</span>`; };
   // Quanto falta, em palavras: "1 bicho e 2 diamantes".
   const left = (S) => { const g = S.goals.reduce((a, q) => a + q.n - q.got, 0), n = S.x && S.x.need ? S.x.need - S.x.got : 0, a = S.x && AIM[S.x.q.obj]; return [n && `${n} ${a ? a[n > 1 ? 2 : 1] : n > 1 ? 'objetivos' : 'objetivo'}`, g && `${g} diamante${g > 1 ? 's' : ''}`].filter(Boolean).join(' e '); };
@@ -197,7 +197,7 @@ window.Mecs = (() => {
         },
         ball(S, x, b) { for (const [k, z] of x.cells) { const X = 32 + z.c * 28, y = 60 + z.r * 28; if (Math.hypot(b.x - X, b.y - y) < 20) { x.cells.delete(k); x.grow = Math.max(x.grow, 1.4); b.vx *= 0.94; b.vy *= 0.94; G.fx('bolha', true, 1); G.hit(60, X, y, true); G.burst(X, y, '#8cf04a', 9); if (!x.cells.size) tick(S, x, X, y, 1000); } } },
         targets: (S, x) => [...x.cells.values()].map((z) => ({ x: 32 + z.c * 28, y: 60 + z.r * 28 })),
-        hud: (S, x) => chip(pic('x-slime.svg'), `${x.cells.size}/${FULL}`)
+        hud: (S, x) => chip(pic('x-slime.png'), `${x.cells.size}/${FULL}`)
       },
       key: {
         setup(S, x) { x.need = 3; x.spots = [[200, 130], [150, 190], [250, 190]].map(([a, b]) => [a, Y(b)]); x.at = 0; x.hit = 0; },
@@ -239,7 +239,7 @@ window.Mecs = (() => {
           if (off < 1 || x.q.any) { o.hit = 1; G.punch(3.5, 0.04); G.burst(b.x, b.y, '#ff5a7a', 20); G.fx('bomb'); G.word('Acertou!', 200, 500, 34, '#ffe98a'); tick(S, x, b.x, b.y, 600); this.spin(o); } else { G.fx('steel'); G.sparks(b.x, b.y, '#cfe4ff', 8, 220); G.hit(20, b.x, b.y, true); }
         },
         targets: (S, x) => (x.q.any ? [x.b] : [{ x: x.b.x + Math.cos(x.b.a) * 40, y: x.b.y + Math.sin(x.b.a) * 40 }]),   // any: qualquer batida vale (chefe da Cidade)
-        hud: (S, x) => chip(pic('x-boss.svg'), x.need - x.got)
+        hud: (S, x) => chip(pic('x-boss.png'), x.need - x.got)
       },
       raid: {
         setup(S, x) { x.need = 16; x.foes = []; x.made = 0; x.next = 0.4; x.line = 480; },
@@ -250,7 +250,7 @@ window.Mecs = (() => {
         },
         ball(S, x, b) { for (const o of x.foes) { const r = o.big ? 20 : 15; if (o.gone || o.cd > 0 || Math.hypot(b.x - o.x, b.y - o.y) > r + 7.5) continue; o.cd = 0.25; o.hp--; o.hit = 1; if (o.hp > 0) { G.circle(b, { x: o.x, y: o.y, r }, 0.6, 200); G.fx('porco', false); G.hit(50, o.x, o.y, true); } else { o.gone = true; b.vx *= 0.92; b.vy *= 0.92; G.fx('porco', true, 2); G.coinPop(o.x, o.y, 10); tick(S, x, o.x, o.y, 150); } } },
         targets: (S, x) => x.foes,
-        hud: (S, x) => chip(pic('block-piggy.png'), x.need - x.got) + chip(pic('x-heart.svg'), Math.max(0, x.lives))
+        hud: (S, x) => chip(pic('block-piggy.png'), x.need - x.got) + chip(pic('x-heart.png'), Math.max(0, x.lives))
       },
       top: {
         setup(S, x) { x.need = 3; }, step() {},
@@ -283,7 +283,7 @@ window.Mecs = (() => {
         },
         ball(S, x, b) { if (b.y < 36 && Math.abs(b.x - 200) < 94 && b.vy < 0 && !b.up && x.cd2 <= 0) { x.cd2 = 1.2; x.net = 1; b.vy = 160; b.vx *= 0.3; G.coinPop(b.x, b.y, 18); G.punch(3.5, 0.05); G.fx('key'); G.word('GOL!', 200, 330, 70, '#ffe98a'); tick(S, x, b.x, b.y, 1000); } },
         targets: () => [{ x: VAULT.x > 200 ? 145 : 255, y: 30 }],
-        hud: (S, x) => chip(pic('x-goal.svg'), count(S, x))
+        hud: (S, x) => chip(pic('x-goal.png'), count(S, x))
       },
       pins: {
         setup(S, x) { x.need = 2; this.rack(x); },
@@ -295,7 +295,7 @@ window.Mecs = (() => {
         },
         ball(S, x, b) { for (const p of x.pins) if (!p.d && Math.hypot(b.x - p.x, b.y - p.y) < 18.5) { this.fall(S, x, p, p.x - b.x + b.vx * 0.03, p.y - b.y + b.vy * 0.03); b.vx = b.vx * 0.9 + (b.x - p.x) * 5; b.vy = b.vy * 0.9 + (b.y - p.y) * 3; } },
         targets: (S, x) => x.pins.filter((p) => !p.d),
-        hud: (S, x) => chip(pic('x-pin.svg'), x.pins.filter((p) => !p.d).length) + `<b class="tot">${x.got}/${x.need}</b>`
+        hud: (S, x) => chip(pic('x-pin.png'), x.pins.filter((p) => !p.d).length) + `<b class="tot">${x.got}/${x.need}</b>`
       },
       thief: {
         setup(S, x) { x.need = 4; x.car = { x: 200, y: 110, t: 0, d: 1, stop: 0, hit: 0, cd: 0 }; },
@@ -512,7 +512,7 @@ window.Mecs = (() => {
     }
     function hud(S) {
       const x = S.x, o = obj(x), gems = () => S.goals.filter((z) => !q0(x) || S.blocks.some((p) => p.gem === z.c)).map((q) => `<span class="need${q.got >= q.n ? ' ok' : ''}">${Gems.svg(q.c)}<b>${q.got >= q.n ? '✓' : q.n - q.got}</b></span>`).join('');
-      let h = o ? (o.hud ? o.hud(S, x) : chip(x.icon, count(S, x))) + gems() : gems(); if (x.q.shots) h += chip(pic('x-shot.svg'), x.shots); if (x.boost > 1) h += `<b class="tot">pontos x${x.boost}</b>`; return h + (x.q.map ? plan2(S) : '');
+      let h = o ? (o.hud ? o.hud(S, x) : chip(x.icon, count(S, x))) + gems() : gems(); if (x.q.shots) h += chip(pic('x-shot.png'), x.shots); if (x.boost > 1) h += `<b class="tot">pontos x${x.boost}</b>`; return h + (x.q.map ? plan2(S) : '');
     }
     // Laje entre as duas telas durante a troca de andar.
     function slab(S, g) {

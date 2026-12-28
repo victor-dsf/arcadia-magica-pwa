@@ -1,5 +1,5 @@
 // Jogo inteiro offline. Rede primeiro (o protótipo muda muito), cache quando não há internet ou ela demora.
-const CACHE = 'pinball-diamantes-25';
+const CACHE = 'pinball-diamantes-26';
 const FILES = [
   './', './index.html', './style.css', './font/fredoka.woff2',
   './sprites.js', './sfx.js', './cards.js', './scene.js', './levels.js', './mecanicas.js', './quadros.js', './mesa.js',
@@ -20,7 +20,7 @@ const FILES = [
   './assets/bucket-purple.png', './assets/bucket-blue.png', './assets/bucket-gold.png',
   './assets/badge-city.png', './assets/badge-yacht.png', './assets/badge-jewels.png', './assets/badge-night.png', './assets/badge-bank.png',
   './assets/bulb-on.png', './assets/bulb-off.png', './assets/prize-q.png',
-  './assets/x-boss.svg', './assets/x-heart.svg', './assets/x-goal.svg', './assets/x-lamp.svg', './assets/x-magnet.svg', './assets/x-pin.svg', './assets/x-plate-on.svg', './assets/x-plate.svg', './assets/x-portal.svg', './assets/x-shot.svg', './assets/x-slime.svg', './assets/x-switch.svg',
+  './assets/x-boss.png', './assets/x-heart.png', './assets/x-goal.png', './assets/x-lamp.png', './assets/x-magnet.png', './assets/x-pin.png', './assets/x-plate-on.png', './assets/x-plate.png', './assets/x-portal.png', './assets/x-shot.png', './assets/x-slime.png', './assets/x-switch.png',
   './assets/scene-0-0.jpg', './assets/scene-0-1.jpg', './assets/scene-0-2.jpg', './assets/scene-0-3.jpg',
   './assets/scene-1-0.jpg', './assets/scene-1-1.jpg', './assets/scene-1-2.jpg', './assets/scene-1-3.jpg',
   './assets/scene-2-0.jpg', './assets/scene-2-1.jpg', './assets/scene-2-2.jpg', './assets/scene-2-3.jpg',
