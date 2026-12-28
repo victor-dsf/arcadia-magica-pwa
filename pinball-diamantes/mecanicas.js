@@ -34,6 +34,15 @@ window.Mecs = (() => {
     x_torre2: { name: 'Escritório', v: [290, 220], g: [[20, 110, '###/###']], B: [[90, 240]], o: [[200, 110, 60]], S: 3 },
     x_torre3: { name: 'Cobertura', v: [200, 120], g: [], B: [[96, 190], [304, 190]], c: [[120, 290], [280, 290]], S: 2 },
     x_subsolo: { name: 'Subsolo', v: [88, 250], g: [[20, 110, '###/###'], [296, 110, '###/###']], B: [[312, 250]], S: 3 },
+    x_sala1: { name: 'Sala 1', v: [130, 180], g: [[24, 60, '###/###/###']], B: [[300, 110]], p: [[250, 300]], S: 2 },
+    x_sala2: { name: 'Sala 2', v: [270, 180], g: [[292, 60, '###/###/###']], B: [[100, 110]], p: [[150, 300]], S: 2 },
+    x_vagao1: { name: 'Vagão 1', v: [120, 250], g: [[60, 60, '####/####']], B: [[300, 100]], S: 2 },
+    x_vagao2: { name: 'Vagão 2', v: [200, 130], g: [[34, 60, '###/###'], [282, 60, '###/###']], p: [[120, 290], [230, 300]], S: 3 },
+    x_vagao3: { name: 'Locomotiva', v: [200, 270], g: [[116, 56, '######/######/######']], B: [[80, 200], [320, 200]], S: 2 },
+    x_casa1: { name: 'Cozinha', v: [110, 160], g: [], B: [[290, 120]], p: [[110, 310], [230, 300]], S: 2 },
+    x_casa2: { name: 'Sala', v: [290, 160], g: [], B: [[110, 120]], p: [[290, 310], [170, 300]], S: 3 },
+    x_casa3: { name: 'Quarto', v: [110, 120], g: [], B: [[250, 100], [90, 270]], S: 3 },
+    x_casa4: { name: 'Sótão', v: [290, 120], g: [], B: [[150, 100], [310, 270]], S: 2 },
     x_loja: { name: 'Térreo', v: [200, 180], g: [[34, 60, '###/###/###'], [282, 60, '###/###/###']], p: [[110, 290], [290, 290]], S: 2 },
   });
 
@@ -55,7 +64,7 @@ window.Mecs = (() => {
     { g: 'Peças novas', id: 'cor', name: 'Bola colorida', t: ['bloco/x_cor h0'], st: 0, how: 'Passe por uma argola para pintar a bola. Ela só quebra blocos da mesma cor.', tint: [0, 2, 3], each: 1, set: 'cor', loose: 0 },
     { g: 'Peças novas', id: 'ima', name: 'Ímã', t: ['bloco/x_ima #g4'], st: 2, how: 'O ímã segura a bola. Toque quando a seta apontar para o alvo.', set: 'ima', loose: 15 },
     { g: 'Peças novas', id: 'troca', name: 'Interruptor', t: ['bloco/x_troca #b2 #p2'], st: 4, how: 'O botão do centro abre um lado e fecha o outro. Quem está dentro sempre sai.', set: 'troca', loose: 0 },
-    { g: 'Peças novas', id: 'bola2', name: 'Bola dupla', t: ['bloco/x_dupla #y3'], st: 4, how: 'Duas bolas em jogo e pontos em dobro. Se uma cair, ela volta em 3 segundos. Só perde a vida se as duas caírem. Acenda as duas placas, uma de cada vez, para abrir o cofre.', set: 'dupla', two: true, loose: 0 },
+    { g: 'Peças novas', id: 'bola2', name: 'Bola dupla', t: ['bloco/x_dupla #y3'], st: 4, how: 'Duas bolas em jogo e pontos em dobro. Cada bola que cai custa uma vida e volta em 3 segundos. Sem vidas, ela não volta. Acenda as duas placas, uma de cada vez, para abrir o cofre.', set: 'dupla', two: true, loose: 0 },
     { g: 'Peças novas', id: 'multi', name: 'Multibola do Coelho', t: ['bloco/x_multi #g3 #p2'], st: 1, how: 'A cada 3 batidas no Coelho, ele solta mais uma bola, até 3. Os pontos multiplicam pelo número de bolas.', multi: true, loose: 0 },
     { g: 'Peças novas', id: 'vento', name: 'Vento', t: ['bloco/x_vento #b3 #y2'], st: 1, how: 'Cada toque também sopra a bola no ar: esquerda empurra para a esquerda, direita para a direita.', wind: true, loose: 0 },
     { g: 'Peças novas', id: 'fogo', name: 'Bola de fogo', t: ['pedra/x_forja #p3 #y3'], st: 2, how: 'As pedras só quebram com fogo. Acerte o Coelho para acender a bola por 6 segundos e atravesse tudo.', fire: 6, loose: 0 },
@@ -68,6 +77,9 @@ window.Mecs = (() => {
     { g: 'Andares', id: 'chave', name: 'Chave no 2º andar', t: ['bloco/x_cadeado #g4', 'bloco/x_chaveiro h0'], st: 4, sts: [4, 1], how: 'Os blocos do térreo estão trancados. Suba pelo teto e acerte o Coelho lá em cima: cada batida destranca um lado.', loose: 0 },
     { g: 'Andares', id: 'torre3', name: 'Torre do Coelho', t: ['bloco/x_torre1 h0', 'bloco/x_torre2 h0', 'bloco/x_torre3 h0'], st: 4, sts: [4, 2, 3], how: 'Três andares. Acerte o Coelho do andar para abrir o teto e suba. Na cobertura, acerte 3 vezes.', gate: true, obj: 'top' },
     { g: 'Andares', id: 'subsolo', name: 'Subsolo', t: ['bloco/x_subsolo #p1', 'bloco/x_loja #b3'], st: 0, sts: [2, 0], from: 1, how: 'Caiu? A bola vai para o subsolo, sua última chance. Volte pelo teto. Um diamante só existe lá embaixo.', loose: 0 },
+    { g: 'Salas ao lado', id: 'lado', name: 'Sala ao lado', t: ['bloco/x_sala1 #b3', 'bloco/x_sala2 #p3'], st: 0, sts: [0, 3], map: [[0, 0], [1, 0]], how: 'Há uma passagem na parede. A bola que entra sai na sala do lado com a mesma velocidade. Limpe as duas.', loose: 0 },
+    { g: 'Salas ao lado', id: 'trem', name: 'Trem do Coelho', t: ['bloco/x_vagao1 #g2', 'bloco/x_vagao2 #y2', 'bloco/x_vagao3 #p3'], st: 4, sts: [4, 1, 2], map: [[0, 0], [1, 0], [2, 0]], gate: 'limpo', oneway: true, how: 'Três vagões. Pegue os diamantes para abrir a porta do próximo. Se perder a bola, continua do vagão em que estava.', loose: 0 },
+    { g: 'Salas ao lado', id: 'casa', name: 'Casa do Coelho', t: ['bloco/x_casa1 h0', 'bloco/x_casa2 h0', 'bloco/x_casa3 h0', 'bloco/x_casa4 h0'], st: 0, sts: [0, 2, 3, 1], map: [[0, 0], [1, 0], [0, 1], [1, 1]], obj: 'rooms', how: 'Quatro cômodos: passe pelas paredes e pelo teto. Acerte o Coelho em cada um. O mapa no alto mostra onde você está.' },
     { g: 'Diamante solto', id: 'solto', name: 'Normal, 15 segundos', t: ["bloco/avenida' #g4"], st: 0, how: 'Como nas fases do mapa, mas o último diamante demora 15 segundos para se soltar.', loose: 15 },
     { g: 'Diamante solto', id: 'alvo', name: 'Difícil, alvo aceso', t: ['pedra/garimpo #y3'], st: 2, how: 'Uma bola só. Após 15 segundos sem diamante, um alvo acende na lateral. Só ele solta o próximo.', loose: 'alvo', balls: 1 }
   ];
@@ -86,10 +98,15 @@ window.Mecs = (() => {
       const [qx, qy] = near(b.x, b.y, s), dx = b.x - qx, dy = b.y - qy, d = Math.hypot(dx, dy), R = G.size(b) + 9; if (d >= R || !d) return false;
       const nx = dx / d, ny = dy / d, vn = b.vx * nx + b.vy * ny; b.x = qx + nx * R; b.y = qy + ny * R; if (vn < 0) { b.vx -= (1 + rest) * vn * nx; b.vy -= (1 + rest) * vn * ny; } return true;
     }
-    const upper = (x) => x.floor < x.floors.length - 1, shut = (x) => x.q.gate && !x.open[x.floor];   // há andar acima; teto ainda fechado
+    // Mapa das telas: cada uma tem [coluna, andar]. Sem mapa, são andares empilhados.
+    const SIDE = [150, 290], spot = (x, i) => (x.q.map ? x.q.map[i] : [0, i]);   // SIDE: altura da passagem na parede
+    const next = (x, dx, dy, i = x.floor) => { const [c, r] = spot(x, i); return x.floors.findIndex((_, k) => { const [a, b] = spot(x, k); return a === c + dx && b === r + dy; }); };
+    const upper = (x) => next(x, 0, 1) >= 0, below = (S) => next(S.x, 0, -1) >= 0, door = (x, d) => next(x, d, 0) >= 0 && !(x.q.oneway && d < 0);
+    const shut = (x) => x.q.gate && !x.open[x.floor];   // passagem desta tela ainda fechada
     // Alçapão: abre no andar de cima quando só falta coisa no de baixo, para ninguém depender de errar.
     const wanted = (S, i) => S.x.floors[i].blocks.some((p) => !p.out && S.goals.some((q) => q.c === p.gem && q.got < q.n)), sealed = (p) => p.lock && !p.out;
-    const trap = (S) => { const x = S.x; return x.floor > 0 && x.q.obj !== 'top' && !wanted(S, x.floor) && wanted(S, x.floor - 1) && (x.q.id !== 'chave' || x.floors[0].blocks.some((p) => !sealed(p) && !p.out && p.gem >= 0)) ? { x: 200, y: 372 } : null; };
+    const trap = (S) => { const x = S.x; if (x.seen) { const k = next(x, 0, -1); return k >= 0 && x.seen[x.floor] && !x.seen[k] ? { x: 200, y: 372 } : null; } return !x.q.map && x.floor > 0 && x.q.obj !== 'top' && !wanted(S, x.floor) && wanted(S, x.floor - 1) && (x.q.id !== 'chave' || x.floors[0].blocks.some((p) => !sealed(p) && !p.out && p.gem >= 0)) ? { x: 200, y: 372 } : null; };
+    const q0 = (x) => x.q.gate === 'limpo';   // a passagem abre quando a tela não tem mais diamante pedido
     const nameOf = (x, i) => x.floors[i].p.name;
     const above = (b, [a, c, d, e]) => b.y < c + (e - c) * (b.x - a) / (d - a);   // barreira de mão única: quem está dentro sempre consegue sair
     const here = (x) => x.things.filter((o) => (o.f || 0) === x.floor);
@@ -107,7 +124,7 @@ window.Mecs = (() => {
 
     // ---------- Montagem ----------
     function setup(S) {
-      const q = S.x.q, x = S.x; Object.assign(x, { floor: 0, floors: [], things: [], gate: 0, t: 0, need: 0, got: 0, why: '', shots: q.shots || 0, lives: 3, lit: null, snap: null, slide: 0, open: {}, back: 0.5, owed: 0, owedT: 0, boost: 1, hops: 0, gust: null, puff: 0 });
+      const q = S.x.q, x = S.x; Object.assign(x, { floor: 0, floors: [], things: [], gate: 0, t: 0, need: 0, got: 0, why: '', shots: q.shots || 0, lives: 3, lit: null, snap: null, slide: 0, open: {}, back: 0.5, pend: 1, was: 0, enterT: 0, owed: 0, owedT: 0, boost: 1, hops: 0, gust: null, puff: 0 });
       for (const k of (q.set || '').split(' ').filter(Boolean)) x.things.push(...SETS[k]());
       const n = S.plan.length;
       for (let i = n - 1; i >= 0; i--) { const p = S.plan[i]; H.M.init(S, p); x.floors[i] = { p, blocks: S.blocks, tab: H.TAB.make(p) }; }
@@ -128,10 +145,17 @@ window.Mecs = (() => {
     }
     // Troca de andar: a tela inteira desliza e a bola continua viva na tela nova, com outros flippers.
     function climb(S, b, dir) {
-      const x = S.x; x.snap = H.snapshot(); x.slide = 1; x.dir = dir; enter(S, x.floor + dir); H.scenery(S.theme); H.calm();
+      const x = S.x; x.snap = H.snapshot(); x.slide = 1; x.dx = 0; x.dy = dir; enter(S, next(x, 0, dir)); H.scenery(S.theme); H.calm(); x.enterT = 1;
       b.trail = []; b.mag = b.rail = b.hole = null; b.at = b.zone = null; b.loop = b.pen = b.still = 0;
       if (dir > 0) { b.x = 200; b.y = 640; b.vx = (Math.random() - 0.5) * 160; b.vy = -940; b.ghost = 0.25; G.sfx('ramp'); G.hit(300, 200, 560, true); } else { b.x = Math.max(60, Math.min(340, b.x)); b.y = 40; b.vx *= 0.4; b.vy = 80; G.sfx('hole'); }
       S.dry = 0; S.freeze = 0.62; G.word(`${dir > 0 ? 'Subiu' : 'Caiu'}: ${nameOf(x, x.floor)}`, 200, 470, 40, dir > 0 ? '#7dffb0' : '#ffb08a');
+    }
+
+    // Sala ao lado: a bola atravessa a parede e segue com a mesma altura e velocidade.
+    function cross(S, b, d) {
+      const x = S.x; x.snap = H.snapshot(); x.slide = 1; x.dx = d; x.dy = 0; enter(S, next(x, d, 0)); H.scenery(S.theme); H.calm(); x.enterT = 1.1;
+      b.x = d > 0 ? 26 : 374; b.vx = d * Math.max(280, Math.abs(b.vx)); b.trail = []; b.mag = b.rail = b.hole = null; b.at = b.zone = null; b.loop = b.pen = b.still = 0; b.ghost = 0.12;
+      G.sfx('ramp'); G.hit(200, d > 0 ? 60 : 340, b.y, true); S.dry = 0; S.freeze = 0.5; G.word(nameOf(x, x.floor), 200, 470, 40, '#7dffb0');
     }
 
     // ---------- Objetivos ----------
@@ -215,6 +239,12 @@ window.Mecs = (() => {
         targets: (S, x) => (x.floor === 2 || shut(x) ? [VAULT] : []),
         hud: (S, x) => chip(rabbit, `${x.got}/${x.need}`)
       },
+      rooms: {
+        setup(S, x) { x.need = x.floors.length; x.seen = {}; }, step() {},
+        vault(S, x) { if (x.seen[x.floor]) return; x.seen[x.floor] = true; G.word(x.got + 1 < x.need ? `${nameOf(x, x.floor)}: ok!` : 'Casa completa!', 200, 500, 38, '#ffe98a'); tick(S, x, VAULT.x, VAULT.y, 1000); },
+        targets: (S, x) => (x.seen[x.floor] ? [] : [VAULT]),
+        hud: (S, x) => chip(rabbit, `${x.got}/${x.need}`)
+      },
       runner: {
         setup(S, x) { x.need = 6; x.wait = 9; x.spots2 = [[200, 170], [84, 150], [316, 150], [200, 300], [110, 90], [290, 90]].map(([a, b]) => [a, Y(b)]); x.at2 = 0; },
         step(S, x, g) { if (x.run) { const r = x.run; r.t = Math.min(1, r.t + g * 3); const e = r.t * r.t * (3 - 2 * r.t); VAULT.x = r.a[0] + (r.b[0] - r.a[0]) * e; VAULT.y = r.a[1] + (r.b[1] - r.a[1]) * e - Math.sin(e * Math.PI) * 26; if (r.t >= 1) x.run = null; } else if ((x.wait -= g) <= 0) this.hop(x); },
@@ -256,9 +286,15 @@ window.Mecs = (() => {
     // ---------- Fim ----------
     function win(S) { if (S.endT || S.won) return; S.won = true; S.endT = 1.6; H.win(); }
     function lose(S, why) { if (S.endT || S.won || S.over) return; S.x.why = why; S.endT = 1; H.over(); }
+    // Bola dupla: cada queda custa uma vida, e a vida paga dá direito a uma bola de volta.
+    function pay(S, k) { let n = 0; for (; k > 0 && S.ballsLeft > 0; k--) { S.ballsLeft--; S.x.pend++; n++; } H.hurt(); return n; }
     // Bola perdida. Devolve true quando a fase cuida disso do próprio jeito.
     function lost(S) {
-      const x = S.x, home = x.q.from || 0; if (x.floor !== home) { enter(S, home); H.scenery(S.theme); }   // a próxima bola entra no andar de partida
+      const x = S.x, home = x.q.map ? x.floor : x.q.from || 0; if (x.floor !== home) { enter(S, home); H.scenery(S.theme); }   // a próxima bola entra no andar de partida
+      if (x.q.two) {
+        const k = x.was; x.was = 0; if (S.saveT > 0) { x.pend = Math.min(2, x.pend + k) - 1; return false; }
+        pay(S, k); if (x.pend > 0) { x.pend--; S.launchT = 0.9; S.combo = 0; S.mult = 1; return true; }
+      }
       if (!x.q.shots) { if (!S.ballsLeft && !(S.saveT > 0)) x.why = 'As bolas acabaram.'; return false; }
       if (S.saveT > 0) return false; if (x.shots <= 0) { lose(S, 'Os tiros acabaram.'); return true; }
       x.shots = Math.max(0, x.shots - 2); S.launchT = 0.6; S.combo = 0; S.mult = 1; G.say('Bola perdida: 2 tiros a menos'); H.hurt(); return true;
@@ -278,17 +314,24 @@ window.Mecs = (() => {
       const x = S.x, q = x.q; x.t += g; if (S.endT || S.over) return;
       for (const o of x.things) { o.hit = Math.max(0, o.hit - g * 4); o.cd = Math.max(0, o.cd - g); }
       if (x.fly && (x.fly.t += g) > 1.1) x.fly = null;
-      x.puff -= g; if (x.gust && (x.gust.t -= g * 2.2) <= 0) x.gust = null;
+      x.puff -= g; x.enterT -= g; if (x.gust && (x.gust.t -= g * 2.2) <= 0) x.gust = null;
       const n = S.balls.length;
-      if (q.two && n === 1) { if ((x.back -= g) <= 0) { x.back = 3; second(S); } } else if (q.two && n > 1) x.back = 3;
+      // Bola dupla: cada bola que cai desconta uma vida; a vida paga traz a bola de volta. Sem vidas, a outra segue sozinha.
+      if (q.two) {
+        if (n && n < x.was) {
+          x.back = 3; if (S.saveT > 0) { x.pend = 1; G.say('Bola salva!'); }
+          else if (pay(S, 1)) { G.say('Menos uma vida'); G.word('A bola volta em 3 s', 200, 500, 28, '#ffb08a'); } else G.say('Última bola!');
+        }
+        x.was = n; if (n === 1 && x.pend > 0 && (x.back -= g) <= 0) { x.pend = 0; x.was = 2; second(S); }
+      }
       if (x.owed > 0 && n && (x.owedT -= g) <= 0) { x.owed--; x.owedT = 0.6; second(S); }   // bolas que estavam em jogo quando o jackpot começou
-      if (q.two || q.multi) { if (q.two && x.boost === 2 && n === 1) G.say('A outra bola volta em 3 segundos'); x.boost = Math.max(1, Math.min(3, n)); }
+      if (q.two || q.multi) { x.boost = Math.max(1, Math.min(3, n)); }
       if (x.lit) { x.lit.t += g; } else if (q.loose === 'alvo' && S.dry > 15 && !S.loose) { x.lit = { x: Math.random() < 0.5 ? 16 : 384, y: 330, t: 0 }; G.say('Alvo aceso na lateral!'); G.ring(x.lit.x, x.lit.y, 70, '#7dffb0'); G.sfx('gate'); }
       obj(x)?.step?.(S, x, g);
     }
     function second(S) { const b = H.newBall(); S.balls.push(b); S.saveT = Math.max(S.saveT, 3); S.lastSide = S.lastSide ? 0 : 1; H.cannon(S.lastSide, b); }
     // Bola que passa do fundo num andar de cima cai no de baixo.
-    function drain(S) { const x = S.x; if (x.floor > 0) for (const b of S.balls) if (b.y > 730) { climb(S, b, -1); return; } }
+    function drain(S) { const x = S.x; if (below(S)) for (const b of S.balls) if (b.y > 730) { climb(S, b, -1); return; } }
     const vfx = (S, dt) => { const x = S.x; if (x.slide > 0 && (x.slide = Math.max(0, x.slide - dt / 0.6)) === 0) x.snap = null; };
 
     // ---------- Bola ----------
@@ -299,6 +342,7 @@ window.Mecs = (() => {
     // Devolve true quando a bola mudou de lugar e o resto da física deste passo não vale mais.
     function ball(S, b) {
       const x = S.x; if (S.endT || S.over) return false;
+      for (const d of [-1, 1]) if (door(x, d) && !b.up && x.enterT <= 0 && b.vx * d > 60 && (d > 0 ? b.x > 376 : b.x < 24) && b.y > SIDE[0] && b.y < SIDE[1]) { if (!shut(x)) { cross(S, b, d); return true; } if (!(x.warn > x.t)) { x.warn = x.t + 1.5; G.sfx('door'); G.word('Pegue os diamantes daqui!', 200, 500, 26, '#ffe98a'); } }
       if (upper(x) && b.y < 34 && b.vy < -30 && !b.up && Math.abs(b.x - 200) < HATCH) { if (!shut(x)) { climb(S, b, 1); return true; } if (!(x.warn > x.t)) { x.warn = x.t + 1.5; G.sfx('door'); G.word('Acerte o Coelho para abrir!', 200, 500, 26, '#ffe98a'); } }
       for (const o of here(x)) {
         const d = Math.hypot(b.x - o.x, b.y - o.y);
@@ -312,6 +356,7 @@ window.Mecs = (() => {
         }
       }
       if (x.lit && !S.loose && G.rect(b, { x: x.lit.x, y: x.lit.y, w: 12, h: 54 }, 0.6, 200)) { G.fx('key'); G.ring(x.lit.x, x.lit.y, 80, '#7dffb0'); x.lit = null; S.dry = 0; H.setFree(); }
+      if (q0(x) && shut(x) && !wanted(S, x.floor)) { x.open[x.floor] = true; G.word('Porta aberta!', 200, 500, 38, '#7dffb0'); G.sfx('gate'); G.punch(2.4); }
       const h = trap(S); if (h && !b.up && !b.ghost && Math.hypot(b.x - h.x, b.y - h.y) < 25) { G.ring(h.x, h.y, 70, '#ffb08a'); climb(S, b, -1); return true; }
       obj(x)?.ball?.call(obj(x), S, x, b); return false;
     }
@@ -320,7 +365,7 @@ window.Mecs = (() => {
       const x = S.x, q = x.q; if (S.over || S.endT || x.cd > x.t) return; x.cd = x.t + 0.35;
       if (q.multi && S.balls.length + x.owed < 3 && ++x.hops >= 3) { x.hops = 0; G.word('Mais uma bola!', 200, 500, 36, '#7dffb0'); second(S); }
       if (q.fire) { if (S.turboT <= 0) G.word('Bola de fogo!', 200, 500, 38, '#ffb02e'); S.turboT = Math.max(S.turboT, q.fire); S.dry = 0; }
-      if (q.gate && upper(x) && shut(x)) { x.open[x.floor] = true; S.dry = 0; G.word('Teto aberto!', 200, 500, 38, '#7dffb0'); G.ring(200, 24, 90, '#7dffb0'); G.sfx('gate'); }
+      if (q.gate && !q0(x) && upper(x) && shut(x)) { x.open[x.floor] = true; S.dry = 0; G.word('Teto aberto!', 200, 500, 38, '#7dffb0'); G.ring(200, 24, 90, '#7dffb0'); G.sfx('gate'); }
       else if (q.obj === 'top' && !upper(x)) { G.word(['Um!', 'Dois!', 'Três!'][x.got] || '', 200, 500, 44, '#ffe98a'); tick(S, x, VAULT.x, VAULT.y, 1000); }
       if (q.id === 'chave' && x.floor === 1) { const L = x.floors[0].blocks.filter((p) => p.lock && !p.out); if (L.length) { for (const p of L) if (p.n === L[0].n) p.lock = false; S.dry = 0; G.fx('key'); G.punch(2.6); G.word('Destrancou um lado!', 200, 500, 34, '#ffe98a'); } }
       obj(x)?.vault?.(S, x);
@@ -332,6 +377,8 @@ window.Mecs = (() => {
       out.push(...L.filter((o) => (o.k === 'portal' && o.aim) || (o.k === 'sw' && !out.some((p) => G.sees(200, 400, p.x, p.y))) || (o.k === 'plate' && !o.t)));
       if (q.fire && S.turboT <= 0) return [VAULT];
       if (upper(x) && !shut(x) && !out.length) out.push({ x: 200, y: 26 });
+      // Nada mais a fazer nesta sala: a ajuda aponta para as passagens que levam ao que falta.
+      if (q.map && !shut(x) && !out.length) { const left = (i) => (x.seen ? !x.seen[i] : wanted(S, i)), [c, r] = spot(x, x.floor); for (let i = 0; i < x.floors.length; i++) if (left(i)) { const [a, k] = spot(x, i), d = Math.sign(a - c); if (d && door(x, d)) out.push({ x: d > 0 ? 386 : 14, y: 220 }); if (k > r && upper(x)) out.push({ x: 200, y: 26 }); } if (x.seen) for (let i = out.length - 1; i >= 0; i--) if (out[i] === VAULT) out.splice(i, 1); }
       const h = trap(S); if (h) return [h];
       if (q.id === 'chave' && x.floor === 1 && x.floors[0].blocks.some(sealed)) out.push(VAULT);
       if (x.lit) out.push(x.lit); if (obj(x)?.targets) out.push(...obj(x).targets(S, x)); return out;
@@ -355,10 +402,21 @@ window.Mecs = (() => {
       for (let i = 0; i < 3; i++) { const y = 118 - ((time * 46 + i * 30) % 90); g.globalAlpha = Math.min(1, (118 - y) / 25, (y - 28) / 20) * 0.9; if (g.globalAlpha <= 0) continue; g.lineCap = g.lineJoin = 'round'; for (const [lw, c] of [[11, INK], [6, '#b8ffd6']]) { g.lineWidth = lw; g.strokeStyle = c; g.beginPath(); g.moveTo(178, y + 12); g.lineTo(200, y); g.lineTo(222, y + 12); g.stroke(); } }
       g.globalAlpha = 1; text(g, 'SUBIR', 200, 21, 19, '#dcffe8');
     }
+    // Passagem na parede para a sala do lado.
+    function gate(S, g, time, d) {
+      const x = S.x, off = shut(x), [a, b] = SIDE, h = b - a, m = (a + b) / 2; g.save(); if (d < 0) { g.translate(400, 0); g.scale(-1, 1); }   // desenhada para a direita e espelhada
+      g.fillStyle = INK; g.beginPath(); g.roundRect(372, a - 5, 32, h + 10, 9); g.fill();
+      if (off) { g.translate(387, m); g.rotate(Math.PI / 2); put(g, 'table-door', 0, 0, h + 2, 28); g.rotate(-Math.PI / 2); put(g, 'icon-lock', 0, 0, 30); g.restore(); return; }
+      const gr = g.createLinearGradient(400, 0, 280, 0); gr.addColorStop(0, 'rgba(110, 255, 170, .6)'); gr.addColorStop(1, 'rgba(110, 255, 170, 0)');
+      g.fillStyle = gr; g.beginPath(); g.moveTo(376, a); g.lineTo(376, b); g.lineTo(280, b + 18); g.lineTo(280, a - 18); g.fill();
+      g.fillStyle = '#0f7a42'; g.beginPath(); g.roundRect(376, a, 25, h, 6); g.fill();
+      for (let i = 0; i < 3; i++) { const X = 296 + ((time * 46 + i * 26) % 78); g.globalAlpha = Math.max(0, Math.min(1, (X - 296) / 22, (376 - X) / 18)) * 0.9; g.lineCap = g.lineJoin = 'round'; for (const [lw, c] of [[11, INK], [6, '#b8ffd6']]) { g.lineWidth = lw; g.strokeStyle = c; g.beginPath(); g.moveTo(X - 12, m - 22); g.lineTo(X, m); g.lineTo(X - 12, m + 22); g.stroke(); } }
+      g.restore(); g.globalAlpha = 1;
+    }
     // Chão: por baixo dos blocos.
     function under(S, g, time) {
       const x = S.x, q = x.q;
-      if (upper(x)) hatch(S, g, time);
+      if (upper(x)) hatch(S, g, time); for (const d of [-1, 1]) if (door(x, d)) gate(S, g, time, d);
       const h = trap(S); if (h) { const k = 1 + Math.sin(time * 6) * 0.06; g.globalAlpha = 0.35; G.disc(g, h.x, h.y, 42 * k, '#ffb02e'); g.globalAlpha = 1; put(g, 'table-vortex', h.x, h.y, 60, 60, k); for (const [lw, c] of [[11, INK], [6, '#ffe98a']]) { g.lineCap = g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = c; g.beginPath(); g.moveTo(h.x - 14, h.y - 6); g.lineTo(h.x, h.y + 8); g.lineTo(h.x + 14, h.y - 6); g.stroke(); } text(g, 'DESCER', h.x, h.y + 48, 17, '#ffe98a'); }
       if (q.obj === 'goal') {
         g.fillStyle = 'rgba(6, 1, 18, .42)'; g.fillRect(98, 8, 204, 52); g.globalAlpha = 0.55 + x.net * 0.45; g.strokeStyle = '#fff'; g.lineWidth = 1.5 + x.net; g.beginPath(); const sag = x.net * 7 * Math.sin(time * 30);
@@ -410,21 +468,29 @@ window.Mecs = (() => {
       if (q.multi && !S.open) for (let i = 0; i < 3; i++) { const X = VAULT.x - 18 + i * 18; G.disc(g, X, VAULT.y - 52, 7.5, INK); G.disc(g, X, VAULT.y - 52, 5.5, i < x.hops ? '#7dffb0' : '#6a4a94'); }
       if (q.fire && S.turboT > 0) for (const b of S.balls) { g.lineWidth = 4; g.strokeStyle = '#ffb02e'; g.beginPath(); g.arc(b.x, b.y, 17, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, S.turboT / q.fire)); g.stroke(); }
       if (x.gust) { const u = x.gust; g.lineCap = 'round'; g.strokeStyle = '#e4f8ff'; for (let i = 0; i < 6; i++) { const y = u.y - 55 + i * 22, X = 200 + u.d * ((1 - u.t) * 260 - 150 + (i % 3) * 40); g.globalAlpha = u.t * 0.7; g.lineWidth = 3.5; g.beginPath(); g.moveTo(X - 34, y); g.quadraticCurveTo(X, y - 7, X + 34, y); g.stroke(); } g.globalAlpha = 1; }
-      if (x.floors.length > 1) {   // em que andar a bola está, e para onde ela cai
+      if (q.map && below(S)) text(g, `▼ ${nameOf(x, next(x, 0, -1))}`, 200, 712, 17, '#ffd0a8');
+      if (x.floors.length > 1 && !q.map) {   // em que andar a bola está, e para onde ela cai
         for (let i = 0; i < x.floors.length; i++) { const y = 330 - i * 31, on = i === x.floor; G.disc(g, 374, y, 15, INK); G.disc(g, 374, y, 12.5, on ? '#ffe05a' : '#6a4a94'); g.font = '700 17px Fredoka, sans-serif'; g.textAlign = 'center'; g.fillStyle = on ? INK : '#e6d8ff'; g.fillText(q.from ? ['S', 'T'][i] : i + 1, 374, y + 6); }
         if (x.floor > 0) text(g, `▼ ${nameOf(x, x.floor - 1)}`, 200, 712, 17, '#ffd0a8');
       }
     }
+    // Mapa das salas no alto da tela: amarelo é onde a bola está, verde é sala resolvida.
+    function plan2(S) {
+      const x = S.x, M = x.q.map, w = Math.max(...M.map((m) => m[0])) + 1, h = Math.max(...M.map((m) => m[1])) + 1, k = h > 1 ? 14 : 20, l = 17;
+      return `<svg class="rooms" viewBox="0 0 ${w * l + 2} ${h * k + 2}" width="${w * l + 2}" height="${h * k + 2}" role="img" aria-label="${nameOf(x, x.floor)}">${M.map(([c, r], i) => `<rect x="${c * l + 2}" y="${(h - 1 - r) * k + 2}" width="${l - 2}" height="${k - 2}" rx="3" fill="${i === x.floor ? '#ffc21a' : (x.seen ? x.seen[i] : !wanted(S, i)) ? '#2fbf6b' : '#cdb8e6'}" stroke="#24073d" stroke-width="2"/>`).join('')}</svg>`;
+    }
     function hud(S) {
-      const x = S.x, o = obj(x); let h = o ? (o.hud ? o.hud(S, x) : chip(x.icon, `${x.got}/${x.need}`)) : S.goals.map((q) => `<span class="need${q.got >= q.n ? ' ok' : ''}">${Gems.svg(q.c)}<b>${q.got >= q.n ? '✓' : q.n - q.got}</b></span>`).join('');
-      if (x.q.shots) h += chip(pic('x-shot.svg'), x.shots); if (x.boost > 1) h += `<b class="tot">pontos x${x.boost}</b>`; return h;
+      const x = S.x, o = obj(x); let h = o ? (o.hud ? o.hud(S, x) : chip(x.icon, `${x.got}/${x.need}`)) : S.goals.filter((z) => !q0(x) || S.blocks.some((p) => p.gem === z.c)).map((q) => `<span class="need${q.got >= q.n ? ' ok' : ''}">${Gems.svg(q.c)}<b>${q.got >= q.n ? '✓' : q.n - q.got}</b></span>`).join('');
+      if (x.q.shots) h += chip(pic('x-shot.svg'), x.shots); if (x.boost > 1) h += `<b class="tot">pontos x${x.boost}</b>`; return h + (x.q.map ? plan2(S) : '');
     }
     // Laje entre as duas telas durante a troca de andar.
-    function slab(S, g, y) { g.fillStyle = INK; g.fillRect(-40, y - 27, 480, 54); g.fillStyle = '#f2b22c'; g.fillRect(-40, y - 23, 480, 5); g.fillRect(-40, y + 18, 480, 5); g.fillStyle = '#4a1690'; g.fillRect(-40, y - 18, 480, 36); text(g, nameOf(S.x, S.x.floor).toUpperCase(), 200, y + 9, 26, '#ffe98a'); }
+    function slab(S, g) {
+      const { dx, dy } = S.x, y = dy > 0 ? 720 : 0; if (dx) { g.translate(dx > 0 ? -26 : 426, 330); g.rotate(-Math.PI / 2 * dx); g.translate(-200, 0); }
+      g.fillStyle = INK; g.fillRect(-240, y - 27, 880, 54); g.fillStyle = '#f2b22c'; g.fillRect(-240, y - 23, 880, 5); g.fillRect(-240, y + 18, 880, 5); g.fillStyle = '#4a1690'; g.fillRect(-240, y - 18, 880, 36); text(g, nameOf(S.x, S.x.floor).toUpperCase(), 200, y + 9, 26, '#ffe98a'); }
     // Corpos dos objetivos, para o visor de colisão.
     const objects = (x) => [...(x.b ? [['c', x.b.x, x.b.y, x.b.r], ...OBJ.boss.walls(x).map((s) => ['l', ...s, 9])] : []), ...(x.orbs || []).map((o) => ['c', o.x, o.y, o.r]), ...(x.spots ? [['c', ...x.spots[x.at], 24]] : []), ...(x.car ? [['r', x.car.x, x.car.y, 60, 34]] : []), ...(x.pins || []).filter((p) => !p.d).map((p) => ['c', p.x, p.y, 11]), ...(x.foes || []).map((o) => ['c', o.x, o.y, o.big ? 20 : 15])];
     const shapes = (S) => here(S.x).flatMap((o) => (o.k === 'bar' ? ((o.door ? !o.open : S.x.gate === o.on) ? [['l', ...o.s, 9]] : []) : [['c', o.x, o.y, { sw: 19 }[o.k] || 3]])).concat(objects(S.x));
-    return { shapes, slab, setup, step, vfx, drain, carry, ball, vault, targets, press, lost, win, under, over, onBall, hud };
+    return { shapes, slab, below, setup, step, vfx, drain, carry, ball, vault, targets, press, lost, win, under, over, onBall, hud };
   }
   return { L, find, plan, run };
 })();

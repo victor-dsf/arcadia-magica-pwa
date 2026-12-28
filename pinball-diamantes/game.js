@@ -278,7 +278,7 @@
     S.score += S.pot; S.freeze = 0.12; blink(0.9); quake(max ? 11 : 8); S.jacks++; S.meter = 0; S.fill = 0; S.need = Math.round(TUNE.meter[0] * (1 + S.jacks * TUNE.meter[1])); S.extra += max ? 8 : 5;
     words = []; word(max ? 'MEGA JACKPOT!' : 'JACKPOT!', 200, 300, 66, '#ffe98a', 1.1); S.gem = 1; Sfx.jackpot(); Sfx.boom(); pop('meter');
     notes(max ? 110 : 60); coinsOut(max ? 130 : 60, 380); for (const [t, r] of [[0, 330], [0.15, 220], [0.3, 130]]) rings.push({ x: VAULT.x, y: VAULT.y, t, r });
-    if (S.x) S.x.owed = S.x.q.two ? 0 : S.balls.length - 1;
+    if (S.x) { const more = S.balls.length - 1; if (!S.x.q.two) S.x.owed = more; else if (more > 0) { S.x.pend = 1; S.x.was = 1; } }   // as outras bolas voltam depois do jackpot, sem custar vida
     S.saved = false; S.mega += max ? 1 : 0; S.balls = [b]; b.x = VAULT.x; b.y = VAULT.y; b.vx = b.vy = 0;
     const B = Scene.BUILD[S.theme];
     S.intro = S.endJack ? null : S.jacks <= 3 ? { title: `+${ui.fmt(S.pot)}`, small: `Jackpot ${S.jacks}`, built: `${B[S.jacks - 1]} virou ${B[S.jacks]}` } : { title: `+${ui.fmt(S.pot)}`, small: `Jackpot ${S.jacks}` };
@@ -806,10 +806,10 @@
     const zx = VAULT.x * scale * (1 - zoom) + (Math.random() - 0.5) * sh * 1.8 * scale, zy = VAULT.y * scale * (1 - zoom) + (Math.random() - 0.5) * sh * 1.8 * scale, z = S ? zoom * (1 + shake * 0.004) : 1;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
     // Troca de andar: a tela inteira de antes sai e a nova entra, com a laje no meio. Com movimento mínimo, uma dissolve na outra.
-    const sl = S && S.x && S.x.slide > 0 ? S.x : null, se = sl ? (1 - sl.slide) ** 2 * (1 + 2 * sl.slide) : 0, off = sl && !REDUCED ? -sl.dir * (1 - se) * cv.height : 0;
-    const ox = PAD * scale * z + (S ? VAULT.x * scale * (1 - zoom) + (Math.random() - 0.5) * sh * 1.8 * scale : 0);
+    const sl = S && S.x && S.x.slide > 0 ? S.x : null, se = sl ? (1 - sl.slide) ** 2 * (1 + 2 * sl.slide) : 0, go = sl && !REDUCED ? 1 - se : 0, off = sl ? -sl.dy * go * cv.height : 0, offX = sl ? sl.dx * go * cv.width : 0;
+    const ox = PAD * scale * z + (S ? VAULT.x * scale * (1 - zoom) + (Math.random() - 0.5) * sh * 1.8 * scale : 0) + offX;
     const oy = (S ? VAULT.y * scale * (1 - zoom) + (Math.random() - 0.5) * sh * 1.8 * scale : 0) + off;
-    if (off) ctx.drawImage(sl.snap, 0, off + sl.dir * cv.height);
+    if (go) ctx.drawImage(sl.snap, offX - sl.dx * cv.width, off + sl.dy * cv.height);
     ctx.setTransform(z, 0, 0, z, ox, oy); ctx.drawImage(old || sky, 0, 0);
     if (old) { ctx.globalAlpha = grow; ctx.drawImage(sky, 0, 0); ctx.globalAlpha = 1; if (grow >= 1) old = null; }
     ctx.setTransform(scale * z, 0, 0, scale * z, ox, oy);
@@ -833,7 +833,7 @@
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    if (S.saveT > 0 && (!S.fin || inCard()) && !(S.x && S.x.floor > 0)) {
+    if (S.saveT > 0 && (!S.fin || inCard()) && !(S.x && MEC.below(S))) {
       const pulse = S.saveT < 3 && tick % 2 ? 0.35 : 0.92;
       ctx.save(); ctx.globalAlpha = pulse * 0.45; ctx.fillStyle = '#5ee8ff'; ctx.beginPath(); ctx.roundRect(144, H - 19, 112, 13, 6); ctx.fill();
       ctx.globalAlpha = pulse; ctx.fillStyle = '#b4f4ff'; ctx.beginPath(); ctx.roundRect(150, H - 16, 100, 7, 4); ctx.fill();
@@ -849,7 +849,7 @@
     if (S.fin) FIN.draw(S, ctx, REDUCED ? 0 : clock, cardImg.back, glowOf());
     drawBalls(false); TAB.over(S, S.tab, ctx, REDUCED ? 0 : clock); drawBalls(true); if (S.x) MEC.onBall(S, ctx, REDUCED ? 0 : clock);
     drawChuteGlass();
-    if (sl) { ctx.save(); if (REDUCED) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1 - se; ctx.drawImage(sl.snap, 0, 0); } else MEC.slab(S, ctx, sl.dir > 0 ? H : 0); ctx.restore(); }
+    if (sl) { ctx.save(); if (REDUCED) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1 - se; ctx.drawImage(sl.snap, 0, 0); } else MEC.slab(S, ctx); ctx.restore(); }
     if (save.hits) drawHits();
     if (S.waitVaultTap) {
       ctx.fillStyle = 'rgba(28, 6, 52, .52)'; ctx.fillRect(-PAD - 20, -20, W + PAD * 2 + 40, H + 40);

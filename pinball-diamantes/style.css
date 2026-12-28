@@ -863,3 +863,4 @@ details { font-size: 14px; } summary { cursor: pointer; padding: 6px; } details 
 .mlist em { flex: none; max-width: 62px; text-align: center; font-style: normal; font-weight: 700; font-size: 12px; line-height: 1.15; padding: 4px 7px; border-radius: 9px; background: #dfd3ee; color: #4a2a6e; }
 .mlist em.v2 { background: #c4efcf; color: #0a5c2c; }
 .mlist em.v0 { background: #f7cfc8; color: #8e1d10; }
+#acts .rooms { display: block; flex: none; }

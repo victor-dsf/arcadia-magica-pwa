@@ -4,6 +4,8 @@
 
 - **O Coelho é a mecânica raiz e nunca muda.** Ele está em toda fase, mesa e andar, sempre pontua e sempre enche e paga o jackpot, seja qual for a mecânica da fase. Mecânica nova pode dar a ele um papel a mais, nunca tirá-lo.
 - **Andares são telas separadas.** Chegar ao topo troca a tela inteira pela do andar de cima, com outros flippers; cair volta para a tela de baixo. Não usar dois níveis na mesma tela.
+- **Salas ao lado** seguem a mesma ideia na horizontal: a bola atravessa a parede e a tela inteira desliza para o lado.
+- **Bola dupla:** cada bola que cai desconta uma vida. Sem vidas, ela não volta; quando a última cai, a fase acaba.
 - **Evitar mecânica que depende de sorte**, como exigir duas bolas batendo ao mesmo tempo.
 - Reprovadas em teste: pintura do chão, gelo, bomba-relógio, mezanino na mesma tela.
 - Estrutura de fases no estilo Candy Crush, sem evolução roguelike.
