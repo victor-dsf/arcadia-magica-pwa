@@ -451,6 +451,7 @@ window.Mecs = (() => {
       if (q.obj === 'goal') {
         g.fillStyle = 'rgba(6, 1, 18, .42)'; g.fillRect(98, 8, 204, 52); g.globalAlpha = 0.55 + x.net * 0.45; g.strokeStyle = '#fff'; g.lineWidth = 1.5 + x.net; g.beginPath(); const sag = x.net * 7 * Math.sin(time * 30);
         for (let i = 0; i <= 16; i++) { g.moveTo(100 + i * 12.5, 10); g.lineTo(100 + i * 12.5, 58); } for (let i = 0; i <= 4; i++) { g.moveTo(100, 11 + i * 12); g.quadraticCurveTo(200, 11 + i * 12 - sag, 300, 11 + i * 12); } g.stroke(); g.globalAlpha = 1;
+        put(g, 'x-goal-frame', 200, 34, 224, 68);
       }
       if (q.obj === 'raid') { g.globalAlpha = 0.75; g.strokeStyle = '#ff4d5e'; g.lineWidth = 4; g.setLineDash([12, 9]); g.beginPath(); g.moveTo(14, x.line); g.lineTo(386, x.line); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
       for (const o of here(x)) {
@@ -458,7 +459,7 @@ window.Mecs = (() => {
         if (o.k === 'portal') { g.save(); g.translate(o.x, o.y); g.globalAlpha = 0.4; G.disc(g, 0, 0, 25, C[o.c][0]); g.globalAlpha = 1; if (o.aim) { g.rotate(time * 2.4); put(g, 'x-portal', 0, 0, 42, 42, k); } else { G.disc(g, 0, 0, 20, INK); g.strokeStyle = C[o.c][0]; g.lineWidth = 5; g.lineJoin = g.lineCap = 'round'; for (const d of [-7, 3]) { const m = d + (time * 9) % 5 - 2; g.beginPath(); g.moveTo(-8, m); g.lineTo(0, m + 7); g.lineTo(8, m); g.stroke(); } } g.restore();   // o do meio só devolve a bola: seta para baixo
           g.strokeStyle = C[o.c][0]; g.lineWidth = 3; g.beginPath(); g.arc(o.x, o.y, 21 * k, 0, TAU); g.stroke(); }
         if (o.k === 'out') { g.globalAlpha = 0.75; g.setLineDash([5, 6]); g.lineDashOffset = -time * 20; g.strokeStyle = C[o.c][0]; g.lineWidth = 3.5; g.beginPath(); g.arc(o.x, o.y, 15 * k, 0, TAU); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
-        if (o.k === 'tint') { for (const [w, c] of [[11, INK], [7, C[o.c][0]], [2.2, C[o.c][1]]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(o.x, o.y, 21 * k, 0, TAU); g.stroke(); } g.globalAlpha = 0.3 + o.hit * 0.4; G.disc(g, o.x, o.y, 17, C[o.c][0]); g.globalAlpha = 1; }
+        if (o.k === 'tint') { g.globalAlpha = 0.35 + o.hit * 0.4; G.disc(g, o.x, o.y, 17 * k, C[o.c][0]); g.globalAlpha = 1; put(g, 'x-ring', o.x, o.y, 48, 48, k); g.strokeStyle = C[o.c][0]; g.lineWidth = 2.6; g.beginPath(); g.arc(o.x, o.y, 17 * k, 0, TAU); g.stroke(); }
         if (o.k === 'mag') { if (o.cd <= 0) { g.globalAlpha = 0.22 + Math.sin(time * 5) * 0.08; G.disc(g, o.x, o.y, 32, '#ff5a7a'); } g.globalAlpha = o.cd > 0 ? 0.55 : 1; put(g, 'x-magnet', o.x, o.y, 46, 46, k); g.globalAlpha = 1; }
         if (o.k === 'sw') put(g, 'x-switch', o.x, o.y, 46, 46, k);
         if (o.k === 'plate') put(g, o.t > 0 ? 'x-plate-on' : 'x-plate', o.x, o.y, 46, 46, k);
@@ -476,7 +477,7 @@ window.Mecs = (() => {
       }
       if (x.cells) for (const z of x.cells.values()) put(g, 'x-slime', 32 + z.c * 28, 60 + z.r * 28 + Math.sin(time * 3 + z.c) * 1.4, 33, 33, 0.4 + z.t * 0.6);
       if (x.spots) { const [X, y] = x.spots[x.at], has = S.balls.some((b) => b.key), k = 1 + x.hit * 0.15 + (has ? Math.sin(time * 7) * 0.06 : 0); g.globalAlpha = has ? 0.45 : 0.2; G.disc(g, X, y, 38, '#ffe47a'); g.globalAlpha = 1; put(g, 'icon-safe', X, y, 56, 56, k); if (!has) { const o = S.tab.parts.find((z) => z.k === 'R'); put(g, 'power-key', o.x, o.y - 4 + Math.sin(time * 5) * 3, 34); } }
-      if (x.orbs) for (const o of x.orbs) { const on = x.seq[x.pos] === o.c, k = 1 + o.hit * 0.16; if (on) { g.globalAlpha = 0.4 + Math.sin(time * 6) * 0.15; G.disc(g, o.x, o.y, 34, C[o.c][0]); g.globalAlpha = 1; } G.disc(g, o.x, o.y + 5, 26 * k, INK); G.disc(g, o.x, o.y, 25 * k, '#f2b22c'); G.disc(g, o.x, o.y, 20 * k, C[o.c][2]); G.gemAt(o.c, o.x, o.y, 1.15 * k); }
+      if (x.orbs) for (const o of x.orbs) { const on = x.seq[x.pos] === o.c, k = 1 + o.hit * 0.16; if (on) { g.globalAlpha = 0.4 + Math.sin(time * 6) * 0.15; G.disc(g, o.x, o.y, 34, C[o.c][0]); g.globalAlpha = 1; } put(g, 'x-orb', o.x, o.y, 56, 56, k); G.gemAt(o.c, o.x, o.y, 1.15 * k); }
       if (x.b) {
         const o = x.b, k = 1 + o.hit * 0.12; for (const s of obj(x).walls(x)) bar(g, s, true, 0);
         G.disc(g, o.x, o.y + 9, o.r + 3, 'rgba(6,1,18,.45)'); put(g, 'x-boss', o.x, o.y, o.r * 2.24, o.r * 2.24, k); if (o.hit > 0.3) { g.globalAlpha = o.hit * 0.5; G.disc(g, o.x, o.y, o.r, '#fff'); g.globalAlpha = 1; }
@@ -496,7 +497,7 @@ window.Mecs = (() => {
         if (b.mag) { const q = b.mag; g.save(); g.translate(b.x, b.y); g.rotate(q.a); for (const [w, c] of [[9, INK], [5, '#ffe47a']]) { g.lineCap = g.lineJoin = 'round'; g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(18, 0); g.lineTo(66, 0); g.moveTo(54, -10); g.lineTo(67, 0); g.lineTo(54, 10); g.stroke(); } g.restore(); g.lineWidth = 4; g.strokeStyle = '#7dffb0'; g.beginPath(); g.arc(b.x, b.y, 28, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0, q.t / 2.6)); g.stroke(); }
       }
       const x = S.x, q = x.q;
-      if (q.multi && !S.open) for (let i = 0; i < 3; i++) { const X = VAULT.x - 18 + i * 18; G.disc(g, X, VAULT.y - 52, 7.5, INK); G.disc(g, X, VAULT.y - 52, 5.5, i < x.hops ? '#7dffb0' : '#6a4a94'); }
+      if (q.multi && !S.open) for (let i = 0; i < 3; i++) { const X = VAULT.x - 18 + i * 18; put(g, i < x.hops ? 'fx-dot-on' : 'fx-dot-off', X, VAULT.y - 52, 17, 17); }
       if (q.fire && S.turboT > 0) for (const b of S.balls) { g.lineWidth = 4; g.strokeStyle = '#ffb02e'; g.beginPath(); g.arc(b.x, b.y, 17, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, S.turboT / q.fire)); g.stroke(); }
       if (x.gust) { const u = x.gust; g.lineCap = 'round'; g.strokeStyle = '#e4f8ff'; for (let i = 0; i < 6; i++) { const y = u.y - 55 + i * 22, X = 200 + u.d * ((1 - u.t) * 260 - 150 + (i % 3) * 40); g.globalAlpha = u.t * 0.7; g.lineWidth = 3.5; g.beginPath(); g.moveTo(X - 34, y); g.quadraticCurveTo(X, y - 7, X + 34, y); g.stroke(); } g.globalAlpha = 1; }
       if (q.map && below(S)) text(g, `▼ ${nameOf(x, next(x, 0, -1))}`, 200, 712, 17, '#ffd0a8');

@@ -1,5 +1,5 @@
 // Jogo inteiro offline. Rede primeiro (o protótipo muda muito), cache quando não há internet ou ela demora.
-const CACHE = 'pinball-diamantes-27';
+const CACHE = 'pinball-diamantes-28';
 const FILES = [
   './', './index.html', './style.css', './font/fredoka.woff2',
   './sprites.js', './sfx.js', './cards.js', './scene.js', './levels.js', './mecanicas.js', './quadros.js', './mesa.js',
@@ -12,7 +12,7 @@ const FILES = [
   './assets/nav-play.png', './assets/nav-trophy.png', './assets/nav-cards.png', './assets/nav-shop.png', './assets/nav-lab.png', './assets/nav-art.svg',
   './assets/block-wood.png', './assets/block-bubble.png', './assets/block-stone.png', './assets/block-glass.png', './assets/block-piggy.png', './assets/block-steel.png',
   './assets/power-bomb.png', './assets/power-bolt.png', './assets/power-key.png', './assets/power-respawn.png',
-  './assets/bumper-gold.png', './assets/bumper-big.png',
+  './assets/bumper-gold.png', './assets/bumper-big.png', './assets/table-mini-bumper.png',
   './assets/spinner-bar.png', './assets/cannon-gold.png', './assets/flipper-gold.png', './assets/vault-ring.png', './assets/socket-now.png', './assets/arrow-gold.png',
   './assets/mover-tram.png', './assets/mover-boat.png', './assets/mover-cart.png', './assets/mover-limo.png', './assets/mover-gold.png',
   './assets/table-island.png', './assets/table-vortex.png', './assets/table-slingshot.png', './assets/table-gate.png', './assets/table-target.png',
@@ -20,8 +20,8 @@ const FILES = [
   './assets/bucket-purple.png', './assets/bucket-blue.png', './assets/bucket-gold.png',
   './assets/badge-city.png', './assets/badge-yacht.png', './assets/badge-jewels.png', './assets/badge-night.png', './assets/badge-bank.png',
   './assets/bulb-on.png', './assets/bulb-off.png', './assets/prize-q.png',
-  './assets/fx-bill.png', './assets/fx-spark-star.png', './assets/fx-smoke.png', './assets/fx-confetti.png',
-  './assets/x-boss.png', './assets/x-heart.png', './assets/x-goal.png', './assets/x-lamp.png', './assets/x-magnet.png', './assets/x-pin.png', './assets/x-plate-on.png', './assets/x-plate.png', './assets/x-portal.png', './assets/x-shot.png', './assets/x-slime.png', './assets/x-switch.png',
+  './assets/fx-bill.png', './assets/fx-spark-star.png', './assets/fx-smoke.png', './assets/fx-confetti.png', './assets/fx-dot-off.png', './assets/fx-dot-on.png',
+  './assets/x-boss.png', './assets/x-heart.png', './assets/x-goal.png', './assets/x-goal-frame.png', './assets/x-lamp.png', './assets/x-magnet.png', './assets/x-orb.png', './assets/x-pin.png', './assets/x-plate-on.png', './assets/x-plate.png', './assets/x-portal.png', './assets/x-ring.png', './assets/x-shot.png', './assets/x-slime.png', './assets/x-switch.png',
   './assets/scene-0-0.jpg', './assets/scene-0-1.jpg', './assets/scene-0-2.jpg', './assets/scene-0-3.jpg',
   './assets/scene-1-0.jpg', './assets/scene-1-1.jpg', './assets/scene-1-2.jpg', './assets/scene-1-3.jpg',
   './assets/scene-2-0.jpg', './assets/scene-2-1.jpg', './assets/scene-2-2.jpg', './assets/scene-2-3.jpg',

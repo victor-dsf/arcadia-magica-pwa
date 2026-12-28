@@ -286,7 +286,8 @@ window.Table = (G) => {
       }
       if (k === 'M') {
         g.save(); g.translate(o.x, o.y); g.scale(z, z);
-        dome(g, 0, 0, o.r, '#c4460e', '#ff8c28', '#fff4b8', o.hit > 0.28);
+        if (!Sprites.draw(g, 'table-mini-bumper', 0, -1, o.r * 2.55, o.r * 2.55)) dome(g, 0, 0, o.r, '#c4460e', '#ff8c28', '#fff4b8', o.hit > 0.28);
+        else if (o.hit > 0.28) { g.globalAlpha = o.hit * 0.5; G.disc(g, 0, -1, o.r, '#fff6c4'); g.globalAlpha = 1; }
         g.restore();
       }
       if (k === 'E') {   // trilho lateral: pad 3D Nano Banana + setas luminosas subindo
@@ -378,7 +379,8 @@ window.Table = (G) => {
       if (k === 'R') { const P = o.path; trace(g, P, 34, 'rgba(14,3,30,.24)'); }
       if (k === 'p') {
         g.save(); g.translate(o.x, o.y); g.scale(z, z);
-        dome(g, 0, 0, 9, '#c4460e', '#ff8c28', '#fff4b8', o.hit > 0.2);
+        if (!Sprites.draw(g, 'table-peg', 0, -1, 22, 22)) dome(g, 0, 0, 9, '#c4460e', '#ff8c28', '#fff4b8', o.hit > 0.2);
+        else if (o.hit > 0.2) { g.globalAlpha = o.hit * 0.55; G.disc(g, 0, -1, 9, '#fff6c4'); g.globalAlpha = 1; }
         g.restore();
       }
       if (k === 'c') {

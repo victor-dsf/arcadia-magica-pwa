@@ -17,7 +17,8 @@ window.Sprites = (() => {
     'bulb-on', 'bulb-off', 'prize-q',
     'x-boss', 'x-goal', 'x-heart', 'x-lamp', 'x-magnet', 'x-pin',
     'x-plate', 'x-plate-on', 'x-portal', 'x-shot', 'x-slime', 'x-switch',
-    'fx-bill', 'table-lift', 'fx-spark-star', 'fx-smoke', 'fx-confetti', 'table-peg'
+    'fx-bill', 'table-lift', 'fx-spark-star', 'fx-smoke', 'fx-confetti', 'table-peg',
+    'table-mini-bumper', 'x-orb', 'fx-dot-off', 'fx-dot-on', 'x-ring', 'x-goal-frame'
   ];
   const map = {}, listeners = [];
   let timer = 0;
