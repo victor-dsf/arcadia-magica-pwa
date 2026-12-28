@@ -71,14 +71,14 @@ window.Final = (G) => {
   function draw(S, g, time, im, glow) {
     const f = S.fin; if (f.k === 'card' || f.card) { drawHunt(S, g, time, im, glow); return; } if (f.k === 'end' && S.caught) return;
     const k = f.k === 'wave' ? Math.max(0, Math.min(1, f.t * 1.4 - 0.6)) : 1, dy = (1 - k) * 60; g.globalAlpha = k; g.textAlign = 'center'; g.lineJoin = 'round';
+    const BCK = { s: 'bucket-purple', m: 'bucket-blue', x: 'bucket-gold' };
     f.slots.forEach((id, i) => {
       const q = PRIZE[id], x = X0 + i * SW, on = f.slot === i, up = on ? f.glow * 6 : 0, big = id === 'x';
-      g.fillStyle = 'rgba(12, 3, 24, .4)'; g.beginPath(); g.roundRect(x + 2, TOP + 2 + dy - up, SW - 4, 62, 11); g.fill();
-      g.fillStyle = INK; g.beginPath(); g.roundRect(x + 1, TOP - 2 + dy - up, SW - 2, 62, 11); g.fill();
-      g.fillStyle = big ? '#ffd44d' : '#c98518'; g.beginPath(); g.roundRect(x + 3, TOP + dy - up, SW - 6, 58, 9); g.fill();
-      g.fillStyle = q.c[0]; g.beginPath(); g.roundRect(x + 5, TOP + 2 + dy - up, SW - 10, 54, 7.5); g.fill();
-      g.fillStyle = on && f.glow > 0.3 ? '#fff' : q.c[1]; g.beginPath(); g.roundRect(x + 5, TOP + 2 + dy - up, SW - 10, big ? 13 : 9, 6); g.fill();
-      if (big && !on) { g.globalAlpha = k * (0.28 + 0.22 * Math.sin(time * 4)); g.fillStyle = '#fff6c4'; g.beginPath(); g.roundRect(x + 5, TOP + 2 + dy, SW - 10, 54, 7.5); g.fill(); g.globalAlpha = k; }
+      if (!Sprites.draw(g, BCK[id], x + SW / 2, TOP + 27 + dy - up, SW + 2, 68)) {
+        g.fillStyle = INK; g.beginPath(); g.roundRect(x + 1, TOP - 2 + dy - up, SW - 2, 62, 11); g.fill();
+        g.fillStyle = q.c[0]; g.beginPath(); g.roundRect(x + 5, TOP + 2 + dy - up, SW - 10, 54, 7.5); g.fill();
+      }
+      if (big && !on) { g.globalAlpha = k * (0.22 + 0.16 * Math.sin(time * 4)); g.fillStyle = '#fff6c4'; g.beginPath(); g.roundRect(x + 9, TOP + 8 + dy, SW - 18, 42, 7); g.fill(); g.globalAlpha = k; }
       { g.font = `700 ${big ? 21 : 17}px Fredoka, sans-serif`; g.lineWidth = 5; g.strokeStyle = INK; g.fillStyle = big ? '#fff9d6' : '#fff'; g.strokeText(q.txt, x + SW / 2, TOP + 40 + dy - up); g.fillText(q.txt, x + SW / 2, TOP + 40 + dy - up); }
     });
     g.globalAlpha = 1;

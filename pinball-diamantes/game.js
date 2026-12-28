@@ -531,13 +531,15 @@
       disc(g, 0, 4, 48.5, 'rgba(14, 3, 28, .42)'); disc(g, 0, 0, 49.5, '#24073d'); disc(g, 0, 0, 47.5, metal(g, 47, M));
       disc(g, 0, 0, 43.5, dark); disc(g, 0, 0, 42.2, metal(g, 42, M)); disc(g, 0, 0, 36.5, dark);
     }));
-    // Soquetes 1-2-3 do medalhão (roxo real com moldura dourada 3D, estilo referência 2)
+    // Soquetes 1-2-3 do medalhão (sprite Nano Banana com moldura dourada 3D)
     for (const id of ['now', 'wait', 'r', 'g', 'b']) props[id] = sprite(32, (g) => {
       const gem = id.length === 1;
       disc(g, 0, 1.8, 13.8, 'rgba(14, 3, 28, .42)');
-      disc(g, 0, 0, 13.8, '#24073d');
-      disc(g, 0, 0, 11.8, metal(g, 12, gem || id === 'now' ? undefined : ['#ffe69c', '#d6901c', '#8f5008', '#5e2f04']));
-      disc(g, 0, 0, 9.2, gem ? '#6424ad' : id === 'now' ? '#6d25bd' : '#40156e');
+      if (!Sprites.draw(g, 'socket-now', 0, 0, 29, 29)) {
+        disc(g, 0, 0, 13.8, '#24073d'); disc(g, 0, 0, 11.8, '#f0a61c'); disc(g, 0, 0, 9.2, '#40156e');
+      } else if (id === 'wait') {
+        g.fillStyle = 'rgba(20, 4, 38, .38)'; g.beginPath(); g.arc(0, 0, 13, 0, TAU); g.fill();
+      }
       if (gem) Sprites.draw(g, { r: 'gem-pink', g: 'gem-green', b: 'gem-blue' }[id], 0, 0, 18, 18);
     });
     drawFace();
@@ -720,6 +722,7 @@
   // Bola principal em sprite Nano Banana cromado; skins extras da loja preservadas. Em chamas, todas ficam douradas.
   const skinOf = () => meta.SKINS[meta.m.skin];
   function drawBall(g, x, y, r, q, hot) {
+    if (hot && Sprites.draw(g, 'ball-fire', x, y, r * 2.55, r * 2.55)) return;
     if (!hot && q.name === 'Prata' && Sprites.draw(g, 'ball-chrome', x, y, r * 2.26, r * 2.26)) return;
     disc(g, x, y, r + 1.8, hot ? '#24073d' : q.rim || '#24073d');
     if (hot) {
@@ -770,10 +773,14 @@
     const x = i ? 282 : 0, y = 580 + (on ? 5 : 0), put = (s) => s && ctx.drawImage(s.corners[i], x, y, s.corners[i].width / scale, s.corners[i].height / scale);
     if (old) { put(old); ctx.globalAlpha = grow; put(sky); ctx.globalAlpha = 1; } else put(sky);
     if (on) { ctx.save(); ctx.translate(0, 5); ctx.globalAlpha = 0.28; ctx.fillStyle = '#fff6c4'; Scene.cap(ctx, i); ctx.fill(); ctx.restore(); }
-    if (S && S.ready) {   // setas douradas 3D lembrando os lados de disparo
+    if (S && S.ready) {   // setas douradas 3D (sprite Nano Banana) lembrando os lados de disparo
       const d = i ? 1 : -1, cx = i ? 340 : 60, k = REDUCED ? 0 : Math.sin(clock * 4) * 3;
-      const P = (r, c) => poly(ctx, [[cx + d * (13 + r + k), 672], [cx - d * (9 + r * 0.6 - k), 672 - 14 - r], [cx - d * (9 + r * 0.6 - k), 672 + 14 + r]], c);
-      P(5.5, '#24073d'); P(1.2, '#e69814'); P(-1.2, '#fff0a4');
+      ctx.save(); ctx.translate(cx + d * k, 672); ctx.scale(d, 1);
+      if (!Sprites.draw(ctx, 'arrow-gold', 0, 0, 40, 34)) {
+        const P = (r, c) => poly(ctx, [[13 + r, 0], [-9 - r * 0.6, -14 - r], [-9 - r * 0.6, 14 + r]], c);
+        P(5.5, '#24073d'); P(1.2, '#e69814'); P(-1.2, '#fff0a4');
+      }
+      ctx.restore();
     }
   }
   function drawLoose() {

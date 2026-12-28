@@ -1,5 +1,5 @@
 // Jogo inteiro offline. Rede primeiro (o protótipo muda muito), cache quando não há internet ou ela demora.
-const CACHE = 'pinball-diamantes-8';
+const CACHE = 'pinball-diamantes-9';
 const FILES = [
   './', './index.html', './style.css', './font/fredoka.woff2',
   './sprites.js', './sfx.js', './cards.js', './scene.js', './levels.js',
@@ -7,14 +7,18 @@ const FILES = [
   './manifest.json', './icon-192.png', './icon-512.png', '../shared/audio.js',
   './assets/coelho.jpg', './assets/cofrinho.jpg', './assets/cofre.jpg',
   './assets/gem-blue.png', './assets/gem-gold.png', './assets/gem-green.png', './assets/gem-pink.png',
-  './assets/star-off.png', './assets/star-on.png', './assets/star-blaze.png', './assets/ball-chrome.png',
-  './assets/icon-coin.png', './assets/icon-fire.png', './assets/icon-safe.png', './assets/icon-lock.png',
+  './assets/star-off.png', './assets/star-on.png', './assets/star-blaze.png', './assets/ball-chrome.png', './assets/ball-fire.png',
+  './assets/icon-coin.png', './assets/icon-fire.png', './assets/icon-safe.png', './assets/icon-lock.png', './assets/icon-pause.png',
   './assets/vault-bronze.png', './assets/vault-silver.png', './assets/vault-gold.png',
   './assets/nav-play.png', './assets/nav-trophy.png', './assets/nav-cards.png', './assets/nav-shop.png', './assets/nav-lab.png',
   './assets/block-wood.png', './assets/block-bubble.png', './assets/block-stone.png', './assets/block-glass.png', './assets/block-piggy.png', './assets/block-steel.png',
   './assets/power-bomb.png', './assets/power-bolt.png', './assets/power-key.png', './assets/power-respawn.png',
   './assets/bumper-gold.png', './assets/bumper-big.png',
-  './assets/spinner-bar.png', './assets/cannon-gold.png', './assets/flipper-gold.png', './assets/vault-ring.png',
+  './assets/spinner-bar.png', './assets/cannon-gold.png', './assets/flipper-gold.png', './assets/vault-ring.png', './assets/socket-now.png', './assets/arrow-gold.png',
+  './assets/mover-tram.png', './assets/mover-boat.png', './assets/mover-cart.png', './assets/mover-limo.png', './assets/mover-gold.png',
+  './assets/table-island.png', './assets/table-vortex.png', './assets/table-slingshot.png', './assets/table-gate.png', './assets/table-target.png',
+  './assets/table-door.png', './assets/table-lane-on.png', './assets/table-lane-off.png',
+  './assets/bucket-purple.png', './assets/bucket-blue.png', './assets/bucket-gold.png',
   './assets/badge-city.png', './assets/badge-yacht.png', './assets/badge-jewels.png', './assets/badge-night.png', './assets/badge-bank.png',
   './assets/bulb-on.png', './assets/bulb-off.png', './assets/prize-q.png',
   './assets/scene-0-0.jpg', './assets/scene-0-1.jpg', './assets/scene-0-2.jpg', './assets/scene-0-3.jpg',

@@ -65,13 +65,12 @@ button:focus-visible, summary:focus-visible { outline: 3px solid var(--gold-hi);
 .hud { display: flex; align-items: center; gap: 7px; height: 46px; flex: none; padding: 0 2px; }
 
 .round {
-  width: 44px; height: 44px; border-radius: 50%; flex: none;
-  background: radial-gradient(circle at 35% 24%, #fffbe0 0%, #ffd854 38%, #ec9c18 76%, #b86206 100%);
-  border: 2.5px solid var(--gold-hi);
-  color: #6b3004;
-  font-weight: 700; font-size: 14px; letter-spacing: 1.5px; padding-left: 1.5px;
-  text-shadow: 0 1px 0 rgba(255, 250, 210, .75);
-  box-shadow: inset 0 2px 1px rgba(255, 255, 255, .85), inset 0 -4px 4px rgba(130, 58, 0, .5), 0 0 0 2.5px var(--ink), 0 4px 10px rgba(10, 2, 24, .5);
+  width: 46px; height: 46px; border-radius: 50%; flex: none;
+  background: none; padding: 0; display: grid; place-items: center;
+}
+.round img {
+  width: 100%; height: 100%; display: block; object-fit: contain;
+  filter: drop-shadow(0 3px 6px rgba(10, 2, 24, .55));
 }
 
 .goal {
@@ -249,6 +248,7 @@ button:focus-visible, summary:focus-visible { outline: 3px solid var(--gold-hi);
 .way .now i { background: var(--green); border-color: var(--ink); color: #fff; box-shadow: var(--gloss); animation: tap 1s ease-in-out infinite; }
 .way .now { color: var(--text); }
 .way .prize i { width: 32px; height: 40px; border-radius: 8px; margin-top: -1px; }
+.way .prize .star-pic { width: 22px; height: 22px; display: block; object-fit: contain; }
 .way .prize.now i, .way .prize.done i { background: linear-gradient(180deg, #9d54e8, #551a94); color: #ffe05a; border-color: var(--gold); box-shadow: 0 0 0 2px var(--ink), 0 3px 8px rgba(40, 8, 72, .45); }
 #ready .way b { font-size: 17px; color: inherit; }
 

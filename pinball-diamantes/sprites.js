@@ -2,14 +2,18 @@
 window.Sprites = (() => {
   const NAMES = [
     'gem-blue', 'gem-gold', 'gem-green', 'gem-pink',
-    'star-off', 'star-on', 'star-blaze', 'ball-chrome',
-    'icon-coin', 'icon-fire', 'icon-safe', 'icon-lock',
+    'star-off', 'star-on', 'star-blaze', 'ball-chrome', 'ball-fire',
+    'icon-coin', 'icon-fire', 'icon-safe', 'icon-lock', 'icon-pause',
     'vault-bronze', 'vault-silver', 'vault-gold',
     'nav-play', 'nav-trophy', 'nav-cards', 'nav-shop', 'nav-lab',
     'block-wood', 'block-bubble', 'block-stone', 'block-glass', 'block-piggy', 'block-steel',
     'power-bomb', 'power-bolt', 'power-key', 'power-respawn',
     'bumper-gold', 'bumper-big',
-    'spinner-bar', 'cannon-gold', 'flipper-gold', 'vault-ring',
+    'spinner-bar', 'cannon-gold', 'flipper-gold', 'vault-ring', 'socket-now', 'arrow-gold',
+    'mover-tram', 'mover-boat', 'mover-cart', 'mover-limo', 'mover-gold',
+    'table-island', 'table-vortex', 'table-slingshot', 'table-gate', 'table-target',
+    'table-door', 'table-lane-on', 'table-lane-off',
+    'bucket-purple', 'bucket-blue', 'bucket-gold',
     'badge-city', 'badge-yacht', 'badge-jewels', 'badge-night', 'badge-bank',
     'bulb-on', 'bulb-off', 'prize-q'
   ];

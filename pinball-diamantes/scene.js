@@ -280,13 +280,12 @@ window.Scene = (() => {
   // Quadro do mapa: diorama Nano Banana direto com moldura dourada em CSS.
   const vignette = (t, lv) => `./assets/scene-${t}-${lv}.jpg`;
 
-  // Caminho da fase: um passo por jackpot e, no fim, a carta ou a vitória.
-  const way = (act, rounds, got, card = true) => `<ol class="way" aria-label="${act} de ${rounds} mesas">${Array.from({ length: rounds }, (_, i) => `<li class="${i < act ? 'done' : i === act ? 'now' : ''}"><i>${i < act ? '✓' : i + 1}</i><small>${i < act ? 'Feito' : 'Mesa'}</small></li>`).join('')}<li class="prize ${got ? 'done' : act >= rounds ? 'now' : ''}"><i><b>★</b></i><small>${card ? 'Carta' : 'Vitória'}</small></li></ol>`;
-
   // Estrelas em imagem PNG Nano Banana (zero SVG).
   const STAR = '<img class="star-pic" src="./assets/star-on.png" alt="" aria-hidden="true" />';
   const STAR_OFF = '<img class="star-pic off" src="./assets/star-off.png" alt="" aria-hidden="true" />';
   const BLAZE = '<img class="star-pic blaze-pic" src="./assets/star-blaze.png" alt="" aria-hidden="true" />';
+  // Caminho da fase: um passo por jackpot e, no fim, a carta ou a vitória.
+  const way = (act, rounds, got, card = true) => `<ol class="way" aria-label="${act} de ${rounds} mesas">${Array.from({ length: rounds }, (_, i) => `<li class="${i < act ? 'done' : i === act ? 'now' : ''}"><i>${i < act ? '✓' : i + 1}</i><small>${i < act ? 'Feito' : 'Mesa'}</small></li>`).join('')}<li class="prize ${got ? 'done' : act >= rounds ? 'now' : ''}"><i>${STAR}</i><small>${card ? 'Carta' : 'Vitória'}</small></li></ol>`;
   const stars = (n, k = '', h = 0) => `<span class="trio ${k}" role="img" aria-label="${n} de 3 estrelas${h ? `, ${h} no Difícil` : ''}">${[1, 2, 3].map((i) => `<i class="${i <= n || i <= h ? 'on' : ''}">${i <= h ? BLAZE : i <= n ? STAR : STAR_OFF}</i>`).join('')}</span>`;
   return { stars, STAR, STAR_OFF, BLAZE, BUILD, levelOf, board, corner, cap, bulb, badge, page, vignette, way, disc, poly, metal, cash, note, spark, jewel };
 })();
