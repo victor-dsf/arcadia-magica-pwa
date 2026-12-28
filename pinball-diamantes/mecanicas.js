@@ -83,7 +83,7 @@ window.Mecs = (() => {
     { g: 'Diamante solto', id: 'solto', name: 'Normal, 15 segundos', t: ["bloco/avenida' #g4"], st: 0, how: 'Como nas fases do mapa, mas o último diamante demora 15 segundos para se soltar.', loose: 15 },
     { g: 'Diamante solto', id: 'alvo', name: 'Difícil, alvo aceso', t: ['pedra/garimpo #y3'], st: 2, how: 'Uma bola só. Após 15 segundos sem diamante, um alvo acende na lateral. Só ele solta o próximo.', loose: 'alvo', balls: 1 }
   ];
-  const find = (id) => L.find((q) => q.id === id) || window.Mecs?.more?.(id);   // more: fases da Casa do Coelho (casa.js)
+  const find = (id) => L.find((q) => q.id === id) || window.Mecs?.more?.(id);   // more: mesas das casas (casa.js)
   const plan = (q) => q.t.map((c, i) => { const p = Levels.parse(c, 'bloco'); return { ...p, st: (q.sts || [])[i] ?? q.st, seed: 7000 + L.indexOf(q) * 10 + i, deep: 0.35 }; });
 
   // ---------- Motor ----------
@@ -460,7 +460,7 @@ window.Mecs = (() => {
     }
     // Sobre a bola: cor, chave e seta do ímã.
     function onBall(S, g, time) {
-      obj(S.x)?.top?.(S, S.x, g, time); if (window.Casa) Casa.dress(S, g, VAULT);
+      obj(S.x)?.top?.(S, S.x, g, time);
       for (const b of S.balls) {
         if (b.tint != null) { g.lineWidth = 3.4; g.strokeStyle = C[b.tint][0]; g.beginPath(); g.arc(b.x, b.y - 1, 10.5, 0, TAU); g.stroke(); g.globalAlpha = 0.45; G.disc(g, b.x, b.y - 1, 8, C[b.tint][0]); g.globalAlpha = 1; }
         if (b.key) put(g, 'power-key', b.x, b.y - 19 + Math.sin(time * 6) * 2, 24);

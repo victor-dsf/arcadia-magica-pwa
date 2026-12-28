@@ -1,5 +1,5 @@
 // Final da fase, só quando todos os diamantes foram pegos: a mesa inteira estoura em moedas e cada bola que sobrou
-// é solta de cima pelo jogador, mirando nos baldes de prêmio. Quem fecha com 3 estrelas ainda tenta a carta:
+// é solta de cima pelo jogador, mirando nos baldes de prêmio. Fora da Cidade, quem fecha com 3 estrelas ainda tenta a carta:
 // ela aparece na própria mesa, agora vazia, e precisa ser acertada com a bola antes de o tempo acabar.
 window.Final = (G) => {
   const INK = '#2b0a4a', TOP = 530, LAND = 562, X0 = 10, SW = 76, N = 5;
@@ -26,7 +26,7 @@ window.Final = (G) => {
       }
       return;
     }
-    if (f.k === 'land' && f.t > (1.1)) { f.drops--; f.n++; f.t = 0; if (f.drops > 0) { f.k = 'aim'; deal(S); } else if (G.stars() > 2) offer(S); else { f.k = 'end'; S.endT = 0.5; } }
+    if (f.k === 'land' && f.t > (1.1)) { f.drops--; f.n++; f.t = 0; if (f.drops > 0) { f.k = 'aim'; deal(S); } else if (G.stars() > 2 && G.hunts()) offer(S); else { f.k = 'end'; S.endT = 0.5; } }
   }
   // Altura de onde a bola cai: nas pontas, abaixo da quina da mesa.
   const high = (x) => 30 + Math.max(0, 84 - Math.min(x, 400 - x)) * 1.2;
@@ -96,7 +96,7 @@ window.Final = (G) => {
     g.globalAlpha = 1;
     if (f.k === 'aim') {
       g.setLineDash([5, 9]); g.strokeStyle = 'rgba(255,244,190,.66)'; g.lineWidth = 3; g.beginPath(); g.moveTo(f.x, high(f.x) + 16); g.lineTo(f.x, high(f.x) + 120); g.stroke(); g.setLineDash([]);
-      G.hold(f.x, high(f.x)); g.font = '700 28px Fredoka, sans-serif'; g.lineWidth = 8; g.strokeStyle = INK; g.fillStyle = '#ffe05a'; g.strokeText('Toque para soltar!', 200, 488); g.fillText('Toque para soltar!', 200, 488); g.font = '700 17px Fredoka, sans-serif'; g.lineWidth = 6; g.fillStyle = '#fff'; const left = S.marks[2] - S.score, s = `${f.drops > 1 ? `${f.drops} bolas de bônus` : 'Última bola'}. ${left > 0 ? `Faltam ${G.fmt(left)} para 3 estrelas` : 'Carta liberada!'}`; g.strokeText(s, 200, 512); g.fillText(s, 200, 512);
+      G.hold(f.x, high(f.x)); g.font = '700 28px Fredoka, sans-serif'; g.lineWidth = 8; g.strokeStyle = INK; g.fillStyle = '#ffe05a'; g.strokeText('Toque para soltar!', 200, 488); g.fillText('Toque para soltar!', 200, 488); g.font = '700 17px Fredoka, sans-serif'; g.lineWidth = 6; g.fillStyle = '#fff'; const left = S.marks[2] - S.score, s = `${f.drops > 1 ? `${f.drops} bolas de bônus` : 'Última bola'}. ${left > 0 ? `Faltam ${G.fmt(left)} para 3 estrelas` : G.hunts() ? 'Carta liberada!' : '3 estrelas!'}`; g.strokeText(s, 200, 512); g.fillText(s, 200, 512);
     }
   }
   const aim = (S) => { const f = S.fin, i = f.slots.indexOf('x'); return X0 + (i + 0.5) * SW; };

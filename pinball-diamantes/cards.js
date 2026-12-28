@@ -1,4 +1,5 @@
-// Coleção: 5 temas x 6 bichos da sorte, com arte vetorial montada por peças (sem imagens externas).
+// Cartas: a coleção do que o jogador já venceu. São só aparência. Arte vetorial montada por peças (sem imagens externas).
+// A Cidade já usa o formato novo, um naipe de 14 cartas (DECK); os outros estágios ainda têm 6 bichos cada (LIST).
 window.Cards = (() => {
   const RARITY = [
     { id: 'c', name: 'Comum', weight: 50 }, { id: 'u', name: 'Incomum', weight: 30 },
@@ -105,7 +106,38 @@ window.Cards = (() => {
     };
     return `<g fill="${main}" stroke="${line}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${SIDE[k.side]}${p('M20 101Q22 76 50 76Q78 76 80 101Z')}${EARS[k.ears]}${e(50, 51, 33, 29.5)}${MARK[k.mark]}${p('M27 40Q32 29 44 26', 'fill="none" stroke="#fff" stroke-width="3.5" opacity=".45"')}${FACE[k.face]}${EYES[k.eyes]}${ACC[k.acc]}</g>`;
   }
-  const bust = (k) => `<svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENE[0](THEMES[0].dark)}<g transform="translate(15 4) scale(.9)">${animal(k)}</g></svg>`;   // bicho com o fundo da Cidade, para o baralho
+  // ---------- Naipe da Cidade: uma carta por fase. Vencer dá a carta; vencer no Difícil, a foil. A última é o Coringa ----------
+  // [valor, nome, bicho: índice em LIST ou as peças dele, frase]
+  const DECK = [
+    ['A', 'Miquinho', 0, 'Banca de bananas, juros de ouro.'], ['2', 'Sapo Níquel', 1, 'Coaxa toda vez que cai uma moeda.'],
+    ['3', 'Pombo Expresso', [['#a9b4cc', '#3a4466', '#e9eef8'], 'none', 'beak', 'owl', 'feather', 'two', 'bow'], 'Entrega tudo. Às vezes, no endereço certo.'],
+    ['4', 'Capivara Zen', [['#b27a48', '#55300f', '#e8c79a'], 'round', 'snout', '', '', 'sleepy', 'chain'], 'Nunca correu. Nunca chegou atrasada.'],
+    ['5', 'Oncinha', 2, 'Cada pinta vale um quilate.'],
+    ['6', 'Quati Chaveiro', [['#c98a52', '#4a2410', '#ffe6c4'], 'round', 'snout', 'mask', 'paw', 'two', 'coin'], 'Abre qualquer porta, inclusive a da geladeira.'],
+    ['7', 'Tucano Topázio', 3, 'O bico abre qualquer fechadura.'],
+    ['8', 'Jacaré Borracheiro', [['#58b85a', '#164d28', '#d6f5b8'], 'frog', 'teeth', '', '', 'frog', 'chain'], 'Troca um pneu antes de você piscar.'],
+    ['9', 'Arara Mecânica', [['#f0433a', '#6e0f1e', '#ffe9b8'], 'none', 'beak', 'owl', 'feather', 'happy', 'bow'], 'Repete o orçamento até você aceitar.'],
+    ['10', 'Tatu Tanque-cheio', [['#a08c86', '#40302f', '#f0dccb'], 'mouse', 'snout', '', '', 'big', 'shades'], 'Se enrola, mas sempre chega.'],
+    ['J', 'Lobo-guará Fiscal', [['#e8803a', '#4a1a10', '#ffe9d0'], 'cat', 'muzzle', '', '', 'sly', 'hat'], 'Multa até a própria sombra.'],
+    ['Q', 'Pantera Dama', [['#3b3357', '#140c26', '#ffc8ea'], 'cat', 'muzzle', '', '', 'sly', 'crown'], 'Passa e o semáforo abre sozinho.'],
+    ['K', 'Leão de Ouro', 4, 'Penteia a juba com um lingote.'],
+    ['★', 'Tigrão', 5, 'A sorte não vem até ele. Ela pede licença.']
+  ].map(([rank, name, who, line], i) => ({ i, rank, name, line, joker: i === 13, who: Array.isArray(who) ? { colors: who[0], ears: who[1], face: who[2], mark: who[3], side: who[4], eyes: who[5], acc: who[6] } : LIST[who] }));
+  const bust = (k) => `<svg viewBox="12 -5 96 95" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENE[0](THEMES[0].dark)}<g transform="translate(15 4) scale(.9)">${animal(k)}</g></svg>`;
+  // Carta de baralho em HTML. Fechada, mostra só o valor e a fase que a entrega.
+  function deckCard(i, got, foil) {
+    const k = DECK[i], corner = `<b>${k.rank}</b><img class="suit" src="./assets/badge-city.png" alt="" />`;
+    if (!got) return `<div class="pc shut"><div class="co">${corner}</div><img class="lk" src="./assets/icon-lock.png" alt="" /><small>Fase ${i + 1}</small></div>`;
+    return `<div class="pc${foil ? ' holo' : ''}${k.joker ? ' joker' : ''}"><div class="co">${corner}</div><div class="pa">${bust(k.who)}</div><div class="pn${k.name.length > 14 ? ' long' : ''}">${k.name}</div><div class="pi"><img src="./assets/badge-city.png" alt="" /><q>${k.line}</q></div><div class="co end">${corner}</div>${foil ? '<div class="foil"></div><div class="spark"></div>' : ''}</div>`;
+  }
+  // ---------- Personagens: o rosto no centro da mesa. O Coelho é o primeiro; vencer a fase final de um estágio libera o Coringa dele ----------
+  // hit e at entram nas frases da mesa. Trocar o personagem não muda nenhuma regra.
+  const HEROES = [['Coelho', 'o Coelho', 'no Coelho'], ['Tigrão', 'o Tigrão', 'no Tigrão', 5], ['Baleia Real', 'a Baleia', 'na Baleia', 11], ['Dragão Rubi', 'o Dragão', 'no Dragão', 17], ['Lobo da Meia-Noite', 'o Lobo', 'no Lobo', 23], ['Unicórnio Diamante', 'o Unicórnio', 'no Unicórnio', 29]].map(([name, hit, at, who], i) => ({ i, name, hit, at, who, stage: i - 1 }));
+  const portrait = (i) => {
+    if (!i) return './assets/coelho.jpg'; const k = LIST[HEROES[i].who], t = THEMES[i - 1];
+    return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 100 100"><defs><radialGradient id="b" cy=".4" r=".75"><stop stop-color="${t.sky[0][0]}"/><stop offset=".55" stop-color="${t.sky[0][1]}"/><stop offset="1" stop-color="${t.sky[0][2]}"/></radialGradient></defs><rect width="100" height="100" fill="url(#b)"/><g fill="#fff6c9" opacity=".22">${Array.from({ length: 10 }, (_, n) => `<path d="M50 50L44 -30H56Z" transform="rotate(${n * 36} 50 50)"/>`).join('')}</g><g transform="translate(10 16) scale(.8)">${animal(k)}</g></svg>`)}`;
+  };
+  const deckPic = (i) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="-4 -4 108 108">${animal(DECK[i].who)}</svg>`)}`;
   const sprite = (i) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="-4 -4 108 108">${animal(LIST[i])}</svg>`)}`;
 
   const bar = (x, y, w = 24) => p(`M${x} ${y}L${x + 4} ${y - 9}H${x + w - 4}L${x + w} ${y}Z`, 'fill="#ffd23f" stroke="#a35c00" stroke-width="1.5"');
@@ -127,7 +159,7 @@ window.Cards = (() => {
   function face(i, level, foil) {
     const k = LIST[i], t = THEMES[k.theme];
     return `<div class="cf r${RARITY[k.rarity].id}${foil ? ' holo' : ''}" style="--c:${t.color};--d:${t.dark};--l:${t.light}"><div class="cn${k.name.length > 14 ? ' long' : ''}">${k.name}</div><div class="ca">${art(k)}</div>
-<div class="ct">${t.full} <i>${foil ? 'Foil · ' : ''}${RARITY[k.rarity].name}</i></div><div class="cx"><b>${t.power}</b> ${t.about}<q>${k.flavor}</q></div>
+<div class="ct">${t.full} <i>${foil ? 'Foil · ' : ''}${RARITY[k.rarity].name}</i></div><div class="cx"><q>${k.flavor}</q></div>
 <div class="cb"><span>${String(i + 1).padStart(2, '0')}/${LIST.length}</span><span class="lv" aria-label="Nível ${level}">${[1, 2, 3].map((n) => `<i class="${n <= level ? 'on' : ''}"></i>`).join('')}</span></div>${foil ? '<div class="foil"></div><div class="spark"></div>' : ''}</div>`;
   }
   const back = (theme) => { const t = THEMES[theme]; return `<div class="cf bk" style="--c:${t.color};--d:${t.dark};--l:${t.light}"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8L60 38L92 38L66 57L76 88L50 69L24 88L34 57L8 38L40 38Z" fill="${t.light}"/><circle cx="50" cy="54" r="13" fill="${t.dark}"/></svg></div>`; };
@@ -143,5 +175,5 @@ window.Cards = (() => {
   }
   // Cópias viram nível: 1, 2 e 4 cópias.
   const levelOf = (n) => (n >= 4 ? 3 : n >= 2 ? 2 : n >= 1 ? 1 : 0);
-  return { RARITY, THEMES, LIST, bust, sprite, table, face, back, levelOf };
+  return { RARITY, THEMES, LIST, DECK, HEROES, deckCard, deckPic, portrait, sprite, table, face, back, levelOf };
 })();

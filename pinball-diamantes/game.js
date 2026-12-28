@@ -35,11 +35,13 @@
   const CORNERS = WALLS.slice(3, 7).map(([a, b, c, d]) => { const l = Math.hypot(c - a, d - b), nx = (b - d) / l, ny = (c - a) / l, s = nx * (200 - a) + ny * (300 - b) < 0 ? -1 : 1; return [a, b, nx * s, ny * s]; });
 
   // ---------- Dados salvos ----------
+  // deck[fase]: carta da Cidade (1 comum, 2 foil); hero: personagem no centro da mesa; heroes: atalho de teste que libera todos.
   // own[i]: cópias da carta; done[estágio]: fases vencidas; miss[carta]: fugas seguidas; stars[fase] e hard[fase]: melhor marca no Normal e no Difícil; pick[fase]: carta já pega ali (2: foil); foil[carta]: tem a versão foil; runs e votes: dados do teste por combinação.
-  let save = { stage: 0, phase: 0, done: {}, all: false, own: {}, miss: {}, stars: {}, hard: {}, pick: {}, foil: {}, eq: null, lab: 'bloco', runs: [], votes: {} };
+  let save = { stage: 0, phase: 0, done: {}, all: false, own: {}, miss: {}, stars: {}, hard: {}, pick: {}, foil: {}, hero: 0, heroes: false, lab: 'bloco', runs: [], votes: {} };
   try {
     save = { ...save, ...JSON.parse(localStorage.getItem(SAVE) || '{}') };
   } catch (_) {}
+  if (!save.deck) { save.deck = {}; for (let p = 0; p < 14; p++) if ((save.done[0] || 0) > p) save.deck[p] = save.hard[`0:${p}`] ? 2 : 1; }   // quem já venceu a Cidade recebe as cartas
   const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch (_) {} };
 
   // Movimento mínimo: pedido pelo aparelho ou ligado em Teste. Câmera 3D suave ativa por padrão (alternável em Teste).
@@ -62,8 +64,9 @@
     const [x, y] = q.v || HOME; if (S) { S.v = [x, y]; if (q.tab) S.tab = TAB.make(q); S.glide = glide ? [VAULT.x, VAULT.y] : null; }
     if (!glide) { VAULT.x = x; VAULT.y = y; }
   }
-  // O Difícil de uma fase abre com as 3 estrelas do Normal. `all` é o atalho da aba Teste.
-  const hardOpen = (st, ph) => save.all || (save.stars[`${st}:${ph}`] || 0) > 2;
+  // Na Cidade, o Difícil abre ao vencer a fase; nos outros estágios, com as 3 estrelas do Normal. `all` é o atalho da aba Teste.
+  const hardOpen = (st, ph) => save.all || (!st ? (save.done[0] || 0) > ph : (save.stars[`${st}:${ph}`] || 0) > 2);
+  const heroOpen = (i) => !i || save.heroes || (save.done[i - 1] || 0) >= PER;
   function start(lab = false, hard = false) {
     hard = hard && !lab && hardOpen(save.stage, save.phase); meta.refresh(); const lv = meta.RULES.levels[+hard], boost = lab ? 0 : Math.min(3, meta.m.streak);
     const exp = typeof lab === 'string' ? Mecs.find(lab) : null;   // fase de teste de mecânica
@@ -75,7 +78,7 @@
       caught: false, mega: 0, gem: 0, lv, boost, top: 1, shown: 0, launched: false, cont: hard, first: false, sum: null
     };
     parts = []; floats = []; flying = []; rings = []; bolts = []; words = []; glows = []; zoom = 1; shake = flash = punchT = 0;
-    round(); sky = null; skies = {}; if (exp) (exp.sts || []).forEach((t) => scenery(t, 0)); scenery(S.theme, 0); document.documentElement.classList.toggle('mec', !!exp);
+    round(); sky = null; skies = {}; if (exp) (exp.sts || []).forEach((t) => scenery(t, 0)); scenery(S.theme, 0); document.documentElement.classList.toggle('mec', !!exp || S.prize < 0); face(exp && !exp.casa ? 0 : save.hero);
     // Vitórias seguidas: o jackpot já começa com pontos.
     S.meter = S.need * meta.RULES.streakFill[boost]; S.fill = S.meter / S.need; if (S.prize >= 0) loadPet(S.prize);
     flips.forEach((f) => { f.on = false; f.a = REST; });
@@ -87,7 +90,7 @@
   const total = () => S.goals.reduce((a, q) => a + q.n, 0), share = () => S.goals.reduce((a, q) => a + q.got, 0) / total(), missing = () => S.goals.reduce((a, q) => a + q.n - q.got, 0);
   function round() {
     const spec = S.plan[S.act]; M.init(S, spec); place(spec, S.act > 0); S.goals = spec.need.map((q) => ({ ...q, got: 0 })); S.dry = 0; S.loose = null; S.over = 0;
-    const more = S.act < S.rounds - 1, where = (q) => Levels.place(q, spec), goal = more ? 'Pegue os diamantes para abrir a próxima mesa.' : S.hard ? 'Uma bola só. Com 3 estrelas, você tenta a carta foil no final.' : 'Pegue todos os diamantes. Com 3 estrelas, você tenta a carta no final.';
+    const more = S.act < S.rounds - 1, where = (q) => Levels.place(q, spec), goal = more ? 'Pegue os diamantes para abrir a próxima mesa.' : S.prize < 0 && !S.lab ? S.hard ? 'Uma bola só. Vença para ganhar a carta foil.' : 'Pegue todos os diamantes para ganhar a carta.' : S.hard ? 'Uma bola só. Com 3 estrelas, você tenta a carta foil no final.' : 'Pegue todos os diamantes. Com 3 estrelas, você tenta a carta no final.';
     S.intro = S.act ? { title: spec.name, small: `Mesa ${S.act + 1} de ${S.rounds}`, need: S.goals, where, goal }
       : { title: spec.name, small: S.lab ? M.MATS[spec.t].name : `${THEMES[S.stage].name} ${S.phase + 1}${S.hard ? ', Difícil' : ''}`, need: S.goals, where, news: S.lab ? '' : newsOf(S.stage, S.phase), goal };
     if (S.x) { MEC.setup(S); const n = Mecs.L.indexOf(S.x.q) + 1; S.intro = { title: S.x.q.name, small: S.x.q.small || `Teste ${n} de ${Mecs.L.length}: ${S.x.q.g}`, need: S.goals.length ? S.goals : null, how: S.x.q.how }; }
@@ -142,7 +145,7 @@
     S.stars++; S.starT = 1.2; S.starFx = { n: S.stars, t: 0 }; Sfx.star(S.stars); punch(3.0, 0.03); blink(0.28);
     rings.push({ x: 200, y: 150, t: 0, r: 120, color: '#ffe066' }); glow(200, 150, 130, '#ffe47a');
     sparks(200, 150, '#ffe98a', 18, 280, true);
-    if (S.stars === 3) banner(S.x ? '3 estrelas!' : '3 estrelas: carta liberada!');
+    if (S.stars === 3) banner(S.x || S.prize < 0 ? '3 estrelas!' : '3 estrelas: carta liberada!');
     for (let k = 0; k < 16 && room(); k++) { const a = k * TAU / 16; parts.push({ x: 200, y: 150, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210 - 60, t: 0, life: 0.65, color: k % 2 ? '#ffe98a' : '#fff', r: 4, star: true }); }
   }
   let lastSound = 0, lastPop = 0;
@@ -177,7 +180,7 @@
     S.open = true; S.slow = 0.55; S.freeze = 0.09; blink(0.55); punch(3.5); coinsOut(28, 290);
     rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 115, color: '#ffe47a' }, { x: VAULT.x, y: VAULT.y, t: 0.16, r: 72, color: '#fff' });
     glow(VAULT.x, VAULT.y, 130, '#ffd854'); sparks(VAULT.x, VAULT.y, '#ffe98a', 18, 300, true);
-    banner('Jackpot liberado!'); word('Acerte o Coelho!', 200, 520, 32, '#ffe98a'); Sfx.seal(5); pop('meter');
+    banner('Jackpot liberado!'); word(`Acerte ${who().hit}!`, 200, 520, 32, '#ffe98a'); Sfx.seal(5); pop('meter');
   }
   // Diamante solto: voa para o alto da tela com rastro de brilho e conta para o objetivo da fase.
   function collect(c, x, y) {
@@ -205,7 +208,7 @@
     if (S.endJack) {
       S.waitVaultTap = true; S.waitVaultT = 0; S.open = true; S.slow = 0; S.balls = [];
       S.held = newBall(); S.held.x = VAULT.x; S.held.y = VAULT.y;
-      banner('Jackpot ativo! Toque no Coelho!');
+      banner(`Jackpot ativo! Toque ${who().at}!`);
       rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 120, color: '#ffe47a' }); glow(VAULT.x, VAULT.y, 135, '#ffd854');
       Sfx.seal(5); return;
     }
@@ -223,11 +226,10 @@
   // Chegou ao topo: a partir daqui a bola bate, quebra e pontua.
   function land(b) { b.up = false; b.chute = null; S.comet = 0.35; S.mark = 0.7; rings.push({ x: b.x, y: b.y, t: 0, r: 70, color: '#ffe98a' }); glow(b.x, b.y, 60, '#fff2b0'); sparks(b.x, b.y, '#ffe98a', 10, 220); Sfx.table('lane'); }
   const newBall = () => ({ x: 200, y: 520, vx: 0, vy: 0, trail: [], still: 0, ghost: 0 });
-  // Força da carta em uso: raridade + nível.
   const level = (i) => Cards.levelOf(save.own[i] || 0);
-  const strength = (i) => (i == null ? 1 : LIST[i].rarity + level(i));
+  // Poder da peça com raio: é do estágio. As cartas são só aparência.
   function usePower(x, y) {
-    const home = S.x && S.x.q.casa, i = home ? null : save.eq, n = home ? 3 : strength(i), t = home ? 0 : i == null ? 1 : LIST[i].theme;   // na Casa do Coelho o poder é do estágio, não da carta
+    const n = 2, t = S.stage;
     word(`${THEMES[t].power}!`, 200, 540, 34); Sfx.upgrade(); rings.push({ x, y, t: 0, r: 60 });
     if (t === 0) { S.saveT = Math.max(S.saveT, 8 + n * 2); S.saved = false; }
     if (t === 1) { rings.push({ x, y, t: 0, r: 60 + n * 8 }); M.blast(S, x, y, 60 + n * 8); }
@@ -404,7 +406,7 @@
       if (S.endT <= 0) { finish(); return; }
     } else if (!S.ready && !S.fin && !S.waitVaultTap) S.time += dt;
     if (S.fin) { if (S.comboT > 0) { S.comboT -= dt; if (S.comboT <= 0) { S.combo = 0; S.mult = 1; } } TAB.step(S, S.tab, dt); M.step(S, dt); if (S.ready) S.readyT += dt; else for (const k of ['saveT', 'comet', 'mark']) S[k] = Math.max(0, S[k] - dt); for (const b of S.balls) b.aided = Math.max(0, (b.aided || 0) - dt); FIN.step(S, dt); hud(); return; }
-    const g = (S.slow > 0 ? 0.3 : S.ease > 0 ? 1 - S.ease * 0.45 : 1) * dt;
+    const g = (S.slow > 0 ? 0.3 : S.ease > 0 ? 1 - S.ease * 0.45 : 1) * (S.x?.speed || 1) * dt;   // speed: as rodadas da casa aceleram
 
     if (S.tapT > 0) { S.tapT -= dt; if (S.tapT <= 0) jackpot(); hud(); return; }
     if (S.hold > 0) {
@@ -477,26 +479,32 @@
   function settle(guard) {
     mode = 'end'; S.card = null; const st = S.stage, ph = S.phase;
     save.runs.push({ k: S.key, e: S.lab ? 0 : st + 1, f: S.lab ? 0 : ph + 1, v: S.won ? 1 : 0, c: S.caught ? 1 : 0, s: Math.round(S.time), n: S.lv.name }); save.runs = save.runs.slice(-400);
+    const boss = (save.done[st] || 0) >= PER;
     if (!S.lab) {
       if (S.won) { S.stars = Math.max(1, starsOf()); save.done[st] = Math.max(save.done[st] || 0, ph + 1); const L = S.hard ? save.hard : save.stars, id = `${st}:${ph}`; S.first = !S.hard && S.stars > 2 && !(L[id] > 2); L[id] = Math.max(L[id] || 0, S.stars); }
+      if (S.won && !st) {   // Cidade: vencer dá a carta da fase; no Difícil, a foil
+        const was = save.deck[ph] || 0, now = S.hard ? 2 : 1; S.first = !S.hard && !was;
+        if (now > was) { save.deck[ph] = now; S.suit = { i: ph, foil: S.hard }; S.caught = true; }
+      }
       const i = S.prize;
-      if (S.caught) {   // dois Mega Jackpots na fase: a carta conta em dobro. A carta é do jogador mesmo se ele perder a fase.
+      if (i < 0) { /* sem carta de coleção */ } else if (S.caught) {   // dois Mega Jackpots na fase: a carta conta em dobro. A carta é do jogador mesmo se ele perder a fase.
         const was = level(i), n = S.mega >= 2 ? 2 : 1;
         save.own[i] = (save.own[i] || 0) + n; delete save.miss[i]; save.pick[`${st}:${ph}`] = Math.max(save.pick[`${st}:${ph}`] || 0, S.hard ? 2 : 1); const newFoil = S.hard && !save.foil[i]; if (S.hard) save.foil[i] = 1;
-        S.card = { i, was, now: level(i), n, foil: S.hard, newFoil }; if (save.eq == null) save.eq = i;
+        S.card = { i, was, now: level(i), n, foil: S.hard, newFoil };
       } else if (S.won && S.stars > 2) save.miss[i] = Math.min(3, (save.miss[i] || 0) + 1);
     }
     if (!S.lab) S.sum = meta.finish({ won: S.won, caught: S.caught, boss: S.boss, phase: ph, key: `${st}:${ph}${S.hard ? ':d' : ''}`, act: S.jacks, mega: S.mega, extra: S.won ? S.extra : 0, mult: S.top, uses: S.broken, gems: S.gems, score: S.score, x: S.lv.x, guard }), meta.log(S.lv.name);
+    if (!S.lab && !boss && (save.done[st] || 0) >= PER) S.newHero = st + 1;   // venceu a fase final pela primeira vez
     showReady(); persist();
   }
   function endPhase(guard) { settle(guard); ui.result(S); }
   // Sair antes de lançar não custa nada; depois, conta como derrota (ou vitória, se os cofres já foram abertos).
   function quit() {
-    if (S.x) { if (S.x.q.casa) ui.casa(S.x.q); else ui.mecs(); return; } if (S.lab) { ui.lab(); return; }
+    if (S.x) { if (S.x.q.casa) ui.leave(S.x.q); else ui.mecs(); return; } if (S.lab) { ui.lab(); return; }
     if (!S.launched) { ui.home(); return; } if (S.fin) S.balls = [];
     settle(false); ui.home();
   }
-  const hintNow = () => S.x ? S.x.q.how : [...S.goals.filter((q) => q.got < q.n).map((q) => (q.src === '#' ? M.MATS[S.mat].hint : Levels.TELL[q.src])), ...(S.stars < 3 ? [`Com ${ui.fmt(S.marks[2])} pontos você ganha a terceira estrela, que libera a carta${S.hard ? ' foil' : ''}.`] : [])].slice(0, 3).join(' ');
+  const hintNow = () => S.x ? S.x.q.how : [...S.goals.filter((q) => q.got < q.n).map((q) => (q.src === '#' ? M.MATS[S.mat].hint : Levels.TELL[q.src])), ...(S.stars < 3 && S.prize >= 0 ? [`Com ${ui.fmt(S.marks[2])} pontos você ganha a terceira estrela, que libera a carta${S.hard ? ' foil' : ''}.`] : [])].slice(0, 3).join(' ');
   function pause() {
     if (mode !== 'play') return;
     mode = 'pause'; flips.forEach((_, i) => press(i, false)); ui.pause(S, hintNow());
@@ -509,7 +517,7 @@
   function showReady() {
     if (window.__noHud) return;
     const e = $('ready'), q = S && S.intro, on = S && S.ready && mode === 'play'; e.hidden = !on; if (!on) return;
-    e.innerHTML = `${q ? `<div>${q.small ? `<small>${q.small}</small>` : ''}<b>${q.title}</b>${q.need && S.rounds > 1 ? Scene.way(S.act, S.rounds, false, S.prize >= 0) : ''}${q.built ? `<p class="built">${q.built}</p>` : ''}${q.need ? Gems.list(q.need, q.where) : ''}${q.how ? `<p>${q.how}</p>` : ''}${q.news ? `<p>${q.news}</p>` : ''}${q.goal ? `<p class="aim">${q.goal}</p>` : ''}</div>` : ''}<strong>${'Escolha o lado!'}</strong>`;
+    e.innerHTML = `${q ? `<div>${q.small ? `<small>${q.small}</small>` : ''}<b>${q.title}</b>${q.need && S.rounds > 1 ? Scene.way(S.act, S.rounds, false, S.prize >= 0 || !S.lab) : ''}${q.built ? `<p class="built">${q.built}</p>` : ''}${q.need ? Gems.list(q.need, q.where) : ''}${q.how ? `<p>${q.how}</p>` : ''}${q.news ? `<p>${q.news}</p>` : ''}${q.goal ? `<p class="aim">${q.goal}</p>` : ''}</div>` : ''}<strong>${'Escolha o lado!'}</strong>`;
   }
   const last = {}, TOPS = 0.93, spotOf = (k) => S.marks[k] / S.marks[2] * TOPS;   // lugar de cada estrela na barra de pontos
   const put = (id, v) => { if (last[id] !== v) { last[id] = v; $(id).textContent = v; } };
@@ -666,8 +674,10 @@
   const cardImg = { front: new Image(), back: new Image() };
   function loadPet(i) { const t = Cards.table(i); cardImg.front.src = t.front; cardImg.back.src = t.back; }
   let scale = 1, bg = false, lite = false, lamps = [], coinSpr = null, ringSpr = []; const props = {};
-  // O Coelho de cartola mora no centro da mesa.
-  const img = new Image(); let faceSpr = null; img.onload = () => { if (bg) drawFace(); }; img.src = './assets/coelho.jpg';
+  // O personagem escolhido mora no centro da mesa. O Coelho é o primeiro; nas mecânicas em teste é sempre ele.
+  let worn = -1; const who = () => Cards.HEROES[Math.max(0, worn)];
+  function face(i) { i = Cards.HEROES[i] && heroOpen(i) ? i : 0; if (i === worn) return; worn = i; img.src = Cards.portrait(i); }
+  const img = new Image(); let faceSpr = null; img.onload = () => { if (bg) drawFace(); };
   function drawFace() {
     faceSpr = sprite(72, (g) => {
       g.beginPath(); g.arc(0, 0, 35, 0, TAU); g.fillStyle = '#471482'; g.fill(); g.clip();
@@ -864,7 +874,7 @@
       const py = VAULT.y > 320 ? VAULT.y - 98 : VAULT.y + 106;
       const k = 1 + (REDUCED ? 0 : Math.sin(clock * 9) * 0.05);
       ctx.save(); ctx.translate(200, py); ctx.scale(k, k);
-      big('TOQUE NO COELHO!', 0, 0, 32, '#ffe05a');
+      big(`TOQUE ${who().at.toUpperCase()}!`, 0, 0, 32, '#ffe05a');
       ctx.restore();
       big('Resgate o Jackpot antes do bônus final!', 200, py + 28, 15.5, '#fff6d6');
     }
@@ -1225,7 +1235,7 @@
     win() { S.stars = Math.max(1, starsOf()); banner('Mesa completa!'); word('Conseguiu!', 200, 330, 52, '#ffe98a', 0.6); blink(0.4); punch(3.5); Sfx.jackpot(); notes(60, 200, 300); }, over: () => Sfx.gameover()
   });
   const FIN = Final({
-    holo, big: (t) => { words = []; word(t, 200, 330, 44, '#ffe98a'); words[0].hold = 0.9; }, pop: (p) => { if (!p.out) M.crash(S, p); hit(100, p.x, p.y, true); API.coinPop(p.x, p.y, 6); }, roll, circle, rarity: () => LIST[S.prize].rarity, miss: () => (S.lab ? 0 : save.miss[S.prize] || 0), stars: starsOf, fmt: (n) => ui.fmt(n), wait, got: gotCard, far: API.far, sees: API.sees, hit, word, ring: API.ring, burst, coinPop: API.coinPop, disc, bad: () => Sfx.bad(), gem: (n) => Sfx.gem(n), show: () => { Sfx.card(); }, say: banner,
+    holo, big: (t) => { words = []; word(t, 200, 330, 44, '#ffe98a'); words[0].hold = 0.9; }, pop: (p) => { if (!p.out) M.crash(S, p); hit(100, p.x, p.y, true); API.coinPop(p.x, p.y, 6); }, roll, circle, rarity: () => LIST[S.prize].rarity, hunts: () => S.prize >= 0, miss: () => (S.lab ? 0 : save.miss[S.prize] || 0), stars: starsOf, fmt: (n) => ui.fmt(n), wait, got: gotCard, far: API.far, sees: API.sees, hit, word, ring: API.ring, burst, coinPop: API.coinPop, disc, bad: () => Sfx.bad(), gem: (n) => Sfx.gem(n), show: () => { Sfx.card(); }, say: banner,
     drop: () => Sfx.place(), hold: (x, y) => drawBall(ctx, x, y, R + 2, skinOf(), false),
     prize(x, y, q, id) {
       hit(0, x, y, true); floats.pop();
@@ -1242,7 +1252,7 @@
   });
 
   const ui = Screens({
-    save, persist, meta, MATS: M.MATS, missing, share, REDUCED, newsOf, hardOpen, level, start, extraBall, endPhase, quit, ballPic, applyCam,
+    save, persist, meta, MATS: M.MATS, missing, share, REDUCED, newsOf, hardOpen, heroOpen, face, level, start, extraBall, endPhase, quit, ballPic, applyCam,
     toMenu() { mode = 'menu'; S = null; place({}); showReady(); }, resume() { mode = 'play'; ui.hide(); }, wipe() { localStorage.removeItem(SAVE); location.reload(); }
   });
 
@@ -1252,7 +1262,7 @@
   function pace(ms) { if (lite || mode !== 'play' || ms > 250) return; avg += (ms - avg) * 0.02; if (++seen > 150 && avg > 25) { lite = true; resize(); } }
   function loop(t) { const ms = t - prev || 0, dt = Math.min(0.034, ms / 1000); prev = t; pace(ms); step(dt); draw(); requestAnimationFrame(loop); }
   new ResizeObserver(resize).observe($('stage'));
-  resize(); const go = new URLSearchParams(location.search); if (go.has('casa')) ui.casa(); else if (go.has('mecanicas')) ui.mecs(); else ui.home(); document.fonts?.ready.then(() => { delete pics[4]; });
+  face(save.hero); resize(); const go = new URLSearchParams(location.search); if (go.has('casa')) ui.casa(); else if (go.has('mecanicas')) ui.mecs(); else ui.home(); document.fonts?.ready.then(() => { delete pics[4]; });
   const test = new URLSearchParams(location.search).has('teste');
   if (test) window.__pj = { TUNE, M, TAB, FIN, MEC, starsOf, land, takeLoose, setFree, missing, share, hit, got: gotCard, collect, vault: () => VAULT, round(r) { S.act = r; round(); S.glide = null; VAULT.x = S.v[0]; VAULT.y = S.v[1]; }, power: usePower, save, finish, targets, releaseBall, ui, meta, tap, start, step, press, draw, flips, get S() { return S; }, get mode() { return mode; }, get lite() { return lite; }, pace };
   if (!test) requestAnimationFrame(loop);

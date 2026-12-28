@@ -5,7 +5,7 @@ window.Meta = (save, persist) => {
     start: 200,                         // moedas iniciais
     win: (phase, boss) => (boss ? 160 : 60 + phase * 4),
     lose: 15,                           // consolo por jackpot numa derrota
-    // O Difícil abre, fase por fase, com 3 estrelas no Normal: uma bola só, prêmio triplo e carta foil.
+    // O Difícil abre, fase por fase, depois do Normal: uma bola só, prêmio triplo e carta foil.
     levels: [{ name: 'Normal', balls: 3, x: 1 }, { name: 'Difícil', balls: 1, x: 3 }],
     streakCoins: 0.1, streakMax: 3,     // +10% de moedas por vitória seguida, até +30%
     streakFill: [0, 0.2, 0.35, 0.5],    // quanto o primeiro jackpot já começa cheio
