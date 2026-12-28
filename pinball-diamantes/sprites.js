@@ -30,7 +30,7 @@ window.Sprites = (() => {
     map[key] = im;
   }
   // Peças das mecânicas em teste: SVG passado uma vez para bitmap, para não pesar a cada quadro.
-  const VECTOR = ['ice', 'slime', 'portal', 'magnet', 'switch', 'lift', 'cage', 'plate', 'plate-on', 'boss', 'lamp'];
+  const VECTOR = ['slime', 'portal', 'magnet', 'switch', 'plate', 'plate-on', 'boss', 'lamp', 'pin'];
   function vector(name) { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 160; c.getContext('2d').drawImage(im, 0, 0, 160, 160); c.complete = true; c.naturalWidth = 160; map[`x-${name}`] = c; }; im.src = `./assets/x-${name}.svg`; }
   VECTOR.forEach(vector);
   for (const name of NAMES) load(name, `./assets/${name}.png`);

@@ -76,7 +76,7 @@ window.Levels = (() => {
       if (Q.S === 3) for (const [a, b, r] of [[46, 490, 11], [92, 542, 15]]) { const [x, y] = at(a, b); parts.push({ k: 'M', x, y, r }); }
     }
     if (Q.u || Q.S === 2) parts.push({ k: 'U', x: 200, y: 200, list: [...(Q.u || []).map(([x, y]) => [X(x), Y(y)]), ...(Q.S === 2 ? [[27, 520], [373, 520]] : [])].map(([x, y]) => ({ x, y, on: false })) });
-    for (const [x, y] of Q.B || []) parts.push({ k: 'B', x: X(x), y: Y(y), r: 18 });
+    for (const [x, y] of Q.B || []) parts.push({ k: 'B', x: X(x), y: Y(y), r: 20.5 });
     for (const [x, y, r] of Q.I || []) parts.push({ k: 'I', x: X(x), y: Y(y), r });
     for (const [x, y, n, dx, dy] of Q.T || []) parts.push({ k: 'T', x: X(x + dx * (n - 1) / 2), y: Y(y) + dy * (n - 1) / 2, w: dx ? 23 : 9, h: dx ? 9 : 23, list: Array.from({ length: n }, (_, i) => ({ x: X(x + dx * i), y: Y(y) + dy * i, down: false, hit: 0 })) });
     for (const [x, y, x2, y2, vx, vy] of Q.H || []) parts.push({ k: 'H', x: X(x), y: Y(y), r: 13, out: [X(x2), Y(y2)], v: [vx * D, vy], pull: !!Q.pull });
@@ -122,7 +122,7 @@ window.Levels = (() => {
   function deal(q, R) {
     const L = [], [vx, vy] = q.v;
     q.tab.g.forEach(([x0, y0, rows], n) => rows.forEach((row, r) => [...row].forEach((ch, c) => {
-      const x = x0 + (c + 0.5) * GRID.w, y = y0 + (r + 0.5) * GRID.h; if (ch === '.' || Math.hypot(Math.max(0, Math.abs(x - vx) - GRID.w / 2), Math.max(0, Math.abs(y - vy) - GRID.h / 2)) < 32) return;
+      const x = x0 + (c + 0.5) * GRID.w, y = y0 + (r + 0.5) * GRID.h; if (ch === '.' || Math.hypot(Math.max(0, Math.abs(x - vx) - GRID.w / 2), Math.max(0, Math.abs(y - vy) - GRID.h / 2)) < 38) return;
       L.push({ c: c + n * 20, r, x, y, n, kind: 'n', gem: -1, arm: 0, lock: false, tone: (c + r) % 2 });
     })));
     // Profundidade: quantas peças há embaixo. Fases avançadas escondem mais os diamantes.

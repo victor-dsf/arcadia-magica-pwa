@@ -1,7 +1,9 @@
 // A mesa de pinball: barreiras, rampas, rebatedores, alvos, buracos, catracas, faixas, portas, correnteza e peças que se mexem.
 // As peças com um diamante desenhado pagam diamante daquela cor. As outras pagam pontos.
 window.Table = (G) => {
-  const { TAU } = G, INK = '#2b0a4a', WR = 4, HITS = 3, SPIN = 5;   // batidas por diamante no rebatedor; voltas por diamante na catraca
+  const { TAU } = G, INK = '#2b0a4a', WR = 7, WY = 1, DR = 9.5, DY = -1.5,   // WR e DR: meia espessura de barreira e porta, como desenhadas; WY e DY: centro do desenho em relação à linha
+    CAR = [[56, 42], [70, 38], [56, 48], [76, 24], [60, 29]],   // o que cada veículo ocupa na tela
+    HITS = 3, SPIN = 5;   // batidas por diamante no rebatedor; voltas por diamante na catraca
   // Cores por estágio: barreira [escura, média, clara], rampa [piso, borda, faixa], detalhe.
   const LOOK = [
     { wall: ['#8a4a08', '#ffb52e', '#fff0b8'], ramp: ['#5b6078', '#e8ecf8', '#ffdc50'], tint: ['#ff8a2a', '#ffd9b0'] },
@@ -25,7 +27,7 @@ window.Table = (G) => {
       if (p.list) o.list = p.list.map((z) => ({ ...z }));
       if (p.k === 'R') { o.path = smooth(p.ctl); o.len = o.path[o.path.length - 1][2]; }
       if (p.k === 'F') Object.assign(o, { a: 0.46, w: 0, on: false, side: p.dir > 0 ? 0 : 1 });
-      if ('ocp'.includes(p.k)) Object.assign(o, { x0: p.x, w: p.k === 'o' ? 62 : 28, h: p.k === 'o' ? 20 : 28, r: p.k === 'p' ? 7 : p.k === 'c' ? 5 : 0, l: 27, a: i, v: 0, spd: 2.4 });
+      if ('ocp'.includes(p.k)) Object.assign(o, { x0: p.x, w: p.k === 'o' ? CAR[spec.st][0] : 28, h: p.k === 'o' ? CAR[spec.st][1] : 28, r: p.k === 'p' ? 9.5 : p.k === 'c' ? 8 : 0, l: 27, dy: p.k === 'o' ? -5 : p.k === 'c' ? -3 : 0, a: i, v: 0, spd: 2.4 });
       if (p.k === 'G') o.a = 0;
       return o;
     });
@@ -74,18 +76,18 @@ window.Table = (G) => {
     const vn = b.vx * nx + b.vy * ny; if (vn < 0) { b.vx -= (1 + rest) * vn * nx; b.vy -= (1 + rest) * vn * ny; }
     const now = b.vx * nx + b.vy * ny; if (kick && now < kick) { b.vx += (kick - now) * nx; b.vy += (kick - now) * ny; }
   }
-  function seg(b, s, r, rest, kick) {
-    const [qx, qy] = near(b.x, b.y, s), dx = b.x - qx, dy = b.y - qy, d = Math.hypot(dx, dy), R = G.size(b) + r; if (d >= R || !d) return false;
+  function seg(b, s, r, rest, kick, off = 0) {
+    const q = near(b.x, b.y - off, s), qx = q[0], qy = q[1] + off, dx = b.x - qx, dy = b.y - qy, d = Math.hypot(dx, dy), R = G.size(b) + r; if (d >= R || !d) return false;
     b.x = qx + dx / d * R; b.y = qy + dy / d * R; push(b, dx / d, dy / d, rest, kick); return true;
   }
   function ball(S, T, b, dt) {
-    if (b.ghost > 0) return; for (const s of T.segs) seg(b, s, WR, 0.4);
+    if (b.ghost > 0) return; for (const s of T.segs) seg(b, s, WR, 0.4, 0, WY);
     for (const o of T.parts) {
       const k = o.k;
-      if (k === 'D') { if (!o.open && seg(b, o.s, WR + 1, 0.5) && o.cd <= 0) { o.cd = 0.4; o.hit = 1; G.sfx('door'); G.sparks?.(b.x, b.y, '#cfe4ff', 6, 190); } }
+      if (k === 'D') { if (!o.open && seg(b, o.s, DR, 0.5, 0, DY) && o.cd <= 0) { o.cd = 0.4; o.hit = 1; G.sfx('door'); G.sparks?.(b.x, b.y, '#cfe4ff', 6, 190); } }
       else if (k === 'S') {
-        const [a, c, d] = o.p; seg(b, [...a, ...c], 4, 0.4); seg(b, [...c, ...d], 4, 0.4);
-        if (seg(b, [...a, ...d], 4, 0.5, o.cd > 0 ? 0 : 230) && o.cd <= 0) {
+        const [a, c, d] = o.p; seg(b, [...a, ...c], 5, 0.4); seg(b, [...c, ...d], 5, 0.4);
+        if (seg(b, [...a, ...d], 5, 0.5, o.cd > 0 ? 0 : 230) && o.cd <= 0) {
           o.cd = 0.25; o.hit = 1; G.sfx('bump'); G.hit(40, b.x, b.y, true);
           G.ring(b.x, b.y, 34, '#ffe47a'); G.glow?.(b.x, b.y, 44, '#ffdc50'); G.sparks?.(b.x, b.y, '#ffe98a', 9, 250); G.punch?.(1.3);
         }
@@ -146,10 +148,10 @@ window.Table = (G) => {
     return [Math.max(o.x - o.w / 2, Math.min(o.x + o.w / 2, x)), Math.max(o.y - o.h / 2, Math.min(o.y + o.h / 2, y))];
   }
   function touch(o, b, R) {
-    let [qx, qy] = edge(o, b.x, b.y), dx = b.x - qx, dy = b.y - qy, d = Math.hypot(dx, dy); const rr = R + o.r; if (d >= rr) return false;
-    if (d < 0.01) { dx = 0; dy = b.y < o.y ? -1 : 1; d = 1; if (o.k === 'o') qy = o.y + dy * o.h / 2; }
+    let [qx, qy] = edge(o, b.x, b.y - o.dy); qy += o.dy; let dx = b.x - qx, dy = b.y - qy, d = Math.hypot(dx, dy); const rr = R + o.r; if (d >= rr) return false;
+    if (d < 0.01) { dx = 0; dy = b.y < o.y + o.dy ? -1 : 1; d = 1; if (o.k === 'o') qy = o.y + o.dy + dy * o.h / 2; }
     const nx = dx / d, ny = dy / d; let sx = 0, sy = 0;
-    if (o.k === 'o') sx = o.v; if (o.k === 'c') { const w = o.spd * (o.x0 > 200 ? -1 : 1); sx = -(qy - o.y) * w * 2; sy = (qx - o.x) * w * 2; }
+    if (o.k === 'o') sx = o.v; if (o.k === 'c') { const w = o.spd * (o.x0 > 200 ? -1 : 1); sx = -(qy - o.dy - o.y) * w * 2; sy = (qx - o.x) * w * 2; }
     b.x = qx + nx * rr; b.y = qy + ny * rr; b.vx -= sx; b.vy -= sy; push(b, nx, ny, 0.65, 0); b.vx += sx; b.vy += sy; push(b, nx, ny, 0, { p: 110, o: 170, c: 210 }[o.k]);
     return true;
   }
@@ -232,9 +234,9 @@ window.Table = (G) => {
     }
     // Barreiras metálicas com extrusão vertical 3D equilibrada
     lines(g, T.segs, 14.5, 'rgba(6,1,18,.46)', 7.4);
-    lines(g, T.segs, 13, INK, 4.4);
-    lines(g, T.segs, 9.8, '#3a1204', 4.0);
-    lines(g, T.segs, 8.8, Q.wall[0], 2.6);
+    lines(g, T.segs, 13, INK, 3.0);
+    lines(g, T.segs, 9.8, '#3a1204', 2.8);
+    lines(g, T.segs, 8.8, Q.wall[0], 1.8);
     lines(g, T.segs, 12, INK, -1.4);
     lines(g, T.segs, 8.6, Q.wall[0], -1.4);
     lines(g, T.segs, 6.4, Q.wall[1], -1.7);
@@ -260,7 +262,8 @@ window.Table = (G) => {
   }
   const gemAt = (g, S, o, x, y, k) => { const q = goal(S, o.k); if (q) G.gemAt(q.c, x, y, k); return !!q; };
   function under(S, T, g, w, h, time) {
-    if (!T) return; g.save(); const m = g.getTransform(), z = m.a * 400 / w; g.setTransform(z, 0, 0, z, m.e, m.f); g.drawImage(base(T, w, h), 0, 0); g.restore(); const Q = LOOK[T.st], [c, l] = Q.tint; g.lineCap = g.lineJoin = 'round';
+    if (!T) return; g.save(); const m = g.getTransform(), z = m.a / G.scale(); g.setTransform(z, 0, 0, z, m.e, m.f);   // a camada já está na escala da tela: o zoom não pode depender da largura, que inclui os trilhos laterais
+     g.drawImage(base(T, w, h), 0, 0); g.restore(); const Q = LOOK[T.st], [c, l] = Q.tint; g.lineCap = g.lineJoin = 'round';
     for (const o of T.parts) {
       const z = 1 + o.hit * 0.16, k = o.k;
       if (k === 'W') { g.strokeStyle = T.st === 4 ? 'rgba(255,224,128,.6)' : 'rgba(230,250,255,.55)'; g.lineWidth = 3; const vert = Math.abs(o.ay) > Math.abs(o.ax), s = Math.sign(vert ? o.ay : o.ax * o.f), L = vert ? o.h : o.w, n = Math.floor(L / 44); g.globalAlpha = Math.min(1, Math.abs(o.f)); g.beginPath(); for (let i = 0; i < n; i++) { const p = (((i * L / n + time * 34 * s) % L) + L) % L, x = vert ? o.x + o.w / 2 : o.x + p, y = vert ? o.y + p : o.y + o.h / 2; if (p < 8 || p > L - 8) continue; if (vert) { g.moveTo(x - 8, y - 5 * s); g.lineTo(x, y + 3 * s); g.lineTo(x + 8, y - 5 * s); } else { g.moveTo(x - 5 * s, y - 8); g.lineTo(x + 3 * s, y); g.lineTo(x - 5 * s, y + 8); } } g.stroke(); g.globalAlpha = 1; }
@@ -271,17 +274,11 @@ window.Table = (G) => {
         // Sombra e parede frontal 3D sob o slingshot
         g.save(); g.translate(0, 7.5); g.fillStyle = 'rgba(6,1,18,.44)'; g.beginPath(); for (const p of o.p) g.lineTo(...p); g.closePath(); g.fill(); g.restore();
         g.save(); g.translate(0, 3.6); g.lineWidth = 9.5; g.strokeStyle = '#5a2404'; g.fillStyle = '#32095e'; g.beginPath(); for (const p of o.p) g.lineTo(...p); g.closePath(); g.stroke(); g.fill(); g.restore();
-        g.save(); g.translate(cx, cy - 2.4); g.scale((o.side ? -1 : 1) * z, z);
-        if (Sprites.draw(g, 'table-slingshot', 0, 0, sw, sh)) {
-          if (o.hit > 0.2) { g.globalAlpha = 0.5; G.disc(g, 0, 4, 22, '#fff6c4'); g.globalAlpha = 1; }
-        } else {
-          g.restore(); g.save();
-          for (const [w0, f] of [[11.5, INK], [7.5, '#f0a61c'], [3.5, '#fff6c4']]) {
-            g.lineWidth = w0; g.strokeStyle = f; g.fillStyle = o.hit > 0.2 ? '#fff4c4' : '#531b8e';
-            g.beginPath(); for (const p of o.p) g.lineTo(...p); g.closePath(); g.stroke(); if (w0 === 11.5) g.fill();
-          }
-        }
+        const path = () => { g.beginPath(); for (const p of o.p) g.lineTo(...p); g.closePath(); };
+        g.save(); path(); g.fillStyle = o.hit > 0.2 ? '#fff4c4' : '#531b8e'; g.fill(); g.clip();   // o sprite entra recortado: o contorno é o da colisão
+        if (o.hit <= 0.2) { g.translate(cx, cy); g.scale((o.side ? -1 : 1) * 1.3, 1.3); Sprites.draw(g, 'table-slingshot', 0, 0, sw, sh); }
         g.restore();
+        for (const [w0, f] of [[10.5, INK], [7, '#c97810'], [4.6, '#f2b22c'], [1.8, '#fff6c4']]) { g.lineWidth = w0; g.strokeStyle = f; path(); g.stroke(); }
       }
       if (k === 'M') {
         g.save(); g.translate(o.x, o.y); g.scale(z, z);
@@ -368,7 +365,7 @@ window.Table = (G) => {
       if (k === 'R') { const P = o.path; trace(g, P, 34, 'rgba(14,3,30,.24)'); }
       if (k === 'p') {
         g.save(); g.translate(o.x, o.y); g.scale(z, z);
-        dome(g, 0, 0, 10.5, '#c4460e', '#ff8c28', '#fff4b8', o.hit > 0.2);
+        dome(g, 0, 0, 9, '#c4460e', '#ff8c28', '#fff4b8', o.hit > 0.2);
         g.restore();
       }
       if (k === 'c') {
@@ -425,5 +422,19 @@ window.Table = (G) => {
       const [x, y] = P[0]; g.save(); g.translate(x, y); g.globalAlpha = on ? 1 : 0.78; g.strokeStyle = INK; g.lineWidth = 7.5; g.beginPath(); g.arc(0, 0, 17, 0, TAU); g.stroke(); g.strokeStyle = on ? '#fff6c4' : '#ffd44d'; g.lineWidth = 3.5; g.stroke(); g.restore(); if (on) gemAt(g, S, o, x, y, 0.84);
     }
   }
-  return { make, step, carry, ball, shift, sees, targets, strike, under, over };
+  // As formas exatas que a física usa, para o visor de colisão da aba Teste. ['l', x1, y1, x2, y2, raio], ['c', x, y, raio] ou ['r', x, y, larg, alt].
+  function shapes(T) {
+    const out = T.segs.map(([a, b, c, d]) => ['l', a, b + WY, c, d + WY, WR]);
+    for (const o of T.parts) {
+      if (o.k === 'D' && !o.open) out.push(['l', o.s[0], o.s[1] + DY, o.s[2], o.s[3] + DY, DR]);
+      if (o.k === 'S') { const [a, c, d] = o.p; out.push(['l', ...a, ...c, 5], ['l', ...c, ...d, 5], ['l', ...a, ...d, 5]); }
+      if ('MIB'.includes(o.k)) out.push(['c', o.x, o.y, o.r]);
+      if (o.k === 'p') out.push(['c', o.x, o.y, o.r]);
+      if (o.k === 'T') for (const z of o.list) if (!z.down) out.push(['r', z.x, z.y, o.w, o.h]);
+      if (o.k === 'c') { const c = Math.cos(o.a) * o.l, s = Math.sin(o.a) * o.l; out.push(['l', o.x - c, o.y + o.dy - s, o.x + c, o.y + o.dy + s, o.r]); }
+      if (o.k === 'o') out.push(['r', o.x, o.y + o.dy, o.w, o.h]);
+    }
+    return out;
+  }
+  return { shapes, make, step, carry, ball, shift, sees, targets, strike, under, over };
 };

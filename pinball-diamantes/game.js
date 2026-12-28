@@ -2,7 +2,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const W = 400, H = 720, R = 7.5, PAD = 26, TAU = Math.PI * 2;
-  const VAULT = { x: 200, y: 238, r: 29 };
+  const VAULT = { x: 200, y: 238, r: 38.5, pic: 27 };   // r: colisão, igual ao aro desenhado; pic: medida base do desenho
   const SAVE = 'pinball_diamantes_v1';   // trocar o número zera o progresso de todos
 
   // ---------- Ajustes de duração e dificuldade ----------
@@ -103,7 +103,7 @@
     if (!S.ready || S.readyT < (S.ready === 'vault' ? 0.35 : 0.12)) return;
     const back = S.ready === 'vault', b = (back && (S.held || S.balls[0])) || newBall(); S.ready = ''; S.intro = null; S.held = null; S.hold = 0; showReady();
     if (!S.launched) { S.launched = true; if (S.boost) banner(`Sequência ${meta.m.streak}: bônus!`); if (S.boost === 3) fire(4); }
-    S.lastSide = i; if (S.x) { S.x.paired = false; b.tint = null; }
+    S.lastSide = i; if (S.x) { S.x.back = 0.5; b.tint = null; }
     if (!back) { S.balls.push(b); S.saveT = S.saved ? 0 : TUNE.ballSave; } else { S.balls = [b]; S.saveT = Math.max(S.saveT, 9); if (S.party) S.turboT = TUNE.turbo; }
     S.saved = false; S.party = false; cannon(i, b);
   }
@@ -149,7 +149,7 @@
   function sound(n, kind = 'pegHit') { const t = performance.now(); if (t - lastSound < 38) return; lastSound = t; Sfx[kind](Math.max(0, Math.min(9, Math.floor(n)))); }
   function hit(points, x, y, quiet) {
     S.combo++; S.comboT = 2.4;
-    const prevM = S.mult, m = Math.min(5, 1 + Math.floor(S.combo / 7)), n = points * m;
+    const prevM = S.mult, m = Math.min(5, 1 + Math.floor(S.combo / 7)), n = points * m * (S.x ? S.x.boost : 1);
     S.mult = m; S.top = Math.max(S.top, m); S.score += n;
     // Batidas juntas somam no mesmo número, para a tela não encher.
     const f = floats.find((q) => q.t < 0.22 && Math.hypot(q.x - x, q.y - y) < 46);
@@ -173,7 +173,7 @@
   }
   // Todo ponto enche o jackpot. Cheio, o cofre do Coelho abre. É um bônus: não depende dos diamantes nem termina a fase.
   function charge(n) {
-    if (S.x || S.open || S.fin || S.over || S.tapT > 0 || S.hold > 0) return; S.meter += n; S.fill = Math.min(1, S.meter / S.need); if (S.fill < 1) return;
+    if (S.open || S.fin || S.over || S.tapT > 0 || S.hold > 0) return; S.meter += n; S.fill = Math.min(1, S.meter / S.need); if (S.fill < 1) return;
     S.open = true; S.slow = 0.55; S.freeze = 0.09; blink(0.55); punch(3.5); coinsOut(28, 290);
     rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 115, color: '#ffe47a' }, { x: VAULT.x, y: VAULT.y, t: 0.16, r: 72, color: '#fff' });
     glow(VAULT.x, VAULT.y, 130, '#ffd854'); sparks(VAULT.x, VAULT.y, '#ffe98a', 18, 300, true);
@@ -202,7 +202,6 @@
   // Todos pegos: abre a próxima mesa, resgata Jackpot ativo no Coelho (se houver) ou começa o final da fase.
   function done() {
     if (S.act < S.rounds - 1) { S.act++; S.held = S.balls[0] || newBall(); S.held.rail = S.held.hole = S.held.chute = null; S.balls = [S.held]; S.held.vx = S.held.vy = 0; S.hold = TUNE.hold; round(); banner('Mesa completa!'); word(`Mesa ${S.act + 1} de ${S.rounds}`, 200, 470, 40, '#ffe98a'); blink(0.45); punch(3.2); Sfx.jackpot(); notes(60); return; }
-    if (S.x) { MEC.win(S); return; }
     if (S.endJack) {
       S.waitVaultTap = true; S.waitVaultT = 0; S.open = true; S.slow = 0; S.balls = [];
       S.held = newBall(); S.held.x = VAULT.x; S.held.y = VAULT.y;
@@ -210,6 +209,7 @@
       rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 120, color: '#ffe47a' }); glow(VAULT.x, VAULT.y, 135, '#ffd854');
       Sfx.seal(5); return;
     }
+    if (S.x) { S.open = false; MEC.win(S); return; }
     S.won = true; S.open = false; S.turboT = 0; S.held = null; FIN.start(S); scenery(S.theme, 3, true); blink(0.5); punch(3.5); Sfx.jackpot(); notes(90); coinsOut(65, 380);
   }
   // Ninguém fica preso no último: ele se solta e passeia no meio da mesa, fácil de acertar.
@@ -278,6 +278,7 @@
     S.score += S.pot; S.freeze = 0.12; blink(0.9); quake(max ? 11 : 8); S.jacks++; S.meter = 0; S.fill = 0; S.need = Math.round(TUNE.meter[0] * (1 + S.jacks * TUNE.meter[1])); S.extra += max ? 8 : 5;
     words = []; word(max ? 'MEGA JACKPOT!' : 'JACKPOT!', 200, 300, 66, '#ffe98a', 1.1); S.gem = 1; Sfx.jackpot(); Sfx.boom(); pop('meter');
     notes(max ? 110 : 60); coinsOut(max ? 130 : 60, 380); for (const [t, r] of [[0, 330], [0.15, 220], [0.3, 130]]) rings.push({ x: VAULT.x, y: VAULT.y, t, r });
+    if (S.x) S.x.owed = S.x.q.two ? 0 : S.balls.length - 1;
     S.saved = false; S.mega += max ? 1 : 0; S.balls = [b]; b.x = VAULT.x; b.y = VAULT.y; b.vx = b.vy = 0;
     const B = Scene.BUILD[S.theme];
     S.intro = S.endJack ? null : S.jacks <= 3 ? { title: `+${ui.fmt(S.pot)}`, small: `Jackpot ${S.jacks}`, built: `${B[S.jacks - 1]} virou ${B[S.jacks]}` } : { title: `+${ui.fmt(S.pot)}`, small: `Jackpot ${S.jacks}` };
@@ -383,8 +384,8 @@
       if (S.loose && Math.hypot(S.loose.x - b.x, S.loose.y - b.y) < 30) takeLoose();
       if (!S.endT && !b.ghost) M.ball(S, b, S.turboT > 0);
       if (circle(b, VAULT, 0.6, 330)) {
-        if (S.open) { enterVault(b); return; }
         if (S.x) MEC.vault(S);
+        if (S.open && !S.over) { enterVault(b); return; }
         hit(100, VAULT.x, VAULT.y - 44); burst(b.x, b.y, '#ffd54a', 8);
         rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 62, color: '#ffe47a' }); glow(VAULT.x, VAULT.y, 78, '#ffd854');
         sparks(b.x, b.y, '#fff2a8', 9, 250); punch(1.6);
@@ -752,7 +753,7 @@
     const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'); g.scale(scale, scale);
     Scene.board(g, t, lv, THEMES[t], WALLS.slice(-2)); for (const [x, y] of BULBS) { g.save(); g.translate(x, y); Scene.bulb(g, t, false); g.restore(); } c.key = key;
     c.corners = [0, 1].map((m) => { const q = document.createElement('canvas'); q.width = Math.ceil(118 * scale); q.height = Math.ceil(140 * scale); const z = q.getContext('2d'); z.scale(scale, scale); z.translate(m ? -282 : 0, -580); Scene.corner(z, t, lv, m); return q; });
-    old = build && !REDUCED ? sky : null; grow = old ? 0 : 1; sky = c; if (S && S.x) skies[key] = c; if (paged !== t) Scene.page(paged = t);
+    old = build && !REDUCED ? sky : null; grow = old ? 0 : 1; sky = c; if (S && S.x) { for (const k in skies) if (k.startsWith(`${t}:`)) delete skies[k]; skies[key] = c; } if (paged !== t) Scene.page(paged = t);
   }
   const BULBS = [];
   for (let x = 30; x <= 370; x += 34) BULBS.push([x, 5.5]);
@@ -804,8 +805,11 @@
     const sh = shake + punchT * 0.7;
     const zx = VAULT.x * scale * (1 - zoom) + (Math.random() - 0.5) * sh * 1.8 * scale, zy = VAULT.y * scale * (1 - zoom) + (Math.random() - 0.5) * sh * 1.8 * scale, z = S ? zoom * (1 + shake * 0.004) : 1;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+    // Troca de andar: a tela inteira de antes sai e a nova entra, com a laje no meio. Com movimento mínimo, uma dissolve na outra.
+    const sl = S && S.x && S.x.slide > 0 ? S.x : null, se = sl ? (1 - sl.slide) ** 2 * (1 + 2 * sl.slide) : 0, off = sl && !REDUCED ? -sl.dir * (1 - se) * cv.height : 0;
     const ox = PAD * scale * z + (S ? VAULT.x * scale * (1 - zoom) + (Math.random() - 0.5) * sh * 1.8 * scale : 0);
-    const oy = S ? VAULT.y * scale * (1 - zoom) + (Math.random() - 0.5) * sh * 1.8 * scale : 0;
+    const oy = (S ? VAULT.y * scale * (1 - zoom) + (Math.random() - 0.5) * sh * 1.8 * scale : 0) + off;
+    if (off) ctx.drawImage(sl.snap, 0, off + sl.dir * cv.height);
     ctx.setTransform(z, 0, 0, z, ox, oy); ctx.drawImage(old || sky, 0, 0);
     if (old) { ctx.globalAlpha = grow; ctx.drawImage(sky, 0, 0); ctx.globalAlpha = 1; if (grow >= 1) old = null; }
     ctx.setTransform(scale * z, 0, 0, scale * z, ox, oy);
@@ -818,7 +822,6 @@
     BULBS.forEach(([x, y], i) => { if ((i + tick) % 3 === 0) spr(lamps[place], x, y, 22); });
     if (!S) { drawVault(0, false); drawChuteGlass(); return; }
 
-    if (S.x && S.x.slide > 0) { const e = (1 - S.x.slide) ** 2 * (1 + 2 * S.x.slide), d = S.x.dir; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); if (!REDUCED) ctx.drawImage(S.x.snap, 0, d * e * cv.height); ctx.restore(); if (!REDUCED) ctx.translate(0, -d * (1 - e) * H); }
     if (fever && !REDUCED) drawFever();
     drawGlows();
     TAB.under(S, S.tab, ctx, cv.width, cv.height, REDUCED ? 0 : clock); if (S.x) MEC.under(S, ctx, REDUCED ? 0 : clock); M.draw(S, ctx); if (S.x) MEC.over(S, ctx, REDUCED ? 0 : clock); drawVault(S.fill, open); if (S.loose) drawLoose();
@@ -830,7 +833,7 @@
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    if (S.saveT > 0 && (!S.fin || inCard())) {
+    if (S.saveT > 0 && (!S.fin || inCard()) && !(S.x && S.x.floor > 0)) {
       const pulse = S.saveT < 3 && tick % 2 ? 0.35 : 0.92;
       ctx.save(); ctx.globalAlpha = pulse * 0.45; ctx.fillStyle = '#5ee8ff'; ctx.beginPath(); ctx.roundRect(144, H - 19, 112, 13, 6); ctx.fill();
       ctx.globalAlpha = pulse; ctx.fillStyle = '#b4f4ff'; ctx.beginPath(); ctx.roundRect(150, H - 16, 100, 7, 4); ctx.fill();
@@ -846,6 +849,8 @@
     if (S.fin) FIN.draw(S, ctx, REDUCED ? 0 : clock, cardImg.back, glowOf());
     drawBalls(false); TAB.over(S, S.tab, ctx, REDUCED ? 0 : clock); drawBalls(true); if (S.x) MEC.onBall(S, ctx, REDUCED ? 0 : clock);
     drawChuteGlass();
+    if (sl) { ctx.save(); if (REDUCED) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1 - se; ctx.drawImage(sl.snap, 0, 0); } else MEC.slab(S, ctx, sl.dir > 0 ? H : 0); ctx.restore(); }
+    if (save.hits) drawHits();
     if (S.waitVaultTap) {
       ctx.fillStyle = 'rgba(28, 6, 52, .52)'; ctx.fillRect(-PAD - 20, -20, W + PAD * 2 + 40, H + 40);
       drawRays(); drawVault(1, true); drawRings();
@@ -874,6 +879,16 @@
     }
     if (S.hold > 0 && S.party) { flat(); const t = TUNE.party - S.hold, k = Math.min(1, t / 1.1), v = S.win * (1 - (1 - k) ** 3); big(`+${ui.fmt(v)}`, 200, 392, REDUCED ? 52 : 44 + k * 16 + Math.abs(Math.sin(t * 14)) * (1 - k) * 8, '#ffdc50'); }
     drawWords(); if (S.starFx && !S.show) drawStar(); if (S.show > 0) { flat(); drawCard(); } drawFlash();
+  }
+  // Visor de colisão (aba Teste): em ciano, o que a bola toca de verdade.
+  function drawHits() {
+    const L = [...WALLS.map((s) => ['l', ...s, 0]), ...TAB.shapes(S.tab), ...M.live(S).map((p) => (p.mat === 'bolha' ? ['c', p.x, p.y, 12.5] : ['r', p.x, p.y, 26, 23])), ['c', VAULT.x, VAULT.y, VAULT.r], ...all().map((f) => ['l', f.x, f.y, ...tip(f), FR]), ...S.balls.map((b) => ['c', b.x, b.y, R]), ...(S.x ? MEC.shapes(S) : [])];
+    ctx.lineCap = 'round'; ctx.lineWidth = 1.4; ctx.strokeStyle = '#00f6ff'; ctx.fillStyle = 'rgba(0, 246, 255, .22)';
+    for (const [k, a, b, c, d, r] of L) {
+      ctx.beginPath(); if (k === 'c') ctx.arc(a, b, c, 0, TAU); else if (k === 'r') ctx.rect(a - c / 2, b - d / 2, c, d);
+      else { const t = Math.atan2(d - b, c - a); ctx.arc(a, b, r, t + Math.PI / 2, t - Math.PI / 2); ctx.arc(c, d, r, t - Math.PI / 2, t + Math.PI / 2); ctx.closePath(); }
+      ctx.fill(); ctx.stroke();
+    }
   }
   // Calhas/tubos 3D externos de lançamento nas laterais do gabinete.
   function traceChute(i) {
@@ -1172,7 +1187,7 @@
     if (t > 0.6 && !out) { ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#24073d'; ctx.fillStyle = '#fff'; ctx.font = '700 30px Fredoka, sans-serif'; ctx.lineWidth = 9; ctx.strokeText(q.name, 200, 446); ctx.fillText(q.name, 200, 446); ctx.font = '700 18px Fredoka, sans-serif'; ctx.lineWidth = 7; ctx.fillStyle = glowOf(); ctx.strokeText(`Carta ${RARITY[q.rarity].name.toLowerCase()}${S.hard ? ' foil' : ''}`, 200, 472); ctx.fillText(`Carta ${RARITY[q.rarity].name.toLowerCase()}${S.hard ? ' foil' : ''}`, 200, 472); }
   }
   function drawVault(charge, open) {
-    const { x, y } = VAULT, r = VAULT.r + (S && S.tapT > 0 ? Math.min(S.taps, TUNE.tapMax) * 2 + 8 + (S.taps > TUNE.tapMax ? (S.taps % 2) * 3 : 0) : S && S.party ? 10 : 0);
+    const { x, y } = VAULT, r = VAULT.pic + (S && S.tapT > 0 ? Math.min(S.taps, TUNE.tapMax) * 2 + 8 + (S.taps > TUNE.tapMax ? (S.taps % 2) * 3 : 0) : S && S.party ? 10 : 0);
     if (open) for (let i = 0; i < 12; i++) {
       const a = i * TAU / 12 + clock * 0.8;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r + 22 + (REDUCED ? 0 : Math.sin(clock * 8) * 4), a, a + 0.26); ctx.fillStyle = '#ffe98a'; ctx.fill();
@@ -1205,7 +1220,7 @@
   };
   const TAB = Table(API), M = Blocks(API);
   const MEC = Mecs.run(API, {
-    M, TAB, newBall, cannon, setFree, pop: () => pop('goal'), hurt: () => Sfx.hurt(), scenery: (t) => scenery(t, 0), calm: () => { parts = []; floats = []; rings = []; glows = []; },
+    M, TAB, newBall, cannon, setFree, pop: () => pop('goal'), hurt: () => Sfx.hurt(), scenery: (t) => scenery(t, levelNow()), calm: () => { parts = []; floats = []; rings = []; glows = []; },
     snapshot() { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); return c; },
     win() { S.stars = Math.max(1, starsOf()); banner('Mesa completa!'); word('Conseguiu!', 200, 330, 52, '#ffe98a', 0.6); blink(0.4); punch(3.5); Sfx.jackpot(); notes(60, 200, 300); }, over: () => Sfx.gameover()
   });

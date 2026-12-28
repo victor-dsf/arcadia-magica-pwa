@@ -1,7 +1,8 @@
 // Mecânicas em teste: uma fase curta por ideia, fora do mapa. Nada aqui mexe na campanha, nas moedas ou nas cartas.
-// Cada fase é uma linha de LIST. O motor (game.js) só chama este arquivo quando S.x existe.
+// Cada fase é uma linha de L. Regra da casa: o Coelho está em todas, sempre com pontos e jackpot.
+// O motor (game.js) só chama este arquivo quando S.x existe.
 window.Mecs = (() => {
-  const Y = (y) => 10 + (y - 10) * 1.18, OFF = [200, -900];   // Y: mesma escala das mesas de levels.js. OFF: mesa sem o Coelho
+  const Y = (y) => 10 + (y - 10) * 1.18;   // mesma escala das mesas de levels.js. Toda mesa tem o Coelho (v): ele é a mecânica raiz
   // ---------- Mesas ----------
   const CAMARA = [[[110, 14], [110, 160], [180, 192]], [[290, 14], [290, 160], [220, 192]]];
   Object.assign(Levels.TABLES, {
@@ -9,24 +10,31 @@ window.Mecs = (() => {
     x_lama: { name: 'Pântano', v: [200, 190], g: [], B: [[112, 130], [288, 130], [200, 300]], S: 3 },
     x_entrega: { name: 'Correio', v: [200, 270], g: [], R: [[112, 374], [86, 280], [82, 160], [126, 74], [216, 46], [300, 76], [332, 170], [334, 290], [318, 386]], p: [[140, 330], [260, 330]], z: [[126, 92, 150, 200]], S: 2 },
     x_ordem: { name: 'Sinfonia', v: [200, 190], g: [], c: [[200, 90]], p: [[60, 320], [340, 320], [200, 330]], S: 3 },
-    x_pintura: { name: 'Ateliê', v: [200, 220], g: [], B: [[96, 120], [304, 120], [120, 310], [280, 310]], c: [[200, 120]], S: 2 },
-    x_chefe: { name: 'Arena', v: OFF, g: [], B: [[62, 230], [338, 230]], p: [[130, 330], [270, 330]], z: [[60, 40, 280, 200]], S: 3 },
-    x_defesa: { name: 'Muralha', v: OFF, g: [], p: [[80, 330], [320, 330]], S: 2 },
-    x_gelo: { name: 'Geleira', v: [200, 270], g: [[46, 60, '####/####/####'], [242, 60, '####/####/####']], B: [[200, 170]], p: [[90, 290], [310, 290]] },
+    x_chefe: { name: 'Arena', v: [92, 290], g: [], B: [[338, 230]], p: [[320, 310]], z: [[60, 40, 280, 200]], S: 3 },
+    x_defesa: { name: 'Muralha', v: [200, 230], g: [], p: [[80, 330], [320, 330]], S: 2 },
     x_portal: { name: 'Portais', v: [200, 320], g: [[144, 62, '####/####']], w: CAMARA, B: [[60, 120], [340, 120]], S: 2 },
     x_cor: { name: 'Tinturaria', v: [200, 310], g: [[30, 60, '###/###'], [158, 60, '###/###'], [286, 60, '###/###']], p: [[136, 130], [264, 130]] },
     x_ima: { name: 'Ímãs', v: [200, 190], g: [[22, 50, '###/###'], [294, 50, '###/###'], [172, 50, '##/##']], w: [[[118, 40], [118, 118]], [[282, 40], [282, 118]]], S: 3 },
-    x_bomba: { name: 'Pavio curto', v: [200, 290], g: [[46, 66, '####/####/####'], [242, 66, '####/####/####']], B: [[200, 190]], S: 3 },
     x_troca: { name: 'Comutador', v: [200, 310], g: [[26, 76, '####/####'], [262, 76, '####/####']], w: [[[146, 30], [146, 140]], [[254, 30], [254, 140]]], p: [[90, 280], [310, 280]] },
     x_dupla: { name: 'Cofre duplo', v: [200, 320], g: [[144, 56, '####/####']], w: [[[120, 14], [120, 136]], [[280, 14], [280, 136]]], S: 3 },
     x_canto: { name: 'Flipper do alto', v: [230, 300], g: [[34, 72, '####/####']], w: [[[10, 158], [120, 170]], [[390, 150], [366, 178]]], F: [[364, 188, -1, 50]], B: [[250, 70]], p: [[90, 270]], S: 2 },
     x_quatro: { name: 'Quatro mãos', v: [200, 190], g: [[46, 60, '###/###'], [158, 46, '###/###'], [270, 60, '###/###']], w: [[[10, 212], [28, 232]], [[390, 212], [372, 232]]], F: [[30, 242, 1, 50], [370, 242, -1, 50]], p: [[200, 310]] },
-    x_mezanino: { name: 'Mezanino', v: [200, 130], g: [[40, 56, '###/###'], [276, 56, '###/###']], w: [[[10, 186], [110, 222]], [[390, 186], [290, 222]]], F: [[112, 232, 1, 54], [288, 232, -1, 54]], T: [[15, 280, 3, 0, 26]], B: [[120, 312], [280, 312]], S: 2 },
-    x_terreo: { name: 'Térreo', v: OFF, g: [[270, 92, '###/###/###']], R: [[112, 374], [70, 290], [56, 180], [90, 90], [176, 64]], B: [[170, 230], [270, 260]], p: [[330, 330]], S: 2 },
-    x_segundo: { name: '2º andar', v: [200, 180], g: [[40, 60, '###/###/###'], [276, 60, '###/###/###']], B: [[110, 270], [290, 270]], S: 3 },
-    x_torre1: { name: 'Portaria', v: OFF, g: [], B: [[100, 220], [300, 220], [200, 280]], c: [[200, 150]], w: [[[128, 50], [150, 84]], [[272, 50], [250, 84]]], S: 2 },
-    x_torre2: { name: 'Escritório', v: OFF, g: [[60, 130, '##/##'], [284, 130, '##/##']], o: [[200, 140, 90]], B: [[200, 220]], p: [[100, 290], [300, 290]], S: 3 },
-    x_torre3: { name: 'Cobertura', v: [200, 110], g: [], B: [[96, 180], [304, 180]], c: [[120, 280], [280, 280]], S: 2 }
+    x_toca: { name: 'Toca', v: [200, 170], g: [], p: [[200, 90], [130, 250], [270, 250]], B: [[60, 300], [340, 300]], S: 2 },
+    x_gol: { name: 'Estádio', v: [200, 116], g: [], w: [[[98, 14], [98, 56]], [[302, 14], [302, 56]]], B: [[56, 180], [344, 180]], p: [[110, 300], [290, 300]], S: 3 },
+    x_boliche: { name: 'Boliche', v: [200, 310], g: [], w: [[[90, 40], [90, 150]], [[310, 40], [310, 150]]], S: 2 },
+    x_fuga: { name: 'Fuga', v: [200, 310], g: [], B: [[56, 280], [344, 280]], p: [[110, 230], [290, 230]], S: 3 },
+    x_multi: { name: 'Toca cheia', v: [200, 230], g: [[30, 60, '###/###/###'], [286, 60, '###/###/###'], [158, 46, '###/###']], S: 3 },
+    x_vento: { name: 'Ventania', v: [200, 300], g: [[14, 60, '##/##/##/##'], [330, 60, '##/##/##/##'], [172, 46, '##/##']], p: [[120, 130], [280, 130], [200, 170], [120, 230], [280, 230]], S: 2 },
+    x_forja: { name: 'Forja', v: [200, 290], g: [[60, 56, '####/####/####'], [228, 56, '####/####/####']], p: [[90, 270], [310, 270]], S: 3 },
+    x_terreo: { name: 'Térreo', v: [88, 270], g: [[20, 110, '##/###/###'], [296, 110, '.##/###/###']], p: [[312, 270]], S: 2 },
+    x_segundo: { name: '2º andar', v: [200, 170], g: [[34, 60, '###/###/###'], [282, 60, '###/###/###']], B: [[110, 270], [290, 270]], S: 3 },
+    x_cadeado: { name: 'Térreo', v: [312, 270], g: [[20, 110, '###/###'], [296, 110, '###/###']], B: [[88, 260]], S: 2 },
+    x_chaveiro: { name: '2º andar', v: [200, 150], g: [], p: [[90, 120], [310, 120], [100, 260], [300, 260]], S: 3 },
+    x_torre1: { name: 'Portaria', v: [110, 220], g: [], B: [[310, 190]], p: [[70, 320], [330, 300]], S: 2 },
+    x_torre2: { name: 'Escritório', v: [290, 220], g: [[20, 110, '###/###']], B: [[90, 240]], o: [[200, 110, 60]], S: 3 },
+    x_torre3: { name: 'Cobertura', v: [200, 120], g: [], B: [[96, 190], [304, 190]], c: [[120, 290], [280, 290]], S: 2 },
+    x_subsolo: { name: 'Subsolo', v: [88, 250], g: [[20, 110, '###/###'], [296, 110, '###/###']], B: [[312, 250]], S: 3 },
+    x_loja: { name: 'Térreo', v: [200, 180], g: [[34, 60, '###/###/###'], [282, 60, '###/###/###']], p: [[110, 290], [290, 290]], S: 2 },
   });
 
   // ---------- As fases ----------
@@ -37,24 +45,29 @@ window.Mecs = (() => {
     { g: 'Objetivos', id: 'gosma', name: 'Contaminação', t: ['bloco/x_lama h0'], st: 1, how: 'A gosma cresce sem parar. Limpe tudo antes que ela tome a mesa.', obj: 'slime' },
     { g: 'Objetivos', id: 'entrega', name: 'Entrega', t: ['bloco/x_entrega h0'], st: 4, how: 'Complete a rampa para pegar a chave e leve até o cofre. Se a bola cair, a chave se perde.', obj: 'key' },
     { g: 'Objetivos', id: 'ordem', name: 'Sequência', t: ['bloco/x_ordem h0'], st: 3, how: 'Acerte as cores na ordem mostrada no alto. São duas sequências.', obj: 'order' },
-    { g: 'Objetivos', id: 'pintura', name: 'Pintura', t: ['bloco/x_pintura h0'], st: 3, how: 'Passe a bola pelo chão para pintar. A tinta seca e some depois de um tempo.', obj: 'paint' },
     { g: 'Objetivos', id: 'chefe', name: 'Chefe', t: ['bloco/x_chefe h0'], st: 2, how: 'Só o ponto brilhante machuca, e ele muda de lugar. De tempos em tempos, o chefe ergue um muro.', obj: 'boss' },
     { g: 'Objetivos', id: 'defesa', name: 'Defesa', t: ['bloco/x_defesa h0'], st: 4, how: 'Não deixe os cofrinhos passarem da linha vermelha.', obj: 'raid' },
-    { g: 'Peças novas', id: 'gelo', name: 'Gelo', t: ['bloco/x_gelo #b2 #g2'], st: 1, how: 'A primeira batida racha o gelo. Quebre logo: ele congela de novo em 6 segundos.', ice: 10, loose: 15 },
+    { g: 'Objetivos', id: 'fujao', name: 'Coelho fujão', t: ['bloco/x_toca h0'], st: 0, how: 'Acerte o Coelho 6 vezes. A cada batida ele pula para outro lugar, e não espera muito.', obj: 'runner' },
+    { g: 'Objetivos', id: 'gol', name: 'Gol', t: ['bloco/x_gol h0'], st: 4, how: 'Faça 3 gols no alto da mesa. O Coelho é o goleiro e fica mais rápido.', obj: 'goal' },
+    { g: 'Objetivos', id: 'boliche', name: 'Boliche', t: ['bloco/x_boliche h0'], st: 3, how: 'Derrube os 10 pinos, duas vezes. Um pino caindo leva os vizinhos.', obj: 'pins' },
+    { g: 'Objetivos', id: 'ladrao', name: 'Pega-ladrão', t: ['bloco/x_fuga h0'], st: 2, how: 'O ladrão foge com 4 diamantes e acelera a cada batida. Acertar o Coelho trava o carro por 3 segundos.', obj: 'thief' },
     { g: 'Peças novas', id: 'portal', name: 'Portais', t: ['bloco/x_portal #p4'], st: 3, how: 'A sala é fechada. Entre por um dos portais dos lados.', set: 'portal', loose: 0 },
     { g: 'Peças novas', id: 'cor', name: 'Bola colorida', t: ['bloco/x_cor h0'], st: 0, how: 'Passe por uma argola para pintar a bola. Ela só quebra blocos da mesma cor.', tint: [0, 2, 3], each: 1, set: 'cor', loose: 0 },
     { g: 'Peças novas', id: 'ima', name: 'Ímã', t: ['bloco/x_ima #g4'], st: 2, how: 'O ímã segura a bola. Toque quando a seta apontar para o alvo.', set: 'ima', loose: 15 },
-    { g: 'Peças novas', id: 'pavio', name: 'Bomba-relógio', t: ['bloco/x_bomba #b3 #y2'], st: 0, how: 'Acerte a bomba antes do zero e ela abre caminho. Se zerar, tranca os vizinhos por 10 segundos.', fuse: 4, loose: 15 },
     { g: 'Peças novas', id: 'troca', name: 'Interruptor', t: ['bloco/x_troca #b2 #p2'], st: 4, how: 'O botão do centro abre um lado e fecha o outro. Quem está dentro sempre sai.', set: 'troca', loose: 0 },
-    { g: 'Peças novas', id: 'dupla', name: 'Bola dupla', t: ['bloco/x_dupla #y3'], st: 4, how: 'Duas bolas. Cada uma precisa acender uma placa, quase juntas, para abrir o cofre.', set: 'dupla', two: true, loose: 0 },
+    { g: 'Peças novas', id: 'bola2', name: 'Bola dupla', t: ['bloco/x_dupla #y3'], st: 4, how: 'Duas bolas em jogo e pontos em dobro. Se uma cair, ela volta em 3 segundos. Só perde a vida se as duas caírem. Acenda as duas placas, uma de cada vez, para abrir o cofre.', set: 'dupla', two: true, loose: 0 },
+    { g: 'Peças novas', id: 'multi', name: 'Multibola do Coelho', t: ['bloco/x_multi #g3 #p2'], st: 1, how: 'A cada 3 batidas no Coelho, ele solta mais uma bola, até 3. Os pontos multiplicam pelo número de bolas.', multi: true, loose: 0 },
+    { g: 'Peças novas', id: 'vento', name: 'Vento', t: ['bloco/x_vento #b3 #y2'], st: 1, how: 'Cada toque também sopra a bola no ar: esquerda empurra para a esquerda, direita para a direita.', wind: true, loose: 0 },
+    { g: 'Peças novas', id: 'fogo', name: 'Bola de fogo', t: ['pedra/x_forja #p3 #y3'], st: 2, how: 'As pedras só quebram com fogo. Acerte o Coelho para acender a bola por 6 segundos e atravesse tudo.', fire: 6, loose: 0 },
     { g: 'Combinações', id: 'corportal', name: 'Cor e portal', t: ['bloco/x_portal h0'], st: 1, how: 'Pinte a bola antes de entrar no portal.', set: 'portal corportal', tint: [0, 3], loose: 0 },
-    { g: 'Combinações', id: 'gelopavio', name: 'Gelo e bomba', t: ["bloco/x_bomba' #g3 #p2"], st: 1, how: 'A bomba quebra o gelo em volta de uma vez.', ice: 14, fuse: 4, loose: 15 },
     { g: 'Combinações', id: 'imatiros', name: 'Ímã e tiros contados', t: ['bloco/x_ima #b2 #y2'], st: 2, how: 'Poucos tiros. Soltar do ímã não gasta nenhum.', set: 'ima', shots: 18, loose: 0 },
+    { g: 'Combinações', id: 'ventogol', name: 'Gol com vento', t: ['bloco/x_gol h0'], st: 1, how: 'Desvie do goleiro no ar: cada toque sopra a bola para o lado tocado.', obj: 'goal', wind: true },
     { g: 'Flippers extras', id: 'canto', name: 'Flipper no alto', t: ['bloco/x_canto #b2'], st: 0, how: 'Há um flipper pequeno no alto, à direita. Os blocos só se alcançam de lá.', loose: 0 },
     { g: 'Flippers extras', id: 'quatro', name: 'Quatro flippers', t: ['bloco/x_quatro #b3 #p3'], st: 3, how: 'Dois flippers nas laterais mexem junto com os de baixo.', loose: 15 },
-    { g: 'Andares', id: 'mezanino', name: 'Mezanino', t: ['bloco/x_mezanino #y2 Tp1'], st: 2, how: 'Dois níveis na mesma tela. Suba pelo vão do meio ou pelo elevador e jogue lá em cima.', set: 'mezanino', loose: 0 },
-    { g: 'Andares', id: 'andares', name: 'Dois andares', t: ['bloco/x_terreo #b2', 'bloco/x_segundo #y3'], st: 0, sts: [0, 3], how: 'Limpe o térreo para abrir a subida no fim da rampa. Quem cai do 2º andar volta para o térreo sem perder a bola.', set: 'andares', gate: true, loose: 0 },
-    { g: 'Andares', id: 'torre', name: 'Torre', t: ['bloco/x_torre1 h0', 'bloco/x_torre2 h0', 'bloco/x_torre3 h0'], st: 4, sts: [4, 2, 3], how: 'Três andares. Chegue ao topo e acerte o Coelho 3 vezes.', set: 'torre', obj: 'top' },
+    { g: 'Andares', id: 'andares2', name: 'Dois andares', t: ['bloco/x_terreo #b2', 'bloco/x_segundo #y3'], st: 0, sts: [0, 3], how: 'Acerte a abertura no teto: a bola sobe para outra tela, com outros flippers. Se ela cair lá em cima, volta para o térreo.', loose: 0 },
+    { g: 'Andares', id: 'chave', name: 'Chave no 2º andar', t: ['bloco/x_cadeado #g4', 'bloco/x_chaveiro h0'], st: 4, sts: [4, 1], how: 'Os blocos do térreo estão trancados. Suba pelo teto e acerte o Coelho lá em cima: cada batida destranca um lado.', loose: 0 },
+    { g: 'Andares', id: 'torre3', name: 'Torre do Coelho', t: ['bloco/x_torre1 h0', 'bloco/x_torre2 h0', 'bloco/x_torre3 h0'], st: 4, sts: [4, 2, 3], how: 'Três andares. Acerte o Coelho do andar para abrir o teto e suba. Na cobertura, acerte 3 vezes.', gate: true, obj: 'top' },
+    { g: 'Andares', id: 'subsolo', name: 'Subsolo', t: ['bloco/x_subsolo #p1', 'bloco/x_loja #b3'], st: 0, sts: [2, 0], from: 1, how: 'Caiu? A bola vai para o subsolo, sua última chance. Volte pelo teto. Um diamante só existe lá embaixo.', loose: 0 },
     { g: 'Diamante solto', id: 'solto', name: 'Normal, 15 segundos', t: ["bloco/avenida' #g4"], st: 0, how: 'Como nas fases do mapa, mas o último diamante demora 15 segundos para se soltar.', loose: 15 },
     { g: 'Diamante solto', id: 'alvo', name: 'Difícil, alvo aceso', t: ['pedra/garimpo #y3'], st: 2, how: 'Uma bola só. Após 15 segundos sem diamante, um alvo acende na lateral. Só ele solta o próximo.', loose: 'alvo', balls: 1 }
   ];
@@ -64,15 +77,20 @@ window.Mecs = (() => {
   // ---------- Motor ----------
   // G: o que as peças usam (API de game.js). H: o que só estas fases precisam do núcleo.
   function run(G, H) {
-    const { TAU, VAULT } = G, INK = '#24073d', C = Gems.COLORS, GROW = 3.8, FULL = 44;
+    const { TAU, VAULT } = G, INK = '#24073d', C = Gems.COLORS, GROW = 3.8, FULL = 44, HATCH = 92;   // HATCH: meia largura da abertura no teto
     const pic = (n) => `<img class="gem" src="./assets/${n}" alt="" aria-hidden="true" />`, chip = (icon, txt) => `<span class="need">${icon}<b>${txt}</b></span>`;
+    const rabbit = '<img class="gem round-pic" src="./assets/coelho.jpg" alt="" />';
     const pets = {}; const petPic = (i) => { if (!pets[i]) { pets[i] = new Image(); pets[i].src = Cards.sprite(i); } return pets[i]; };
     const near = (px, py, [ax, ay, bx, by]) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1))); return [ax + dx * t, ay + dy * t]; };
     function wall(b, s, rest = 0.45) {
-      const [qx, qy] = near(b.x, b.y, s), dx = b.x - qx, dy = b.y - qy, d = Math.hypot(dx, dy), R = G.size(b) + 5; if (d >= R || !d) return false;
+      const [qx, qy] = near(b.x, b.y, s), dx = b.x - qx, dy = b.y - qy, d = Math.hypot(dx, dy), R = G.size(b) + 9; if (d >= R || !d) return false;
       const nx = dx / d, ny = dy / d, vn = b.vx * nx + b.vy * ny; b.x = qx + nx * R; b.y = qy + ny * R; if (vn < 0) { b.vx -= (1 + rest) * vn * nx; b.vy -= (1 + rest) * vn * ny; } return true;
     }
-    const shut = (S, o) => o.up && S.x.q.gate && S.goals.some((q) => q.got < q.n && S.blocks.some((p) => !p.out && p.gem === q.c));   // subida fechada enquanto o andar tem diamante pedido
+    const upper = (x) => x.floor < x.floors.length - 1, shut = (x) => x.q.gate && !x.open[x.floor];   // há andar acima; teto ainda fechado
+    // Alçapão: abre no andar de cima quando só falta coisa no de baixo, para ninguém depender de errar.
+    const wanted = (S, i) => S.x.floors[i].blocks.some((p) => !p.out && S.goals.some((q) => q.c === p.gem && q.got < q.n)), sealed = (p) => p.lock && !p.out;
+    const trap = (S) => { const x = S.x; return x.floor > 0 && x.q.obj !== 'top' && !wanted(S, x.floor) && wanted(S, x.floor - 1) && (x.q.id !== 'chave' || x.floors[0].blocks.some((p) => !sealed(p) && !p.out && p.gem >= 0)) ? { x: 200, y: 372 } : null; };
+    const nameOf = (x, i) => x.floors[i].p.name;
     const above = (b, [a, c, d, e]) => b.y < c + (e - c) * (b.x - a) / (d - a);   // barreira de mão única: quem está dentro sempre consegue sair
     const here = (x) => x.things.filter((o) => (o.f || 0) === x.floor);
     const thing = (k, x, y, more) => ({ k, x, y: Y(y), hit: 0, cd: 0, ...more }), line = (a, b, c, d) => [a, Y(b), c, Y(d)];
@@ -84,22 +102,17 @@ window.Mecs = (() => {
       cor: () => [thing('tint', 72, 200, { c: 0 }), thing('tint', 200, 180, { c: 2 }), thing('tint', 328, 200, { c: 3 })],
       ima: () => [thing('mag', 100, 230), thing('mag', 300, 230)],
       troca: () => [thing('sw', 200, 150), thing('bar', 0, 0, { s: line(146, 140, 10, 176), on: 0 }), thing('bar', 0, 0, { s: line(254, 140, 390, 176), on: 1 })],
-      dupla: () => [thing('bar', 0, 0, { s: line(120, 136, 280, 136), door: true }), thing('plate', 60, 190), thing('plate', 340, 190), thing('cage', 200, 220)],
-      mezanino: () => [thing('lift', 344, 300, { to: [330, Y(150)], v: [-160, -120] })],
-      andares: () => [thing('lift', 190, 64, { f: 0, up: true })],
-      torre: () => [thing('lift', 200, 58, { f: 0, up: true }), thing('lift', 200, 58, { f: 1, up: true })]
+      dupla: () => [thing('bar', 0, 0, { s: line(120, 136, 280, 136), door: true }), thing('plate', 60, 190), thing('plate', 340, 190)]
     };
 
     // ---------- Montagem ----------
     function setup(S) {
-      const q = S.x.q, x = S.x; Object.assign(x, { floor: 0, floors: [], things: [], gate: 0, t: 0, need: 0, got: 0, why: '', shots: q.shots || 0, lives: 3, lit: null, snap: null, slide: 0 });
+      const q = S.x.q, x = S.x; Object.assign(x, { floor: 0, floors: [], things: [], gate: 0, t: 0, need: 0, got: 0, why: '', shots: q.shots || 0, lives: 3, lit: null, snap: null, slide: 0, open: {}, back: 0.5, owed: 0, owedT: 0, boost: 1, hops: 0, gust: null, puff: 0 });
       for (const k of (q.set || '').split(' ').filter(Boolean)) x.things.push(...SETS[k]());
       const n = S.plan.length;
       for (let i = n - 1; i >= 0; i--) { const p = S.plan[i]; H.M.init(S, p); x.floors[i] = { p, blocks: S.blocks, tab: H.TAB.make(p) }; }
-      S.goals = S.plan.flatMap((p) => p.need).map((z) => ({ ...z, got: 0 })); enter(S, 0);
-      const B = S.blocks, plain = (p) => p.kind === 'n' && !p.lock, pick = (L, k) => L.map((p) => [Math.sin(p.x * 12.9 + p.y * 78.2) * 1000 % 1, p]).sort((a, b) => (b[1].gem >= 0) - (a[1].gem >= 0) || a[0] - b[0]).slice(0, k).map((z) => z[1]);
-      if (q.ice) for (const p of pick(B.filter(plain), q.ice)) p.ice = p.iced = 1;
-      if (q.fuse) { const free = B.filter((p) => plain(p) && p.gem < 0), L = []; for (const p of free.sort((a, b) => B.filter((z) => z.gem >= 0 && beside(z, b)).length - B.filter((z) => z.gem >= 0 && beside(z, a)).length)) if (L.length < q.fuse && !L.some((z) => beside(z, p))) L.push(p); L.forEach((p, i) => { p.kind = 'bomb'; p.ice = p.iced = 0; p.fuse = 12 + i * 4; }); }
+      S.goals = S.plan.flatMap((p) => p.need).map((z) => ({ ...z, got: 0 })); enter(S, q.from || 0);
+      const B = S.blocks; if (q.fire) for (const p of B) p.cold = true; if (q.id === 'chave') for (const p of x.floors[0].blocks) p.lock = true;
       if (q.tint) {   // cada grupo (ou cada metade de um grupo só) com a sua cor, e dois diamantes dela
         const one = new Set(B.map((p) => p.n)).size === 1, max = Math.max(...B.map((p) => p.c));
         for (const p of B) p.tint = q.tint[one ? Math.floor((p.c % 20) / ((max % 20) + 1) * q.tint.length) : p.n];
@@ -107,23 +120,22 @@ window.Mecs = (() => {
       }
       if (OBJ[q.obj]) OBJ[q.obj].setup(S, x);
       if (q.balls) S.ballsLeft = q.balls - 1;
-      S.marks = q.obj ? [2000, 5000, 9000] : [2500, 5000, 8000];
+      S.marks = [3000, 8000, 16000];
     }
-    const beside = (a, b) => a !== b && a.n === b.n && Math.abs(a.c - b.c) < 2 && Math.abs(a.r - b.r) < 2;
     function enter(S, i) {
       const x = S.x, F = x.floors[i]; x.floor = i; S.blocks = F.blocks; S.tab = F.tab; S.v = F.p.v; [VAULT.x, VAULT.y] = F.p.v; S.later = []; S.theme = F.p.st;
       for (const f of F.tab.flips) { f.on = false; f.a = 0.46; }
     }
-    // Troca de andar: a tela desliza e a bola continua viva.
+    // Troca de andar: a tela inteira desliza e a bola continua viva na tela nova, com outros flippers.
     function climb(S, b, dir) {
       const x = S.x; x.snap = H.snapshot(); x.slide = 1; x.dir = dir; enter(S, x.floor + dir); H.scenery(S.theme); H.calm();
-      b.trail = []; b.lift = b.mag = b.rail = b.hole = null; b.at = b.zone = null; b.loop = b.pen = b.still = 0;
-      if (dir > 0) { b.x = 200; b.y = 600; b.vx = (Math.random() - 0.5) * 160; b.vy = -900; b.ghost = 0.25; S.saveT = Math.max(S.saveT, 3); G.sfx('ramp'); } else { b.x = Math.max(60, Math.min(340, b.x)); b.y = 40; b.vx *= 0.4; b.vy = 80; G.sfx('hole'); }
-      S.freeze = 0.12; G.word(dir > 0 ? `Subiu! Andar ${x.floor + 1}` : `Andar ${x.floor + 1}`, 200, 470, 34, dir > 0 ? '#7dffb0' : '#ffe98a');
+      b.trail = []; b.mag = b.rail = b.hole = null; b.at = b.zone = null; b.loop = b.pen = b.still = 0;
+      if (dir > 0) { b.x = 200; b.y = 640; b.vx = (Math.random() - 0.5) * 160; b.vy = -940; b.ghost = 0.25; G.sfx('ramp'); G.hit(300, 200, 560, true); } else { b.x = Math.max(60, Math.min(340, b.x)); b.y = 40; b.vx *= 0.4; b.vy = 80; G.sfx('hole'); }
+      S.dry = 0; S.freeze = 0.62; G.word(`${dir > 0 ? 'Subiu' : 'Caiu'}: ${nameOf(x, x.floor)}`, 200, 470, 40, dir > 0 ? '#7dffb0' : '#ffb08a');
     }
 
     // ---------- Objetivos ----------
-    const tick = (S, x, X, y, pts = 500) => { x.got++; S.dry = 0; G.hit(pts, X, y, true); G.ring(X, y, 70, '#ffe98a'); G.glow(X, y, 80, '#ffe98a'); G.sparks(X, y, '#ffe98a', 14, 280, true); G.gem(Math.min(10, x.got)); H.pop(); if (x.got >= x.need) win(S); };
+    const tick = (S, x, X, y, pts = 500) => { if (S.over || S.endT || S.won) return; x.got++; S.dry = 0; G.hit(pts, X, y, true); G.ring(X, y, 70, '#ffe98a'); G.glow(X, y, 80, '#ffe98a'); G.sparks(X, y, '#ffe98a', 14, 280, true); G.gem(Math.min(10, x.got)); H.pop(); if (x.got >= x.need) { S.over = 0.7; S.slow = 0.7; S.endJack = S.open; } };   // o jackpot aberto ainda é pago antes do fim, como no mapa
     const OBJ = {
       pets: {
         setup(S, x) { x.need = 3; x.icon = `<img class="gem" src="${Cards.sprite(6)}" alt="" />`; [6, 12, 18].forEach((i, n) => { const p = S.blocks.find((z) => z.n === n && z.r === 0); p.pet = i; petPic(i); }); },
@@ -169,12 +181,6 @@ window.Mecs = (() => {
         targets: (S, x) => x.orbs.filter((o) => o.c === x.seq[x.pos]),
         hud: (S, x) => x.seq.map((c, i) => `<span class="need${i < x.pos ? ' ok' : ''}${i === x.pos ? ' now' : ''}">${Gems.svg(c)}</span>`).join('') + `<b class="tot">${x.got}/${x.need}</b>`
       },
-      paint: {
-        setup(S, x) { x.need = 1; x.goal = 58; x.tiles = []; for (let r = 0; r < 9; r++) for (let c = 0; c < 8; c++) x.tiles.push({ x: 20 + c * 45, y: 40 + r * 45, c: (r + c) % 4, t: 0, k: 0 }); x.n = 0; },
-        step(S, x, g) { x.n = 0; for (const z of x.tiles) { z.t = Math.max(0, z.t - g); z.k = Math.max(0, z.k - g * 3); if (z.t > 0) x.n++; } for (const b of S.balls) if (!b.up && !b.chute) for (const z of x.tiles) if (b.x >= z.x && b.x < z.x + 45 && b.y >= z.y && b.y < z.y + 45) { if (z.t <= 0) { z.k = 1; x.n++; G.hit(80, b.x, b.y, true); G.sfx('lane'); } z.t = 26; } if (x.n >= x.goal && !S.endT) tick(S, x, 200, 300, 1000); },
-        targets: (S, x) => x.tiles.filter((z) => z.t <= 0).map((z) => ({ x: z.x + 22, y: z.y + 22 })),
-        hud: (S, x) => chip(pic('x-paint.svg'), `${Math.min(x.goal, x.n)}/${x.goal}`)
-      },
       boss: {
         setup(S, x) { x.need = 4; x.b = { x: 200, y: 160, r: 40, hit: 0, cd: 0, a: Math.PI / 2, to: Math.PI / 2, turn: 5, wall: 0, next: 9, t: 0 }; },
         step(S, x, g) {
@@ -196,7 +202,7 @@ window.Mecs = (() => {
       raid: {
         setup(S, x) { x.need = 16; x.foes = []; x.made = 0; x.next = 0.4; x.line = 480; },
         step(S, x, g) {
-          if ((x.next -= g) <= 0 && x.made < x.need + 6 && x.foes.length < 12) { x.next = Math.max(2, 3 - x.made * 0.05); x.made++; const big = x.made % 5 === 0; x.foes.push({ x: 40 + Math.random() * 320, y: 34, hp: big ? 2 : 1, big, v: big ? 8 : 10 + x.made * 0.2, hit: 0, cd: 0, p: Math.random() * 6 }); }
+          if ((x.next -= g) <= 0 && x.made < x.need + 6 && x.foes.length < 12) { x.next = Math.max(2, 3 - x.made * 0.05); x.made++; const big = x.made % 5 === 0; x.foes.push({ x: x.made % 2 ? 40 + Math.random() * 92 : 268 + Math.random() * 92, y: 34, hp: big ? 2 : 1, big, v: big ? 8 : 10 + x.made * 0.2, hit: 0, cd: 0, p: Math.random() * 6 }); }
           for (const o of x.foes) { o.y += o.v * g; o.hit = Math.max(0, o.hit - g * 4); o.cd = Math.max(0, o.cd - g); if (o.y > x.line) { o.gone = true; x.lives--; x.made--; G.word('Um passou!', 200, 420, 32, '#ff8f8f'); H.hurt(); if (x.lives <= 0) lose(S, 'Três cofrinhos passaram da linha.'); } }
           x.foes = x.foes.filter((o) => !o.gone);
         },
@@ -206,18 +212,54 @@ window.Mecs = (() => {
       },
       top: {
         setup(S, x) { x.need = 3; }, step() {},
-        targets: (S, x) => (x.floor === 2 ? [{ x: VAULT.x, y: VAULT.y }] : []),
-        hud: (S, x) => chip('<img class="gem round-pic" src="./assets/coelho.jpg" alt="" />', `${x.got}/${x.need}`)
+        targets: (S, x) => (x.floor === 2 || shut(x) ? [VAULT] : []),
+        hud: (S, x) => chip(rabbit, `${x.got}/${x.need}`)
+      },
+      runner: {
+        setup(S, x) { x.need = 6; x.wait = 9; x.spots2 = [[200, 170], [84, 150], [316, 150], [200, 300], [110, 90], [290, 90]].map(([a, b]) => [a, Y(b)]); x.at2 = 0; },
+        step(S, x, g) { if (x.run) { const r = x.run; r.t = Math.min(1, r.t + g * 3); const e = r.t * r.t * (3 - 2 * r.t); VAULT.x = r.a[0] + (r.b[0] - r.a[0]) * e; VAULT.y = r.a[1] + (r.b[1] - r.a[1]) * e - Math.sin(e * Math.PI) * 26; if (r.t >= 1) x.run = null; } else if ((x.wait -= g) <= 0) this.hop(x); },
+        hop(x) { x.wait = Math.max(5, 9 - x.got * 0.7); let n = x.at2; while (n === x.at2) n = Math.floor(Math.random() * x.spots2.length); x.at2 = n; x.run = { a: [VAULT.x, VAULT.y], b: x.spots2[n], t: 0 }; G.sfx('lane'); },
+        vault(S, x) { if (x.run) return; tick(S, x, VAULT.x, VAULT.y, 600); G.word(['', 'Um!', 'Dois!', 'Três!', 'Quatro!', 'Cinco!', 'Seis!'][x.got], 200, 500, 40, '#ffe98a'); this.hop(x); },
+        targets: () => [VAULT],
+        hud: (S, x) => chip(rabbit, `${x.got}/${x.need}`)
+      },
+      goal: {
+        setup(S, x) { x.need = 3; x.net = 0; x.cd2 = 0; x.walk = 0; },
+        step(S, x, g) { x.net = Math.max(0, x.net - g * 1.6); x.cd2 -= g; x.walk += g * (1.1 + x.got * 0.35); VAULT.x = 200 + Math.sin(x.walk) * 70; },
+        ball(S, x, b) { if (b.y < 36 && Math.abs(b.x - 200) < 94 && b.vy < 0 && !b.up && x.cd2 <= 0) { x.cd2 = 1.2; x.net = 1; b.vy = 160; b.vx *= 0.3; G.coinPop(b.x, b.y, 18); G.punch(3.5, 0.05); G.fx('key'); G.word('GOL!', 200, 330, 70, '#ffe98a'); tick(S, x, b.x, b.y, 1000); } },
+        targets: () => [{ x: VAULT.x > 200 ? 125 : 275, y: 30 }],
+        hud: (S, x) => chip(pic('x-goal.svg'), `${x.got}/${x.need}`)
+      },
+      pins: {
+        setup(S, x) { x.need = 2; this.rack(x); },
+        rack(x) { x.pins = []; x.first = 0; for (let k = 0; k < 4; k++) for (let i = 0; i <= k; i++) x.pins.push({ x: 200 + (i - k / 2) * 44, y: 86 + (3 - k) * 36, d: 0, t: 0 }); },
+        fall(S, x, p, vx, vy) { if (p.d) return; const v = Math.hypot(vx, vy) || 1; p.d = 1; p.vx = vx / v; p.vy = vy / v; if (!x.first) x.first = x.t; S.dry = 0; G.hit(80, p.x, p.y, true); G.fx('bloco', true, 2); G.sparks(p.x, p.y, '#fff', 6, 220); },
+        step(S, x, g) {
+          for (const p of x.pins) if (p.d && p.t < 1) { p.t = Math.min(1, p.t + g * 3.2); if (p.t < 0.6) { p.x += p.vx * 150 * g; p.y += p.vy * 150 * g; for (const z of x.pins) if (!z.d && Math.hypot(z.x - p.x, z.y - p.y) < 24) this.fall(S, x, z, z.x - p.x, z.y - p.y); } }
+          if (x.again > 0) { if ((x.again -= g) <= 0) this.rack(x); } else if (x.pins.every((p) => p.t >= 1)) { const strike = x.t - x.first < 3; G.word(strike ? 'STRIKE!' : 'Todos no chão!', 200, 330, strike ? 64 : 40, '#ffe98a'); if (strike) G.hit(1500, 200, 120, true); x.again = 1; tick(S, x, 200, 120, 1000); }
+        },
+        ball(S, x, b) { for (const p of x.pins) if (!p.d && Math.hypot(b.x - p.x, b.y - p.y) < 18.5) { this.fall(S, x, p, p.x - b.x + b.vx * 0.03, p.y - b.y + b.vy * 0.03); b.vx = b.vx * 0.9 + (b.x - p.x) * 5; b.vy = b.vy * 0.9 + (b.y - p.y) * 3; } },
+        targets: (S, x) => x.pins.filter((p) => !p.d),
+        hud: (S, x) => chip(pic('x-pin.svg'), x.pins.filter((p) => !p.d).length) + `<b class="tot">${x.got}/${x.need}</b>`
+      },
+      thief: {
+        setup(S, x) { x.need = 4; x.car = { x: 200, y: 110, t: 0, d: 1, stop: 0, hit: 0, cd: 0 }; },
+        step(S, x, g) { const o = x.car; o.hit = Math.max(0, o.hit - g * 4); o.cd = Math.max(0, o.cd - g); if (o.stop > 0) { o.stop -= g; return; } o.t += g * o.d * (0.75 + x.got * 0.16); const X = 200 + Math.sin(o.t) * 138; o.face = X < o.x ? -1 : 1; o.x = X; o.y = 150 + Math.sin(o.t * 1.7) * 50; },
+        ball(S, x, b) { const o = x.car; if (!G.rect(b, { x: o.x, y: o.y, w: 60, h: 34 }, 0.6, 300) || o.cd > 0) return; o.cd = 0.6; o.hit = 1; o.d *= -1; o.stop = 0; G.fx('steel'); G.burst(o.x, o.y, C[x.got % 4][0], 18); G.word('Largou um!', 200, 500, 34, '#7dffb0'); tick(S, x, o.x, o.y, 700); },
+        vault(S, x) { if (x.car.stop <= 0) { G.word('Travou!', 200, 500, 34, '#a8f3ff'); G.ring(x.car.x, x.car.y, 60, '#a8f3ff'); } x.car.stop = 3; },
+        targets: (S, x) => [x.car.stop > 0 || Math.abs(x.car.x - 200) < 90 ? x.car : VAULT],
+        hud: (S, x) => chip(Gems.svg(3), x.need - x.got)
       }
     };
     const obj = (x) => OBJ[x.q.obj];
 
     // ---------- Fim ----------
     function win(S) { if (S.endT || S.won) return; S.won = true; S.endT = 1.6; H.win(); }
-    function lose(S, why) { if (S.endT || S.won) return; S.x.why = why; S.endT = 1; H.over(); }
+    function lose(S, why) { if (S.endT || S.won || S.over) return; S.x.why = why; S.endT = 1; H.over(); }
     // Bola perdida. Devolve true quando a fase cuida disso do próprio jeito.
     function lost(S) {
-      const x = S.x; if (!x.q.shots) { if (!S.ballsLeft && !(S.saveT > 0)) x.why = 'As bolas acabaram.'; return false; }
+      const x = S.x, home = x.q.from || 0; if (x.floor !== home) { enter(S, home); H.scenery(S.theme); }   // a próxima bola entra no andar de partida
+      if (!x.q.shots) { if (!S.ballsLeft && !(S.saveT > 0)) x.why = 'As bolas acabaram.'; return false; }
       if (S.saveT > 0) return false; if (x.shots <= 0) { lose(S, 'Os tiros acabaram.'); return true; }
       x.shots = Math.max(0, x.shots - 2); S.launchT = 0.6; S.combo = 0; S.mult = 1; G.say('Bola perdida: 2 tiros a menos'); H.hurt(); return true;
     }
@@ -225,6 +267,7 @@ window.Mecs = (() => {
     function press(S, i) {
       const x = S.x, b = S.balls.find((z) => z.mag && z.mag.t < 2.4);
       if (b) { free(b); return true; }
+      if (x.q.wind && x.puff <= 0) { const d = i ? 1 : -1; x.puff = 0.28; for (const z of S.balls) if (!z.chute && !z.up && !z.rail && !z.hole && z.y < 590) { z.vx = Math.max(-620, Math.min(620, z.vx + d * 210)); x.gust = { d, t: 1, y: z.y }; } }
       if (x.q.shots) { if (x.shots <= 0) return true; x.shots--; H.pop(); if (x.shots === 5) G.word('Só 5 tiros!', 200, 420, 34, '#ff8f8f'); if (!x.shots) G.say('Último tiro!'); }
       return false;
     }
@@ -232,33 +275,31 @@ window.Mecs = (() => {
 
     // ---------- Passo ----------
     function step(S, g) {
-      const x = S.x, q = x.q; x.t += g; if (S.endT) return;
-      for (const o of x.things) { o.hit = Math.max(0, o.hit - g * 4); o.cd = Math.max(0, o.cd - g); if (o.t > 0) o.t = Math.max(0, o.t - g); }
+      const x = S.x, q = x.q; x.t += g; if (S.endT || S.over) return;
+      for (const o of x.things) { o.hit = Math.max(0, o.hit - g * 4); o.cd = Math.max(0, o.cd - g); }
       if (x.fly && (x.fly.t += g) > 1.1) x.fly = null;
-      for (const p of S.blocks) {
-        if (p.out) continue;
-        if (p.iced && !p.ice && (p.thaw -= g) <= 0) { p.ice = 1; p.hp = p.max; G.ring(p.x, p.y, 24, '#bff0ff'); }
-        if (p.jail > 0 && (p.jail -= g) <= 0) p.lock = false;
-        if (p.fuse > 0 && (p.fuse -= g) <= 0) { p.fuse = 16; for (const z of S.blocks) if (!z.out && beside(z, p) && z.fuse == null) { z.lock = true; z.jail = 10; z.hit = 1; } G.word('Trancou!', 200, 500, 32, '#ff8f8f'); G.ring(p.x, p.y, 60, '#ff5a5a'); G.sfx('door'); }
-      }
-      if (q.two && !x.second && S.balls.length === 1 && S.launched && S.balls[0].chute == null && !x.paired) { x.paired = true; second(S); }
+      x.puff -= g; if (x.gust && (x.gust.t -= g * 2.2) <= 0) x.gust = null;
+      const n = S.balls.length;
+      if (q.two && n === 1) { if ((x.back -= g) <= 0) { x.back = 3; second(S); } } else if (q.two && n > 1) x.back = 3;
+      if (x.owed > 0 && n && (x.owedT -= g) <= 0) { x.owed--; x.owedT = 0.6; second(S); }   // bolas que estavam em jogo quando o jackpot começou
+      if (q.two || q.multi) { if (q.two && x.boost === 2 && n === 1) G.say('A outra bola volta em 3 segundos'); x.boost = Math.max(1, Math.min(3, n)); }
       if (x.lit) { x.lit.t += g; } else if (q.loose === 'alvo' && S.dry > 15 && !S.loose) { x.lit = { x: Math.random() < 0.5 ? 16 : 384, y: 330, t: 0 }; G.say('Alvo aceso na lateral!'); G.ring(x.lit.x, x.lit.y, 70, '#7dffb0'); G.sfx('gate'); }
       obj(x)?.step?.(S, x, g);
     }
-    function second(S) { const b = H.newBall(); S.balls.push(b); S.saveT = Math.max(S.saveT, 7); H.cannon(S.lastSide ? 0 : 1, b); }
+    function second(S) { const b = H.newBall(); S.balls.push(b); S.saveT = Math.max(S.saveT, 3); S.lastSide = S.lastSide ? 0 : 1; H.cannon(S.lastSide, b); }
     // Bola que passa do fundo num andar de cima cai no de baixo.
     function drain(S) { const x = S.x; if (x.floor > 0) for (const b of S.balls) if (b.y > 730) { climb(S, b, -1); return; } }
-    const vfx = (S, dt) => { const x = S.x; if (x.slide > 0 && (x.slide = Math.max(0, x.slide - dt / 0.42)) === 0) x.snap = null; };
+    const vfx = (S, dt) => { const x = S.x; if (x.slide > 0 && (x.slide = Math.max(0, x.slide - dt / 0.6)) === 0) x.snap = null; };
 
     // ---------- Bola ----------
     function carry(S, b, dt) {
-      if (b.lift) { b.vx = b.vy = 0; b.lift.t -= dt; b.still = 0; if (b.lift.t <= 0) { const o = b.lift.o; b.lift = null; if (o.up) climb(S, b, 1); else { [b.x, b.y] = o.to; [b.vx, b.vy] = o.v; b.trail = []; o.cd = 1.5; G.sfx('out'); G.ring(b.x, b.y, 40, '#7dffb0'); } } return true; }
       if (b.mag) { const q = b.mag; q.t -= dt; q.w += dt; q.a = -Math.PI / 2 + Math.sin(q.w * 2.3) * 1.15; b.x = q.o.x; b.y = q.o.y; b.vx = b.vy = 0; b.trail = []; b.still = b.loop = b.pen = 0; if (q.t <= 0) free(b); return true; }
       return false;
     }
     // Devolve true quando a bola mudou de lugar e o resto da física deste passo não vale mais.
     function ball(S, b) {
-      const x = S.x; if (S.endT) return false;
+      const x = S.x; if (S.endT || S.over) return false;
+      if (upper(x) && b.y < 34 && b.vy < -30 && !b.up && Math.abs(b.x - 200) < HATCH) { if (!shut(x)) { climb(S, b, 1); return true; } if (!(x.warn > x.t)) { x.warn = x.t + 1.5; G.sfx('door'); G.word('Acerte o Coelho para abrir!', 200, 500, 26, '#ffe98a'); } }
       for (const o of here(x)) {
         const d = Math.hypot(b.x - o.x, b.y - o.y);
         if (o.k === 'bar') { if ((o.door ? !o.open : x.gate === o.on) && !above(b, o.s) && wall(b, o.s) && o.cd <= 0) { o.cd = 0.3; o.hit = 1; G.sfx('door'); } }
@@ -267,20 +308,32 @@ window.Mecs = (() => {
         else if (o.k === 'mag') { if (d < 23 && o.cd <= 0 && !b.up) { b.mag = { o, t: 2.6, w: Math.random() * 3, a: -Math.PI / 2 }; o.hit = 1; b.tint = b.tint; G.sfx('hole'); G.ring(o.x, o.y, 40, '#ff8fa8'); return true; } }
         else if (o.k === 'sw') { if (G.circle(b, { x: o.x, y: o.y, r: 19 }, 0.6, 280) && o.cd <= 0) { o.cd = 0.6; o.hit = 1; x.gate ^= 1; S.dry = 0; G.hit(80, o.x, o.y, true); G.sfx('gate'); G.ring(o.x, o.y, 54, '#ffe98a'); G.punch(1.8); } }
         else if (o.k === 'plate') {
-          if (d < 24 && !(o.t > 4)) { if (!(o.t > 0)) { G.sfx('lane'); G.ring(o.x, o.y, 44, '#7dffb0'); G.hit(100, o.x, o.y, true); } o.t = 5; o.b = b; const P = here(x).filter((z) => z.k === 'plate'), D = here(x).find((z) => z.door); if (!D.open && P.every((z) => z.t > 0) && P[0].b !== P[1].b) { D.open = true; G.sfx('gate'); G.word('Cofre aberto!', 200, 500, 38, '#7dffb0'); G.punch(3); } }
+          if (d < 24 && !o.t) { o.t = 1; o.hit = 1; S.dry = 0; G.sfx('lane'); G.ring(o.x, o.y, 44, '#7dffb0'); G.hit(100, o.x, o.y, true); const D = here(x).find((z) => z.door); if (!D.open && here(x).every((z) => z.k !== 'plate' || z.t)) { D.open = true; G.sfx('gate'); G.word('Cofre aberto!', 200, 500, 38, '#7dffb0'); G.punch(3); } else G.word('Falta uma placa!', 200, 500, 30, '#ffe98a'); }
         }
-        else if (o.k === 'cage') { if (G.circle(b, { x: o.x, y: o.y, r: 21 }, 0.6, 280) && o.cd <= 0) { o.cd = 0.3; o.hit = 1; G.hit(60, o.x, o.y, true); G.sfx('bump'); if (S.balls.length < 2 && ++o.n >= 2) { o.n = 0; G.word('Bola extra!', 200, 500, 36, '#7dffb0'); second(S); } if (S.balls.length > 1) o.n = 0; o.n = o.n || 0; } }
-        else if (o.k === 'lift') { if (d < 21 && !shut(S, o) && o.cd <= 0 && !b.up) { b.rail = null; b.lift = { o, t: 0.45 }; b.x = o.x; b.y = o.y; o.hit = 1; G.sfx('hole'); G.ring(o.x, o.y, 50, '#7dffb0'); G.hit(300, o.x, o.y, true); return true; } }
       }
       if (x.lit && !S.loose && G.rect(b, { x: x.lit.x, y: x.lit.y, w: 12, h: 54 }, 0.6, 200)) { G.fx('key'); G.ring(x.lit.x, x.lit.y, 80, '#7dffb0'); x.lit = null; S.dry = 0; H.setFree(); }
+      const h = trap(S); if (h && !b.up && !b.ghost && Math.hypot(b.x - h.x, b.y - h.y) < 25) { G.ring(h.x, h.y, 70, '#ffb08a'); climb(S, b, -1); return true; }
       obj(x)?.ball?.call(obj(x), S, x, b); return false;
     }
-    const vault = (S) => { if (S.x.q.obj === 'top' && !(S.x.cd > S.x.t)) { S.x.cd = S.x.t + 0.4; G.word(['Um!', 'Dois!', 'Três!'][S.x.got] || '', 200, 500, 44, '#ffe98a'); tick(S, S.x, VAULT.x, VAULT.y, 1000); } };
+    // O Coelho vale em todas as fases: além dos pontos e do jackpot, algumas dão a ele mais um papel.
+    function vault(S) {
+      const x = S.x, q = x.q; if (S.over || S.endT || x.cd > x.t) return; x.cd = x.t + 0.35;
+      if (q.multi && S.balls.length + x.owed < 3 && ++x.hops >= 3) { x.hops = 0; G.word('Mais uma bola!', 200, 500, 36, '#7dffb0'); second(S); }
+      if (q.fire) { if (S.turboT <= 0) G.word('Bola de fogo!', 200, 500, 38, '#ffb02e'); S.turboT = Math.max(S.turboT, q.fire); S.dry = 0; }
+      if (q.gate && upper(x) && shut(x)) { x.open[x.floor] = true; S.dry = 0; G.word('Teto aberto!', 200, 500, 38, '#7dffb0'); G.ring(200, 24, 90, '#7dffb0'); G.sfx('gate'); }
+      else if (q.obj === 'top' && !upper(x)) { G.word(['Um!', 'Dois!', 'Três!'][x.got] || '', 200, 500, 44, '#ffe98a'); tick(S, x, VAULT.x, VAULT.y, 1000); }
+      if (q.id === 'chave' && x.floor === 1) { const L = x.floors[0].blocks.filter((p) => p.lock && !p.out); if (L.length) { for (const p of L) if (p.n === L[0].n) p.lock = false; S.dry = 0; G.fx('key'); G.punch(2.6); G.word('Destrancou um lado!', 200, 500, 34, '#ffe98a'); } }
+      obj(x)?.vault?.(S, x);
+    }
     // Para onde a ajuda de mira olha.
     function targets(S, base) {
-      const x = S.x, tintOf = S.balls[0] && S.balls[0].tint, out = base.filter((p) => p.tint == null || p.tint === tintOf), L = here(x);
+      const x = S.x, q = x.q, tintOf = S.balls[0] && S.balls[0].tint, out = base.filter((p) => p.tint == null || p.tint === tintOf), L = here(x);
       if (x.q.tint) out.push(...L.filter((o) => o.k === 'tint' && o.c !== tintOf && S.goals.some((q) => q.c === o.c && q.got < q.n)));
-      out.push(...L.filter((o) => (o.k === 'portal' && o.aim) || (o.k === 'sw' && !out.some((p) => G.sees(200, 400, p.x, p.y))) || (o.k === 'plate' && !(o.t > 0) && !L.some((z) => z.open)) || (o.k === 'lift' && (!out.length || !o.up) && !shut(S, o))));
+      out.push(...L.filter((o) => (o.k === 'portal' && o.aim) || (o.k === 'sw' && !out.some((p) => G.sees(200, 400, p.x, p.y))) || (o.k === 'plate' && !o.t)));
+      if (q.fire && S.turboT <= 0) return [VAULT];
+      if (upper(x) && !shut(x) && !out.length) out.push({ x: 200, y: 26 });
+      const h = trap(S); if (h) return [h];
+      if (q.id === 'chave' && x.floor === 1 && x.floors[0].blocks.some(sealed)) out.push(VAULT);
       if (x.lit) out.push(x.lit); if (obj(x)?.targets) out.push(...obj(x).targets(S, x)); return out;
     }
 
@@ -291,10 +344,26 @@ window.Mecs = (() => {
       if (!on) { g.globalAlpha = 0.35; g.setLineDash([4, 9]); g.lineCap = 'round'; g.lineWidth = 4; g.strokeStyle = '#ffe98a'; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; return; }
       const n = Math.hypot(c - a, d - b); g.save(); g.translate((a + c) / 2, (b + d) / 2 + hit * 2); g.rotate(Math.atan2(d - b, c - a)); if (!Sprites.draw(g, 'table-door', 0, 0, n + 4, 22)) { g.fillStyle = '#7b8bb2'; g.fillRect(-n / 2, -6, n, 12); } g.restore();
     }
+    // Abertura no teto: a passagem para a tela de cima.
+    function hatch(S, g, time) {
+      const x = S.x, off = shut(x), a = 200 - HATCH, w = HATCH * 2;
+      g.fillStyle = INK; g.beginPath(); g.roundRect(a - 5, -2, w + 10, 32, 9); g.fill();
+      if (off) { put(g, 'table-door', 200, 14, w + 2, 30); put(g, 'icon-lock', 200, 14, 30); return; }
+      const gr = g.createLinearGradient(0, 0, 0, 150); gr.addColorStop(0, 'rgba(110, 255, 170, .55)'); gr.addColorStop(1, 'rgba(110, 255, 170, 0)');
+      g.fillStyle = gr; g.beginPath(); g.moveTo(a, 26); g.lineTo(a + w, 26); g.lineTo(a + w + 26, 150); g.lineTo(a - 26, 150); g.fill();
+      g.fillStyle = '#0f7a42'; g.beginPath(); g.roundRect(a, 1, w, 26, 6); g.fill();
+      for (let i = 0; i < 3; i++) { const y = 118 - ((time * 46 + i * 30) % 90); g.globalAlpha = Math.min(1, (118 - y) / 25, (y - 28) / 20) * 0.9; if (g.globalAlpha <= 0) continue; g.lineCap = g.lineJoin = 'round'; for (const [lw, c] of [[11, INK], [6, '#b8ffd6']]) { g.lineWidth = lw; g.strokeStyle = c; g.beginPath(); g.moveTo(178, y + 12); g.lineTo(200, y); g.lineTo(222, y + 12); g.stroke(); } }
+      g.globalAlpha = 1; text(g, 'SUBIR', 200, 21, 19, '#dcffe8');
+    }
     // Chão: por baixo dos blocos.
     function under(S, g, time) {
       const x = S.x, q = x.q;
-      if (x.tiles) for (const z of x.tiles) { const on = z.t > 0; g.globalAlpha = on ? Math.min(1, z.t / 5) * 0.62 + z.k * 0.3 : 0.16; g.fillStyle = on ? C[z.c][0] : '#fff'; g.beginPath(); g.roundRect(z.x + 1.5, z.y + 1.5, 42, 42, 8); if (on) g.fill(); else { g.lineWidth = 1.6; g.strokeStyle = '#fff'; g.stroke(); } g.globalAlpha = 1; }
+      if (upper(x)) hatch(S, g, time);
+      const h = trap(S); if (h) { const k = 1 + Math.sin(time * 6) * 0.06; g.globalAlpha = 0.35; G.disc(g, h.x, h.y, 42 * k, '#ffb02e'); g.globalAlpha = 1; put(g, 'table-vortex', h.x, h.y, 60, 60, k); for (const [lw, c] of [[11, INK], [6, '#ffe98a']]) { g.lineCap = g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = c; g.beginPath(); g.moveTo(h.x - 14, h.y - 6); g.lineTo(h.x, h.y + 8); g.lineTo(h.x + 14, h.y - 6); g.stroke(); } text(g, 'DESCER', h.x, h.y + 48, 17, '#ffe98a'); }
+      if (q.obj === 'goal') {
+        g.fillStyle = 'rgba(6, 1, 18, .42)'; g.fillRect(98, 8, 204, 52); g.globalAlpha = 0.55 + x.net * 0.45; g.strokeStyle = '#fff'; g.lineWidth = 1.5 + x.net; g.beginPath(); const sag = x.net * 7 * Math.sin(time * 30);
+        for (let i = 0; i <= 16; i++) { g.moveTo(100 + i * 12.5, 10); g.lineTo(100 + i * 12.5, 58); } for (let i = 0; i <= 4; i++) { g.moveTo(100, 11 + i * 12); g.quadraticCurveTo(200, 11 + i * 12 - sag, 300, 11 + i * 12); } g.stroke(); g.globalAlpha = 1;
+      }
       if (q.obj === 'raid') { g.globalAlpha = 0.75; g.strokeStyle = '#ff4d5e'; g.lineWidth = 4; g.setLineDash([12, 9]); g.beginPath(); g.moveTo(14, x.line); g.lineTo(386, x.line); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
       for (const o of here(x)) {
         const k = 1 + o.hit * 0.18;
@@ -303,9 +372,7 @@ window.Mecs = (() => {
         if (o.k === 'tint') { for (const [w, c] of [[11, INK], [7, C[o.c][0]], [2.2, C[o.c][1]]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(o.x, o.y, 21 * k, 0, TAU); g.stroke(); } g.globalAlpha = 0.3 + o.hit * 0.4; G.disc(g, o.x, o.y, 17, C[o.c][0]); g.globalAlpha = 1; }
         if (o.k === 'mag') { if (o.cd <= 0) { g.globalAlpha = 0.22 + Math.sin(time * 5) * 0.08; G.disc(g, o.x, o.y, 32, '#ff5a7a'); } g.globalAlpha = o.cd > 0 ? 0.55 : 1; put(g, 'x-magnet', o.x, o.y, 46, 46, k); g.globalAlpha = 1; }
         if (o.k === 'sw') put(g, 'x-switch', o.x, o.y, 46, 46, k);
-        if (o.k === 'plate') { put(g, o.t > 0 ? 'x-plate-on' : 'x-plate', o.x, o.y, 46, 46, k); if (o.t > 0) { g.lineWidth = 5; g.strokeStyle = '#ffe47a'; g.beginPath(); g.arc(o.x, o.y, 27, -Math.PI / 2, -Math.PI / 2 + TAU * o.t / 5); g.stroke(); } }
-        if (o.k === 'cage') { put(g, 'x-cage', o.x, o.y, 50, 50, k); if (S.balls.length < 2) text(g, `${2 - (o.n || 0)}`, o.x, o.y + 8, 22, '#7dffb0'); }
-        if (o.k === 'lift') { if (shut(S, o)) { g.globalAlpha = 0.6; put(g, 'x-lift', o.x, o.y, 42); g.globalAlpha = 1; put(g, 'icon-lock', o.x, o.y, 28); continue; } g.globalAlpha = 0.28 + Math.sin(time * 5) * 0.1; G.disc(g, o.x, o.y, 32, '#4dff9a'); g.globalAlpha = 1; put(g, 'x-lift', o.x, o.y, 44, 44, k); }
+        if (o.k === 'plate') put(g, o.t > 0 ? 'x-plate-on' : 'x-plate', o.x, o.y, 46, 46, k);
         if (o.k === 'bar') bar(g, o.s, o.door ? !o.open : x.gate === o.on, o.hit);
       }
       if (x.lit) { const k = 1 + Math.sin(time * 8) * 0.12; g.save(); g.translate(x.lit.x, x.lit.y); g.globalAlpha = 0.35; G.disc(g, 0, 0, 40, '#7dffb0'); g.globalAlpha = 1; g.rotate(Math.PI / 2); put(g, 'x-lamp', 0, 0, 62, 62, k); g.restore(); }
@@ -317,9 +384,6 @@ window.Mecs = (() => {
         if (p.out || p.t < 0) continue; const y = p.y - 2.4;
         if (p.tint != null) { g.globalAlpha = 0.5; g.fillStyle = C[p.tint][0]; g.beginPath(); g.roundRect(p.x - 13, y - 11.5, 26, 23, 5); g.fill(); g.globalAlpha = 1; g.lineWidth = 2.4; g.strokeStyle = C[p.tint][1]; g.stroke(); if (p.gem >= 0) G.gemAt(p.gem, p.x, y, 0.8); }
         if (p.pet != null) { G.disc(g, p.x, y, 17, INK); G.disc(g, p.x, y, 15, '#fff6d8'); const im = petPic(p.pet); if (im.complete && im.naturalWidth) g.drawImage(im, p.x - 15, y - 15, 30, 30); }
-        if (p.ice) put(g, 'x-ice', p.x, y, 30, 28);
-        if (p.iced && !p.ice) { g.globalAlpha = 0.85; g.lineWidth = 3; g.strokeStyle = '#bff0ff'; g.beginPath(); g.arc(p.x, y, 13, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - p.thaw / 6)); g.stroke(); g.globalAlpha = 1; }
-        if (p.fuse > 0) { const hot = p.fuse < 5; text(g, Math.ceil(p.fuse), p.x, y + 7 + (hot ? Math.sin(time * 16) : 0), hot ? 21 : 17, hot ? '#ff6a5a' : '#fff'); }
       }
       if (x.cells) for (const z of x.cells.values()) put(g, 'x-slime', 32 + z.c * 28, 60 + z.r * 28 + Math.sin(time * 3 + z.c) * 1.4, 33, 33, 0.4 + z.t * 0.6);
       if (x.spots) { const [X, y] = x.spots[x.at], has = S.balls.some((b) => b.key), k = 1 + x.hit * 0.15 + (has ? Math.sin(time * 7) * 0.06 : 0); g.globalAlpha = has ? 0.45 : 0.2; G.disc(g, X, y, 38, '#ffe47a'); g.globalAlpha = 1; put(g, 'icon-safe', X, y, 56, 56, k); if (!has) { const o = S.tab.parts.find((z) => z.k === 'R'); put(g, 'power-key', o.x, o.y - 4 + Math.sin(time * 5) * 3, 34); } }
@@ -330,6 +394,8 @@ window.Mecs = (() => {
         for (const [w, c] of [[15, INK], [10, '#ff3d62'], [4, '#ffd0da']]) { g.lineCap = 'round'; g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(o.x, o.y, o.r + 4 + Math.sin(time * 8) * 1.5, o.a - 0.8, o.a + 0.8); g.stroke(); }
         const w = 120, X = o.x - w / 2, y = o.y - o.r - 22; g.fillStyle = INK; g.beginPath(); g.roundRect(X - 3, y - 3, w + 6, 14, 7); g.fill(); g.fillStyle = '#ff3d62'; g.beginPath(); g.roundRect(X, y, Math.max(8, w * (1 - x.got / x.need)), 8, 4); g.fill();
       }
+      if (x.pins) for (const p of [...x.pins].sort((a, b) => a.y - b.y)) { if (p.t >= 1) continue; G.disc(g, p.x, p.y + 6, 12, 'rgba(6,1,18,.4)'); g.save(); g.translate(p.x, p.y - 4); g.globalAlpha = 1 - p.t ** 2; g.rotate((p.vx >= 0 ? 1 : -1) * p.t * 1.9); put(g, 'x-pin', 0, 0, 44); g.restore(); }
+      if (x.car) { const o = x.car, k = 1 + o.hit * 0.15; G.disc(g, o.x, o.y + 10, 24, 'rgba(6,1,18,.4)'); g.save(); g.translate(o.x + (o.stop > 0 ? Math.sin(time * 40) * 1.5 : 0), o.y); g.scale(o.face || 1, 1); put(g, 'x-boss', 0, -20, 30, 30, k); put(g, 'mover-gold', 0, 0, 72, 35, k); g.restore(); for (let i = 0; i < x.need - x.got; i++) G.gemAt(3, o.x - 21 + i * 14, o.y - 2, 0.62); if (o.stop > 0) { g.lineWidth = 4; g.strokeStyle = '#a8f3ff'; g.beginPath(); g.arc(o.x, o.y, 42, -Math.PI / 2, -Math.PI / 2 + TAU * o.stop / 3); g.stroke(); } }
       if (x.foes) for (const o of x.foes) { const s = o.big ? 46 : 34; G.disc(g, o.x, o.y + 6, s * 0.42, 'rgba(6,1,18,.4)'); put(g, 'block-piggy', o.x, o.y + Math.sin(time * 7 + o.p) * 1.6, s, s, 1 + o.hit * 0.15); if (o.big && o.hp > 1) { g.lineWidth = 3; g.strokeStyle = '#e6eefc'; g.beginPath(); g.arc(o.x, o.y, s * 0.48, 0, TAU); g.stroke(); } }
       if (x.fly) { const f = x.fly, im = petPic(f.pet), k = 1 + f.t * 1.4; g.globalAlpha = Math.max(0, 1 - f.t / 1.1); if (im.complete && im.naturalWidth) g.drawImage(im, f.x - 17 * k, f.y - 17 * k - f.t * 60, 34 * k, 34 * k); g.globalAlpha = 1; }
     }
@@ -340,13 +406,25 @@ window.Mecs = (() => {
         if (b.key) put(g, 'power-key', b.x, b.y - 19 + Math.sin(time * 6) * 2, 24);
         if (b.mag) { const q = b.mag; g.save(); g.translate(b.x, b.y); g.rotate(q.a); for (const [w, c] of [[9, INK], [5, '#ffe47a']]) { g.lineCap = g.lineJoin = 'round'; g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(18, 0); g.lineTo(66, 0); g.moveTo(54, -10); g.lineTo(67, 0); g.lineTo(54, 10); g.stroke(); } g.restore(); g.lineWidth = 4; g.strokeStyle = '#7dffb0'; g.beginPath(); g.arc(b.x, b.y, 28, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0, q.t / 2.6)); g.stroke(); }
       }
-      const x = S.x; if (x.floors.length > 1) for (let i = 0; i < x.floors.length; i++) { const y = 300 - i * 25; G.disc(g, 377, y, 11, INK); G.disc(g, 377, y, 9, i === x.floor ? '#ffe05a' : '#6a4a94'); g.font = '700 13px Fredoka, sans-serif'; g.textAlign = 'center'; g.fillStyle = i === x.floor ? INK : '#e6d8ff'; g.fillText(i + 1, 377, y + 4.6); }
+      const x = S.x, q = x.q;
+      if (q.multi && !S.open) for (let i = 0; i < 3; i++) { const X = VAULT.x - 18 + i * 18; G.disc(g, X, VAULT.y - 52, 7.5, INK); G.disc(g, X, VAULT.y - 52, 5.5, i < x.hops ? '#7dffb0' : '#6a4a94'); }
+      if (q.fire && S.turboT > 0) for (const b of S.balls) { g.lineWidth = 4; g.strokeStyle = '#ffb02e'; g.beginPath(); g.arc(b.x, b.y, 17, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, S.turboT / q.fire)); g.stroke(); }
+      if (x.gust) { const u = x.gust; g.lineCap = 'round'; g.strokeStyle = '#e4f8ff'; for (let i = 0; i < 6; i++) { const y = u.y - 55 + i * 22, X = 200 + u.d * ((1 - u.t) * 260 - 150 + (i % 3) * 40); g.globalAlpha = u.t * 0.7; g.lineWidth = 3.5; g.beginPath(); g.moveTo(X - 34, y); g.quadraticCurveTo(X, y - 7, X + 34, y); g.stroke(); } g.globalAlpha = 1; }
+      if (x.floors.length > 1) {   // em que andar a bola está, e para onde ela cai
+        for (let i = 0; i < x.floors.length; i++) { const y = 330 - i * 31, on = i === x.floor; G.disc(g, 374, y, 15, INK); G.disc(g, 374, y, 12.5, on ? '#ffe05a' : '#6a4a94'); g.font = '700 17px Fredoka, sans-serif'; g.textAlign = 'center'; g.fillStyle = on ? INK : '#e6d8ff'; g.fillText(q.from ? ['S', 'T'][i] : i + 1, 374, y + 6); }
+        if (x.floor > 0) text(g, `▼ ${nameOf(x, x.floor - 1)}`, 200, 712, 17, '#ffd0a8');
+      }
     }
     function hud(S) {
       const x = S.x, o = obj(x); let h = o ? (o.hud ? o.hud(S, x) : chip(x.icon, `${x.got}/${x.need}`)) : S.goals.map((q) => `<span class="need${q.got >= q.n ? ' ok' : ''}">${Gems.svg(q.c)}<b>${q.got >= q.n ? '✓' : q.n - q.got}</b></span>`).join('');
-      if (x.q.shots) h += chip(pic('x-shot.svg'), x.shots); return h;
+      if (x.q.shots) h += chip(pic('x-shot.svg'), x.shots); if (x.boost > 1) h += `<b class="tot">pontos x${x.boost}</b>`; return h;
     }
-    return { setup, step, vfx, drain, carry, ball, vault, targets, press, lost, win, under, over, onBall, hud };
+    // Laje entre as duas telas durante a troca de andar.
+    function slab(S, g, y) { g.fillStyle = INK; g.fillRect(-40, y - 27, 480, 54); g.fillStyle = '#f2b22c'; g.fillRect(-40, y - 23, 480, 5); g.fillRect(-40, y + 18, 480, 5); g.fillStyle = '#4a1690'; g.fillRect(-40, y - 18, 480, 36); text(g, nameOf(S.x, S.x.floor).toUpperCase(), 200, y + 9, 26, '#ffe98a'); }
+    // Corpos dos objetivos, para o visor de colisão.
+    const objects = (x) => [...(x.b ? [['c', x.b.x, x.b.y, x.b.r], ...OBJ.boss.walls(x).map((s) => ['l', ...s, 9])] : []), ...(x.orbs || []).map((o) => ['c', o.x, o.y, o.r]), ...(x.spots ? [['c', ...x.spots[x.at], 24]] : []), ...(x.car ? [['r', x.car.x, x.car.y, 60, 34]] : []), ...(x.pins || []).filter((p) => !p.d).map((p) => ['c', p.x, p.y, 11]), ...(x.foes || []).map((o) => ['c', o.x, o.y, o.big ? 20 : 15])];
+    const shapes = (S) => here(S.x).flatMap((o) => (o.k === 'bar' ? ((o.door ? !o.open : S.x.gate === o.on) ? [['l', ...o.s, 9]] : []) : [['c', o.x, o.y, { sw: 19 }[o.k] || 3]])).concat(objects(S.x));
+    return { shapes, slab, setup, step, vfx, drain, carry, ball, vault, targets, press, lost, win, under, over, onBall, hud };
   }
   return { L, find, plan, run };
 })();

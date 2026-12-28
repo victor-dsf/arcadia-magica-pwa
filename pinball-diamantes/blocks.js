@@ -55,8 +55,7 @@ window.Blocks = (G) => {
   function damage(S, p, n) {
     if (p.out || S.endT || S.fin) return false;
     p.hit = 1;
-    if (p.pet != null) { G.sfx('door'); return false; }   // mecânicas em teste: bicho não quebra, gelo leva a primeira batida
-    if (p.ice) { p.ice = 0; p.thaw = 6; G.fx('vidro', true, 1); G.shards?.(p.x, p.y, ['#dff6ff', '#8fe0ff', '#fff'], 6); if (n < 9) return false; }
+    if (p.pet != null) { G.sfx('door'); return false; }   // mecânicas em teste: bicho não quebra
     if (p.kind === 'steel') { G.fx('steel'); G.sparks?.(p.x, p.y, '#cfe4ff', 5, 180); return false; }
     if (p.lock) { G.fx('steel'); G.sparks?.(p.x, p.y, '#ffe48a', 5, 160); return false; }
     p.hp -= n; G.hit(p.hp > 0 ? 20 : 50, p.x, p.y, true);
@@ -105,7 +104,7 @@ window.Blocks = (G) => {
       if (d < R && d < best) { best = d; p = z; }
     }
     if (!p) return;
-    const vx = b.vx, vy = b.vy, wrong = p.tint != null && p.tint !== b.tint, solid = (p.kind === 'steel' || p.lock || p.pet != null || wrong), inside = Math.abs(b.x - p.x) < W / 2 && Math.abs(b.y - p.y) < H / 2;
+    const vx = b.vx, vy = b.vy, wrong = (p.tint != null && p.tint !== b.tint) || (p.cold && !strong), solid = (p.kind === 'steel' || p.lock || p.pet != null || wrong), inside = Math.abs(b.x - p.x) < W / 2 && Math.abs(b.y - p.y) < H / 2;
     if (!solid && (strong || inside)) { damage(S, p, 9); return; }
     if (p.mat === 'bolha' && !solid && p.hp === 1) { damage(S, p, 1); b.vx *= 0.95; b.vy *= 0.95; return; }
     if (p.mat === 'bolha') G.circle(b, { x: p.x, y: p.y, r: 12.5 }, 0.7, 170); else G.rect(b, { x: p.x, y: p.y, w: W, h: H }, 0.7, 170);
