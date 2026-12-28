@@ -293,13 +293,16 @@ window.Table = (G) => {
       }
       if (k === 'c') {
         g.save(); g.translate(o.x, o.y); g.rotate(o.a);
-        g.save(); g.translate(0, 3.5); g.lineWidth = 14; g.strokeStyle = 'rgba(12,3,24,.36)'; g.beginPath(); g.moveTo(-o.l, 0); g.lineTo(o.l, 0); g.stroke(); g.restore();
-        for (const [w, f] of [[15, INK], [11, '#8c3c08'], [7.5, '#f28c22'], [2.5, '#fff0a4']]) { g.lineWidth = w; g.strokeStyle = f; g.beginPath(); g.moveTo(-o.l, 0); g.lineTo(o.l, 0); g.stroke(); }
-        for (const s of [-1, 1]) {
-          G.disc(g, s * o.l, 0, 7, INK); G.disc(g, s * o.l, 0, 5.2, '#ff9c2a'); G.disc(g, s * o.l, 0, 2.8, '#fff4b8');
-          G.disc(g, s * o.l * 0.52, 0, 2.2, '#fff0a4');
+        const w = (o.l + 10) * 2, h = w * (80 / 220);
+        g.save(); g.translate(0, 3.5); g.lineWidth = 12; g.strokeStyle = 'rgba(12,3,24,.34)'; g.beginPath(); g.moveTo(-o.l, 0); g.lineTo(o.l, 0); g.stroke(); g.restore();
+        if (!Sprites.draw(g, 'spinner-bar', 0, 0, w, h)) {
+          for (const [w0, f] of [[15, INK], [11, '#8c3c08'], [7.5, '#f28c22'], [2.5, '#fff0a4']]) { g.lineWidth = w0; g.strokeStyle = f; g.beginPath(); g.moveTo(-o.l, 0); g.lineTo(o.l, 0); g.stroke(); }
+          for (const s of [-1, 1]) {
+            G.disc(g, s * o.l, 0, 7, INK); G.disc(g, s * o.l, 0, 5.2, '#ff9c2a'); G.disc(g, s * o.l, 0, 2.8, '#fff4b8');
+            G.disc(g, s * o.l * 0.52, 0, 2.2, '#fff0a4');
+          }
+          G.disc(g, 0, 0, 12, INK); G.disc(g, 0, 0, 9.6, '#d97a16'); G.disc(g, 0, 0, 6.4, '#e6eefc'); G.disc(g, -1.4, -1.4, 2.4, '#fff');
         }
-        G.disc(g, 0, 0, 12, INK); G.disc(g, 0, 0, 9.6, '#d97a16'); G.disc(g, 0, 0, 6.4, '#e6eefc'); G.disc(g, -1.4, -1.4, 2.4, '#fff');
         g.restore();
       }
       if (k === 'o') mover(g, o, T.st, c);

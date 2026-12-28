@@ -2,9 +2,7 @@
 
 > **Regra do projeto:** Todos os elementos visuais (SVGs e desenhos procedurais) devem ser imagens geradas com **Nano Banana** seguindo a estética **Veludo Real & Ouro Esculpido**, **exceto** as cartas colecionáveis (`cards.js`) e as skins extras da Loja (`SKINS` 1..9 em `meta.js`).
 >
-> **Progresso atual:** **39 / 67 assets gerados, recortados, integrados e testados** (100% dos ícones SVG de HUD/telas, diamantes, estrelas, bola principal, blocos, poderes, bumpers e lâmpadas já estão em Nano Banana!).
->
-> **Status:** `[x]` gerado e integrado · `[ ]` pendente (aguardando liberação de cota da API Nano Banana)
+> **Progresso atual:** **67 / 67 assets (100% CONCLUÍDO)** — todos gerados com Nano Banana, recortados sem fundo branco, integrados no código, pré-cacheados no Service Worker (`pinball-diamantes-8`) e verificados visualmente no navegador.
 
 ---
 
@@ -37,7 +35,7 @@
 - [x] `assets/nav-shop.png` — Ícone aba Loja
 - [x] `assets/nav-lab.png` — Ícone aba Teste
 
-## Grupo D — Blocos, Poderes & Hardware da Mesa (12 / 15)
+## Grupo D — Blocos, Poderes & Hardware da Mesa (15 / 15)
 - [x] `assets/block-wood.png` — Bloco de montar madeira/terracota 3D
 - [x] `assets/block-bubble.png` — Bolha iridescente azul-pérola 3D
 - [x] `assets/block-stone.png` — Pedra esculpida 3D
@@ -50,39 +48,27 @@
 - [x] `assets/power-respawn.png` — Ícone Recarga/Retorno (`re`)
 - [x] `assets/bumper-gold.png` — Bumper/Pino luminoso laranja-ouro 3D (`M`, `p`)
 - [x] `assets/bumper-big.png` — Rebatedor grande dourado/roxo 3D (`B`)
-- [ ] `assets/spinner-bar.png` — Barra giratória cobre-ouro com rebites (`c`) *(folha pendente `sheet_hardware`)*
-- [ ] `assets/cannon-gold.png` — Canhão roxo real e ouro 3D (`drawCannon`) *(folha pendente `sheet_hardware`)*
-- [ ] `assets/flipper-gold.png` — Flipper cônico 3D roxo e ouro (`drawFlipper`) *(folha pendente `sheet_hardware`)*
+- [x] `assets/spinner-bar.png` — Barra giratória cobre-ouro com rebites (`c`)
+- [x] `assets/cannon-gold.png` — Canhão roxo real e ouro 3D (`drawCannon`)
+- [x] `assets/flipper-gold.png` — Flipper cônico 3D roxo e ouro (`drawFlipper`)
 
-## Grupo E — Emblemas, Lâmpadas, Peça `?` & Aro do Medalhão (4 / 9)
+## Grupo E — Emblemas, Lâmpadas, Peça `?` & Aro do Medalhão (9 / 9)
+- [x] `assets/badge-city.png` — Medalhão Cidade (`badge 0`)
+- [x] `assets/badge-yacht.png` — Medalhão Iate / Âncora (`badge 1`)
+- [x] `assets/badge-jewels.png` — Medalhão Joias (`badge 2`)
+- [x] `assets/badge-night.png` — Medalhão Noite VIP / Lua (`badge 3`)
 - [x] `assets/badge-bank.png` — Medalhão Banco Real `$` (`badge 4`)
 - [x] `assets/bulb-on.png` — Lâmpada dourada acesa com halo
 - [x] `assets/bulb-off.png` — Lâmpada dourada apagada
 - [x] `assets/prize-q.png` — Peça dourada `?` da barra de estrelas (`#prize`)
-- [ ] `assets/vault-ring.png` — Aro metálico ornamentado do medalhão central *(folha pendente `sheet_hardware`)*
-- [ ] `assets/badge-city.png` — Medalhão Cidade (`badge 0`) *(folha pendente `sheet_badges1`)*
-- [ ] `assets/badge-yacht.png` — Medalhão Iate / Âncora (`badge 1`) *(folha pendente `sheet_badges1`)*
-- [ ] `assets/badge-jewels.png` — Medalhão Joias (`badge 2`) *(folha pendente `sheet_badges1`)*
-- [ ] `assets/badge-night.png` — Medalhão Noite VIP / Lua (`badge 3`) *(folha pendente `sheet_badges1`)*
+- [x] `assets/vault-ring.png` — Aro metálico ornamentado com diamantes do medalhão central
 
-## Grupo F — Vitrines dos 5 Estágios (0 / 20 — 5 folhas 2×2 pendentes)
-- [ ] `sheet_scene_0` — Estágio 0 (Cidade): `scene-0-0.jpg` (Terreno), `scene-0-1.jpg` (Bairro), `scene-0-2.jpg` (Centro), `scene-0-3.jpg` (Metrópole)
-- [ ] `sheet_scene_1` — Estágio 1 (Iate): `scene-1-0.jpg` (Canoa), `scene-1-1.jpg` (Veleiro), `scene-1-2.jpg` (Lancha), `scene-1-3.jpg` (Iate)
-- [ ] `sheet_scene_2` — Estágio 2 (Joias): `scene-2-0.jpg` (Banquinha), `scene-2-1.jpg` (Lojinha), `scene-2-2.jpg` (Joalheria), `scene-2-3.jpg` (Tesouro real)
-- [ ] `sheet_scene_3` — Estágio 3 (Noite): `scene-3-0.jpg` (Carrinho), `scene-3-1.jpg` (Carrão), `scene-3-2.jpg` (Limusine), `scene-3-3.jpg` (Jatinho)
-- [ ] `sheet_scene_4` — Estágio 4 (Banco): `scene-4-0.jpg` (Cofrinho), `scene-4-1.jpg` (Agência), `scene-4-2.jpg` (Banco), `scene-4-3.jpg` (Banco Real)
-
----
-
-## Como retomar após liberação da cota do Nano Banana
-
-A API de geração atingiu o limite de cota temporário (`gemini-nano-banana-3`, cooldown de ~4h33m registrado em 2026-12-28 00:38 UTC). Restam apenas **7 chamadas em grade 2×2** para completar **100%** desta lista:
-
-1. `sheet_hardware` (2×2 fundo branco → recortar PNG transparente): `spinner-bar.png`, `cannon-gold.png`, `flipper-gold.png`, `vault-ring.png`
-2. `sheet_badges1` (2×2 fundo branco → recortar PNG transparente): `badge-city.png`, `badge-yacht.png`, `badge-jewels.png`, `badge-night.png`
-3. `sheet_scene_0` .. `sheet_scene_4` (5 grades 2×2 → recortar em JPGs quadrados): os 20 dioramas de vitrine/mapa (`scene-{stage}-{lv}.jpg`)
-
-Ao retomar, basta pedir: **"Continua a geração dos assets pendentes do `ASSETS_CHECKLIST.md`"** (ou usar `/goal` se quiser deixar rodando até finalizar todas as 7 folhas, integrar em `table.js`/`scene.js`/`game.js`/`sprites.js`/`sw.js`, testar no navegador e subir na `main`).
+## Grupo F — Vitrines & Quadros dos 5 Estágios (20 / 20)
+- [x] Estágio 0 (Cidade): `scene-0-0.jpg` (Terreno), `scene-0-1.jpg` (Bairro), `scene-0-2.jpg` (Centro), `scene-0-3.jpg` (Metrópole)
+- [x] Estágio 1 (Iate): `scene-1-0.jpg` (Canoa), `scene-1-1.jpg` (Veleiro), `scene-1-2.jpg` (Lancha), `scene-1-3.jpg` (Iate)
+- [x] Estágio 2 (Joias): `scene-2-0.jpg` (Banquinha), `scene-2-1.jpg` (Lojinha), `scene-2-2.jpg` (Joalheria), `scene-2-3.jpg` (Tesouro real)
+- [x] Estágio 3 (Noite): `scene-3-0.jpg` (Carrinho), `scene-3-1.jpg` (Carrão), `scene-3-2.jpg` (Limusine), `scene-3-3.jpg` (Jatinho)
+- [x] Estágio 4 (Banco): `scene-4-0.jpg` (Cofrinho), `scene-4-1.jpg` (Agência), `scene-4-2.jpg` (Banco), `scene-4-3.jpg` (Banco Real)
 
 ---
 

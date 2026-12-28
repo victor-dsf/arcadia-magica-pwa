@@ -127,8 +127,9 @@ window.Scene = (() => {
   ];
 
   // ---------- Medalhão do estágio nos cantos superiores ----------
+  const BADGES = ['badge-city', 'badge-yacht', 'badge-jewels', 'badge-night', 'badge-bank'];
   function badge(g, t) {
-    if (t === 4 && Sprites.draw(g, 'badge-bank', 0, 0, 30, 30)) return;
+    if (Sprites.draw(g, BADGES[t], 0, 0, 32, 32)) return;
     disc(g, 0, 2, 13.5, 'rgba(18, 3, 34, .5)');
     O(g, 0, 0, 13, metal(g, 13), 2);
     disc(g, 0, 0, 10, '#3a0e68');
@@ -176,9 +177,15 @@ window.Scene = (() => {
 
   function corner(g, t, lv, m) {
     g.save(); cap(g, m); g.clip();
-    g.save(); if (m) { g.translate(W, 0); g.scale(-1, 1); } g.translate(0, LOW); CORNERS[t](g, lv, m, m ? -1 : 1); g.restore();
+    const sc = Sprites.get(`scene-${t}-${lv}`);
+    if (sc) {
+      const dx = m ? W - 116 : 8, dy = 584, sz = 122;
+      g.drawImage(sc, dx, dy, sz, sz);
+    } else {
+      g.save(); if (m) { g.translate(W, 0); g.scale(-1, 1); } g.translate(0, LOW); CORNERS[t](g, lv, m, m ? -1 : 1); g.restore();
+    }
     const topLight = g.createLinearGradient(0, 588, 0, 646);
-    topLight.addColorStop(0, 'rgba(255, 232, 150, .28)');
+    topLight.addColorStop(0, 'rgba(255, 232, 150, .22)');
     topLight.addColorStop(0.55, 'rgba(255, 255, 255, 0)');
     topLight.addColorStop(1, 'rgba(18, 4, 34, .28)');
     g.fillStyle = topLight; g.fillRect(0, 580, W, 140);
@@ -270,15 +277,8 @@ window.Scene = (() => {
     s.setProperty('--map', 'none');
   }
 
-  // Quadro redondo do mapa: moldura dourada 3D com o cenário do estágio.
-  const seen = {};
-  function vignette(t, lv) {
-    const id = `${t}${lv}`; if (seen[id]) return seen[id];
-    const c = document.createElement('canvas'); c.width = c.height = 236; const g = c.getContext('2d'); g.scale(2, 2); g.translate(-3, -516);
-    g.save(); g.beginPath(); g.roundRect(7, 520, 110, 110, 30); g.clip(); CORNERS[t](g, lv, 0, 1); g.restore();
-    for (const [w, k] of [[9, INK], [6, GOLD_D], [4, GOLD], [1.4, GOLD_L]]) { g.lineWidth = w; g.strokeStyle = k; g.beginPath(); g.roundRect(7, 520, 110, 110, 30); g.stroke(); }
-    return (seen[id] = c.toDataURL());
-  }
+  // Quadro do mapa: diorama Nano Banana direto com moldura dourada em CSS.
+  const vignette = (t, lv) => `./assets/scene-${t}-${lv}.jpg`;
 
   // Caminho da fase: um passo por jackpot e, no fim, a carta ou a vitória.
   const way = (act, rounds, got, card = true) => `<ol class="way" aria-label="${act} de ${rounds} mesas">${Array.from({ length: rounds }, (_, i) => `<li class="${i < act ? 'done' : i === act ? 'now' : ''}"><i>${i < act ? '✓' : i + 1}</i><small>${i < act ? 'Feito' : 'Mesa'}</small></li>`).join('')}<li class="prize ${got ? 'done' : act >= rounds ? 'now' : ''}"><i><b>★</b></i><small>${card ? 'Carta' : 'Vitória'}</small></li></ol>`;

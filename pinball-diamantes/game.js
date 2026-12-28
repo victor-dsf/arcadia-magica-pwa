@@ -520,20 +520,16 @@
     cv.style.width = `${W * k}px`; cv.style.height = `${H * k}px`;
     scale = k * dpr; cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
     coinSpr = sprite(24, (g) => { if (!Sprites.draw(g, 'icon-coin', 0, 0, 22, 22)) { disc(g, 0, 0, 10.8, '#7a4408'); disc(g, 0, -0.4, 10, metal(g, 10)); cash(g, 0, 0, 0.62, '#fff6c4'); } });
-    ringSpr = [0, 1, 2].map((tier) => sprite(124, (g) => {   // medalhão do Coelho: aura violeta/prata, ouro esculpido, ouro com diamantes
-      const M = tier ? undefined : ['#ffffff', '#e4d4ff', '#9c86c4', '#4e3c78'], dark = tier ? '#8c4806' : '#3e2766';
-      // Aura luminosa ao redor do medalhão (estética referência 2)
-      const halo = g.createRadialGradient(0, 0, 38, 0, 0, 60);
-      halo.addColorStop(0, tier ? 'rgba(255, 214, 78, .5)' : 'rgba(226, 130, 255, .52)');
-      halo.addColorStop(0.65, tier ? 'rgba(255, 190, 50, .18)' : 'rgba(180, 90, 255, .2)');
+    ringSpr = [0, 1, 2].map((tier) => sprite(124, (g) => {   // medalhão do Coelho com aro esculpido Nano Banana + aura de progresso
+      const halo = g.createRadialGradient(0, 0, 38, 0, 0, 61);
+      halo.addColorStop(0, tier === 2 ? 'rgba(255, 224, 110, .68)' : tier ? 'rgba(255, 214, 78, .52)' : 'rgba(226, 130, 255, .5)');
+      halo.addColorStop(0.65, tier ? 'rgba(255, 190, 50, .2)' : 'rgba(180, 90, 255, .18)');
       halo.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      g.fillStyle = halo; g.beginPath(); g.arc(0, 0, 60, 0, TAU); g.fill();
+      g.fillStyle = halo; g.beginPath(); g.arc(0, 0, 61, 0, TAU); g.fill();
+      if (Sprites.draw(g, 'vault-ring', 0, 0, 114, 114)) return;
+      const M = tier ? undefined : ['#ffffff', '#e4d4ff', '#9c86c4', '#4e3c78'], dark = tier ? '#8c4806' : '#3e2766';
       disc(g, 0, 4, 48.5, 'rgba(14, 3, 28, .42)'); disc(g, 0, 0, 49.5, '#24073d'); disc(g, 0, 0, 47.5, metal(g, 47, M));
-      g.strokeStyle = tier ? 'rgba(122,64,6,.55)' : 'rgba(60,36,105,.55)'; g.lineWidth = 1.2; g.beginPath(); for (let i = 0; i < 72; i++) { const a = i * TAU / 72; g.moveTo(Math.cos(a) * 44, Math.sin(a) * 44); g.lineTo(Math.cos(a) * 47.5, Math.sin(a) * 47.5); } g.stroke();
-      disc(g, 0, 0, 43.5, dark); disc(g, 0, 0, 42.2, metal(g, 42, M));
-      if (tier < 2) for (let i = 0; i < 36; i++) { const a = (i + 0.5) * TAU / 36; disc(g, Math.cos(a) * 39.6, Math.sin(a) * 39.6, 1.5, '#fff8d8'); }
-      else for (let i = 0; i < 18; i++) { const a = (i + 0.5) * TAU / 18; g.save(); g.rotate(a); g.translate(0, -41); poly(g, [[-4.6, 0], [0, -4.6], [4.6, 0], [0, 4.6]], '#24073d'); poly(g, [[-3.4, 0], [0, -3.4], [3.4, 0], [0, 3.4]], '#c8f2ff'); poly(g, [[-3.4, 0], [0, -3.4], [0, 0]], '#fff'); g.restore(); }
-      disc(g, 0, 0, 36.5, dark);
+      disc(g, 0, 0, 43.5, dark); disc(g, 0, 0, 42.2, metal(g, 42, M)); disc(g, 0, 0, 36.5, dark);
     }));
     // Soquetes 1-2-3 do medalhão (roxo real com moldura dourada 3D, estilo referência 2)
     for (const id of ['now', 'wait', 'r', 'g', 'b']) props[id] = sprite(32, (g) => {
@@ -564,9 +560,25 @@
   for (let y = 548; y >= 38; y -= 34) BULBS.unshift([5.5, y]);
 
   function spr(s, x, y, size, k = 1) { ctx.drawImage(s, x - size * k / 2, y - size * k / 2, size * k, size * k); }
-  // Flipper 3D cônico roxo real com topo chanfrado em ouro polido e pivô metálico (estilo referência 2).
+  // Flipper 3D cônico roxo real e ouro esculpido (sprite Nano Banana com pivô alinhado à física).
   function drawFlipper(f) {
-    const L = f.len || FL, r0 = FR + 3.2, r1 = FR - 1.4;
+    const L = f.len || FL, im = Sprites.get('flipper-gold');
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    ctx.scale(f.dir, 1);
+    ctx.rotate(f.a);
+    if (im) {
+      const w = (L + 6) / 0.65, h = 30;
+      ctx.save();
+      ctx.shadowColor = 'rgba(10, 2, 22, .45)';
+      ctx.shadowBlur = 5;
+      ctx.shadowOffsetY = 3.5;
+      ctx.drawImage(im, -w * 0.263, -h / 2, w, h);
+      ctx.restore();
+      ctx.restore();
+      return;
+    }
+    const r0 = FR + 3.2, r1 = FR - 1.4;
     const shape = (expand = 0) => {
       const a0 = r0 + expand, a1 = r1 + expand;
       ctx.beginPath();
@@ -575,36 +587,12 @@
       ctx.arc(L, 0, a1, -Math.PI / 2, Math.PI / 2, false);
       ctx.closePath();
     };
-    ctx.save();
-    ctx.translate(f.x, f.y);
-    ctx.scale(f.dir, 1);
-    ctx.rotate(f.a);
-    // Sombra suave no feltro
     ctx.save(); ctx.translate(0, 4.5); shape(1.5); ctx.fillStyle = 'rgba(10, 2, 22, .38)'; ctx.fill(); ctx.restore();
-    // Contorno escuro
     shape(2.4); ctx.fillStyle = '#24073d'; ctx.fill();
-    // Corpo roxo veludo real
     const bodyG = ctx.createLinearGradient(0, -r0, 0, r0);
     bodyG.addColorStop(0, '#a34de8'); bodyG.addColorStop(0.5, '#6821ad'); bodyG.addColorStop(1, '#3b0d6a');
     shape(0.2); ctx.fillStyle = bodyG; ctx.fill();
-    // Barra superior em ouro 3D esculpido
-    ctx.beginPath();
-    ctx.arc(0, -1, r0 - 2.6, Math.PI * 0.9, -Math.PI * 0.5, false);
-    ctx.lineTo(L, -(r1 - 1.4));
-    ctx.arc(L, -0.5, r1 - 1.8, -Math.PI * 0.5, Math.PI * 0.35, false);
-    ctx.lineTo(0, r0 - 5.4);
-    ctx.closePath();
-    const goldG = ctx.createLinearGradient(0, -r0, 0, 4);
-    goldG.addColorStop(0, '#fff8c8'); goldG.addColorStop(0.45, '#ffd44d'); goldG.addColorStop(1, '#c8730a');
-    ctx.fillStyle = goldG; ctx.fill();
-    // Filete de brilho no topo
-    ctx.strokeStyle = 'rgba(255, 252, 224, .82)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(2, -r0 + 3.8); ctx.lineTo(L - 2, -r1 + 2.6); ctx.stroke();
-    // Pivô metálico cromado com aro dourado
-    disc(ctx, 0, 0, 6.2, '#24073d');
-    disc(ctx, 0, 0, 4.8, '#e69c18');
-    disc(ctx, 0, 0, 3.2, '#e4ecfa');
-    disc(ctx, -1, -1, 1.2, '#fff');
+    disc(ctx, 0, 0, 6.2, '#24073d'); disc(ctx, 0, 0, 4.8, '#e69c18'); disc(ctx, 0, 0, 3.2, '#e4ecfa');
     ctx.restore();
   }
   function draw() {
@@ -698,17 +686,26 @@
     }
     if (!u) big(n === 3 ? '3 estrelas!' : n === 1 ? '1 estrela!' : '2 estrelas!', 200, 226, 28 * Math.min(1, k), '#ffe98a');
   }
-  // Canhão preso no canto da mesa. Carregado, mostra a bola na boca e pulsa; ao disparar, recua.
+  // Canhão preso no canto da mesa (sprite Nano Banana). Carregado, mostra a bola na boca e pulsa; ao disparar, recua.
   function drawCannon(i) {
     const m = i ? -1 : 1, load = !!S.ready && mode === 'play', p = load && !REDUCED ? 1 + Math.sin(clock * 6 + i * 3) * 0.06 : 1, [mx, my] = MOUTH(i), back = S.kick[i] ** 2 * 9, g1 = S.gun - 1, pop = Math.max(0, 1 + 2.7 * g1 ** 3 + 1.7 * g1 * g1);
     if (load) { const k = (clock * 1.3 + i * 0.5) % 1; ctx.strokeStyle = '#ffe98a'; ctx.lineWidth = 5; ctx.globalAlpha = (1 - k) * S.gun; ctx.beginPath(); ctx.arc(mx, my, 14 + k * 30, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
-    ctx.save(); ctx.translate(i ? 379 : 21, 572); ctx.scale(m * pop, pop); ctx.rotate(0.17 - (1 - S.gun) * (S.ready ? 0.6 : 2.4)); ctx.translate(0, back); ctx.scale(p, p); const box = (x, y, w, h, r, f) => { ctx.fillStyle = f; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); };
-    box(-13.5, -36, 27, 48, 7.5, '#24073d');
-    const barG = ctx.createLinearGradient(-11, 0, 11, 0); barG.addColorStop(0, '#b578ff'); barG.addColorStop(0.35, '#7a2ed8'); barG.addColorStop(1, '#3b0c6e');
-    box(-11, -33, 22, 43, 5.5, barG); box(-12.5, -14, 25, 5.5, 2.5, '#ffd44d'); box(-12.5, -14, 25, 2, 1.5, '#fff6c4');
-    if (load) drawBall(ctx, 0, -39, R + 1, skinOf(), false);
-    box(-16, -40, 32, 11.5, 5.5, '#24073d'); box(-13.5, -37.8, 27, 7, 3.2, '#f2a81c'); box(-13.5, -37.8, 27, 2.8, 2, '#fff6c4'); ctx.restore();
-    disc(ctx, i ? 379 : 21, 576, 13 * pop, '#24073d'); disc(ctx, i ? 379 : 21, 576, 10.4 * pop, '#f0a61c'); disc(ctx, i ? 379 : 21, 576, 6.2 * pop, '#fff6c4'); disc(ctx, i ? 379 : 21, 576, 3 * pop, '#b86208');
+    ctx.save(); ctx.translate(i ? 379 : 21, 572); ctx.scale(m * pop, pop); ctx.rotate(0.17 - (1 - S.gun) * (S.ready ? 0.6 : 2.4)); ctx.translate(0, back); ctx.scale(p, p);
+    if (Sprites.get('cannon-gold')) {
+      if (load) drawBall(ctx, 0, -40, R + 1, skinOf(), false);
+      ctx.save(); ctx.shadowColor = 'rgba(10, 2, 22, .45)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 3;
+      Sprites.draw(ctx, 'cannon-gold', 0, -13, 38, 57);
+      ctx.restore();
+      ctx.restore();
+    } else {
+      const box = (x, y, w, h, r, f) => { ctx.fillStyle = f; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); };
+      box(-13.5, -36, 27, 48, 7.5, '#24073d');
+      const barG = ctx.createLinearGradient(-11, 0, 11, 0); barG.addColorStop(0, '#b578ff'); barG.addColorStop(0.35, '#7a2ed8'); barG.addColorStop(1, '#3b0c6e');
+      box(-11, -33, 22, 43, 5.5, barG); box(-12.5, -14, 25, 5.5, 2.5, '#ffd44d'); box(-12.5, -14, 25, 2, 1.5, '#fff6c4');
+      if (load) drawBall(ctx, 0, -39, R + 1, skinOf(), false);
+      box(-16, -40, 32, 11.5, 5.5, '#24073d'); box(-13.5, -37.8, 27, 7, 3.2, '#f2a81c'); box(-13.5, -37.8, 27, 2.8, 2, '#fff6c4'); ctx.restore();
+      disc(ctx, i ? 379 : 21, 576, 13 * pop, '#24073d'); disc(ctx, i ? 379 : 21, 576, 10.4 * pop, '#f0a61c'); disc(ctx, i ? 379 : 21, 576, 6.2 * pop, '#fff6c4'); disc(ctx, i ? 379 : 21, 576, 3 * pop, '#b86208');
+    }
     if (S.kick[i] > 0.5) { ctx.globalAlpha = S.kick[i]; for (const [r, c] of [[34, '#ffb02e'], [22, '#ffe98a'], [12, '#fff']]) { ctx.fillStyle = c; ctx.beginPath(); for (let a = 0; a < 16; a++) { const q = a * TAU / 16, z = r * (a % 2 ? 0.5 : 1); ctx.lineTo(mx + Math.cos(q) * z, my - 6 + Math.sin(q) * z); } ctx.fill(); } ctx.globalAlpha = 1; }
   }
   function drawWords() {
@@ -799,14 +796,15 @@
       ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r + 22 + (REDUCED ? 0 : Math.sin(clock * 8) * 4), a, a + 0.26); ctx.fillStyle = '#ffe98a'; ctx.fill();
     }
     const lv = levelNow(), k = r / 36;
+    if (faceSpr) spr(faceSpr, x, y, 72, (r - 5) / 36 * (open && !REDUCED ? 1 + Math.sin(clock * 14) * 0.05 : 1));
     spr(ringSpr[lv ? lv === 3 ? 2 : 1 : 0], x, y, 124, k);
-    if (faceSpr) spr(faceSpr, x, y, 72, (r - 7) / 36 * (open && !REDUCED ? 1 + Math.sin(clock * 14) * 0.05 : 1));
-    ctx.lineCap = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = '#24073d'; ctx.beginPath(); ctx.arc(x, y, r - 4, 0, TAU); ctx.stroke();
     const prog = open ? S.tapT > 0 ? S.tapT / TUNE.tapTime : 1 : charge;
     if (prog > 0.005) {
-      const end = -Math.PI / 2 + TAU * prog;
-      ctx.lineWidth = 5; ctx.strokeStyle = open ? '#ffe05a' : '#58ff8a'; ctx.beginPath(); ctx.arc(x, y, r - 4, -Math.PI / 2, end); ctx.stroke();
-      ctx.lineWidth = 2; ctx.strokeStyle = '#e8fff0'; ctx.beginPath(); ctx.arc(x, y, r - 4, -Math.PI / 2, end); ctx.stroke();
+      const end = -Math.PI / 2 + TAU * prog, ar = r - 6;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 6; ctx.strokeStyle = '#24073d'; ctx.beginPath(); ctx.arc(x, y, ar, -Math.PI / 2, end); ctx.stroke();
+      ctx.lineWidth = 4; ctx.strokeStyle = open ? '#ffe05a' : '#58ff8a'; ctx.beginPath(); ctx.arc(x, y, ar, -Math.PI / 2, end); ctx.stroke();
+      ctx.lineWidth = 1.6; ctx.strokeStyle = '#e8fff0'; ctx.beginPath(); ctx.arc(x, y, ar, -Math.PI / 2, end); ctx.stroke();
     }
     if (S && !S.fin) for (let i = 0; i < MEDALS; i++) {
       const a = Math.PI / 2 - (i - (MEDALS - 1) / 2) * 0.62, sx = x + Math.cos(a) * 43.5 * k, sy = y + Math.sin(a) * 43.5 * k, done = i < S.jacks, now = i === S.jacks, z = k * (done && i === S.jacks - 1 ? 1 + S.gem * 1.6 : now && !REDUCED ? 1 + Math.max(0, Math.sin(clock * 5)) * 0.12 : 1);

@@ -1,4 +1,4 @@
-// Carregador central dos assets gerados com Nano Banana (PNGs transparentes em ./assets/).
+// Carregador central de todos os assets gerados com Nano Banana (PNGs transparentes e dioramas JPG em ./assets/).
 window.Sprites = (() => {
   const NAMES = [
     'gem-blue', 'gem-gold', 'gem-green', 'gem-pink',
@@ -9,7 +9,9 @@ window.Sprites = (() => {
     'block-wood', 'block-bubble', 'block-stone', 'block-glass', 'block-piggy', 'block-steel',
     'power-bomb', 'power-bolt', 'power-key', 'power-respawn',
     'bumper-gold', 'bumper-big',
-    'badge-bank', 'bulb-on', 'bulb-off', 'prize-q'
+    'spinner-bar', 'cannon-gold', 'flipper-gold', 'vault-ring',
+    'badge-city', 'badge-yacht', 'badge-jewels', 'badge-night', 'badge-bank',
+    'bulb-on', 'bulb-off', 'prize-q'
   ];
   const map = {}, listeners = [];
   let timer = 0;
@@ -17,12 +19,14 @@ window.Sprites = (() => {
     clearTimeout(timer);
     timer = setTimeout(() => listeners.forEach((f) => f()), 24);
   }
-  for (const name of NAMES) {
+  function load(key, src) {
     const im = new Image();
     im.onload = notify;
-    im.src = `./assets/${name}.png`;
-    map[name] = im;
+    im.src = src;
+    map[key] = im;
   }
+  for (const name of NAMES) load(name, `./assets/${name}.png`);
+  for (let st = 0; st < 5; st++) for (let lv = 0; lv < 4; lv++) load(`scene-${st}-${lv}`, `./assets/scene-${st}-${lv}.jpg`);
   function get(name) {
     const im = map[name];
     return im && im.complete && im.naturalWidth > 0 ? im : null;
