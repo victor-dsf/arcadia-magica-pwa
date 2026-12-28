@@ -177,12 +177,12 @@ window.Scene = (() => {
 
   function corner(g, t, lv, m) {
     g.save(); cap(g, m); g.clip();
-    const sc = Sprites.get(`scene-${t}-${lv}`);
+    const sc = lv >= 0 && Sprites.get(`scene-${t}-${lv}`);   // sem quadro pronto (-1), só o desenho genérico
     if (sc) {
       const dx = m ? W - 116 : 8, dy = 584, sz = 122;
       g.drawImage(sc, dx, dy, sz, sz);
     } else {
-      g.save(); if (m) { g.translate(W, 0); g.scale(-1, 1); } g.translate(0, LOW); CORNERS[t](g, lv, m, m ? -1 : 1); g.restore();
+      g.save(); if (m) { g.translate(W, 0); g.scale(-1, 1); } g.translate(0, LOW); CORNERS[t](g, Math.max(0, lv), m, m ? -1 : 1); g.restore();
     }
     const topLight = g.createLinearGradient(0, 588, 0, 646);
     topLight.addColorStop(0, 'rgba(255, 232, 150, .22)');
@@ -196,9 +196,9 @@ window.Scene = (() => {
     }
   }
 
-  function board(g, t, lv, theme, rails) {
+  function board(g, t, lv, theme, rails, tone = t) {   // tone: cor do feltro, para um andar não se confundir com o outro
     g.beginPath(); g.roundRect(0, 0, W, H, 26); g.clip();
-    const [f0, f1, f2] = FIELD[t];
+    const [f0, f1, f2] = FIELD[tone];
     g.fillStyle = f2; g.fillRect(0, 0, W, H);
     const gr = g.createRadialGradient(200, 255, 40, 200, 310, 440);
     gr.addColorStop(0, f0); gr.addColorStop(0.62, f1); gr.addColorStop(1, f2);

@@ -1,5 +1,5 @@
 // Mesa personalizada: bola, rastro, flippers, luzes e festa do jackpot. Só aparência: nada aqui muda física, pontos ou colisão.
-// Tudo tem preço fixo em moedas. Itens com `st` não se compram: vêm ao completar a Fortuna daquele estágio.
+// Tudo tem preço fixo em moedas. Itens com `st` não se compram: vêm ao completar os quadros daquele estágio.
 window.Mesa = (() => {
   const TAU = Math.PI * 2, { disc, spark } = Scene;
   const CATS = [

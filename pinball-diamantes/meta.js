@@ -28,7 +28,7 @@ window.Meta = (save, persist) => {
     [{ t: 'Vença 3 fases seguidas', n: 3, f: (r) => r.streak, max: true }, { t: 'Faça 3 Mega Jackpots', n: 3, f: (r) => r.mega }, { t: 'Vença uma fase no Difícil', n: 1, f: (r) => +(r.won && r.x > 1) }]
   ];
   const PAY = [40, 60, 90];
-  // Bolas: só aparência. `ev` vem de um evento; `st`, de completar a Fortuna de um estágio.
+  // Bolas: só aparência. `ev` vem de um evento; `st`, de completar os quadros de um estágio.
   const SKINS = [
     { name: 'Prata', price: 0, main: '#ffffff', shade: '#aebcd8', trail: '#ffffff' }, { name: 'Rubi', price: 400, main: '#ff6f8e', shade: '#c2143f', trail: '#ff8fa8' },
     { name: 'Esmeralda', price: 900, main: '#5cf0a0', shade: '#0c8f43', trail: '#7dffb0' }, { name: 'Safira', price: 1800, main: '#6ad4ff', shade: '#1466c8', trail: '#8fe0ff' },

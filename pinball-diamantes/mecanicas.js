@@ -1,5 +1,5 @@
-// Mecânicas em teste: uma fase curta por ideia, fora do mapa. Nada aqui mexe na campanha, nas moedas ou nas cartas.
-// Cada fase é uma linha de L. Regra da casa: o Coelho está em todas, sempre com pontos e jackpot.
+// Mecânicas: o motor de todas e as fases de teste (L), uma ideia por fase, fora do mapa. As aprovadas são usadas nas fases do mapa (CITY, em levels.js).
+// Cada fase de teste é uma linha de L e não mexe em moedas nem cartas. Regra da casa: o Coelho está em todas, sempre com pontos e jackpot.
 // O motor (game.js) só chama este arquivo quando S.x existe.
 window.Mecs = (() => {
   const Y = (y) => 10 + (y - 10) * 1.18;   // mesma escala das mesas de levels.js. Toda mesa tem o Coelho (v): ele é a mecânica raiz
@@ -84,7 +84,13 @@ window.Mecs = (() => {
     { g: 'Diamante solto', id: 'alvo', name: 'Difícil, alvo aceso', t: ['pedra/garimpo #y3'], st: 2, how: 'Uma bola só. Após 15 segundos sem diamante, um alvo acende na lateral. Só ele solta o próximo.', loose: 'alvo', balls: 1 }
   ];
   const find = (id) => L.find((q) => q.id === id);
-  const plan = (q) => q.t.map((c, i) => { const p = Levels.parse(c, 'bloco'); return { ...p, st: (q.sts || [])[i] ?? q.st, seed: 7000 + L.indexOf(q) * 10 + i, deep: 0.35 }; });
+  const plan = (q) => { const [a, ...floors] = tables(q); return [{ ...a, floors, x: q }]; }, tables = (q) => q.t.map((c, i) => { const p = Levels.parse(c, 'bloco'); return { ...p, st: (q.sts || [])[i] ?? q.st, seed: 7000 + L.indexOf(q) * 10 + i, deep: 0.35 }; });
+
+  // O que a fase pede, em ícones: diamantes de todos os andares e o objetivo da mecânica.
+  const AIM = { pets: [() => Cards.sprite(6), 'bicho', 'bichos'], goal: [() => './assets/x-goal.svg', 'gol', 'gols'], boss: [() => './assets/x-boss.svg', 'golpe no chefe', 'golpes no chefe'] };
+  const needs = (r) => { const L = [r, ...(r.floors || [])].flatMap((z) => z.need), a = r.x && AIM[r.x.obj]; return `<span class="needs">${a ? `<span aria-label="${r.x.n} ${a[r.x.n > 1 ? 2 : 1]}"><img class="gem" src="${a[0]()}" alt="" /><b>${r.x.n}</b></span>` : ''}${L.map((q) => `<span aria-label="${Gems.say(q.c, q.n)}">${Gems.svg(q.c)}<b>${q.n}</b></span>`).join('')}</span>`; };
+  // Quanto falta, em palavras: "1 bicho e 2 diamantes".
+  const left = (S) => { const g = S.goals.reduce((a, q) => a + q.n - q.got, 0), n = S.x && S.x.need ? S.x.need - S.x.got : 0, a = S.x && AIM[S.x.q.obj]; return [n && `${n} ${a ? a[n > 1 ? 2 : 1] : n > 1 ? 'objetivos' : 'objetivo'}`, g && `${g} diamante${g > 1 ? 's' : ''}`].filter(Boolean).join(' e '); };
 
   // ---------- Motor ----------
   // G: o que as peças usam (API de game.js). H: o que só estas fases precisam do núcleo.
@@ -124,11 +130,11 @@ window.Mecs = (() => {
 
     // ---------- Montagem ----------
     function setup(S) {
-      const q = S.x.q, x = S.x; Object.assign(x, { floor: 0, floors: [], things: [], gate: 0, t: 0, need: 0, got: 0, why: '', shots: q.shots || 0, lives: 3, lit: null, snap: null, slide: 0, open: {}, back: 0.5, pend: 1, was: 0, enterT: 0, owed: 0, owedT: 0, boost: 1, hops: 0, gust: null, puff: 0 });
-      for (const k of (q.set || '').split(' ').filter(Boolean)) x.things.push(...SETS[k]());
-      const n = S.plan.length;
-      for (let i = n - 1; i >= 0; i--) { const p = S.plan[i]; H.M.init(S, p); x.floors[i] = { p, blocks: S.blocks, tab: H.TAB.make(p) }; }
-      S.goals = S.plan.flatMap((p) => p.need).map((z) => ({ ...z, got: 0 })); enter(S, q.from || 0);
+      const q = S.x.q, x = S.x; Object.assign(x, { floor: 0, floors: [], things: [], gate: 0, t: 0, need: 0, got: 0, why: '', shots: q.shots || 0, lives: 3, lit: null, snap: null, slide: 0, open: {}, back: 0.5, pend: 1, was: 0, enterT: 0, owed: 0, owedT: 0, boost: 1, hops: q.hops || 0, gust: null, puff: 0 });
+      for (const k of (q.set || '').split(' ').filter(Boolean)) x.things.push(...SETS[k]().map((o) => ({ ...o, f: q.on || 0 })));   // on: andar em que as peças ficam
+      const n = x.plan.length; x.been = {};
+      for (let i = n - 1; i >= 0; i--) { const p = x.plan[i]; H.M.init(S, p); x.floors[i] = { p, blocks: S.blocks, tab: H.TAB.make(p) }; }
+      S.goals = x.plan.flatMap((p) => p.need).map((z) => ({ ...z, got: 0 })); enter(S, q.from || 0);
       const B = S.blocks; if (q.fire) for (const p of B) p.cold = true; if (q.id === 'chave') for (const p of x.floors[0].blocks) p.lock = true;
       if (q.tint) {   // cada grupo (ou cada metade de um grupo só) com a sua cor, e dois diamantes dela
         const one = new Set(B.map((p) => p.n)).size === 1, max = Math.max(...B.map((p) => p.c));
@@ -137,10 +143,10 @@ window.Mecs = (() => {
       }
       if (OBJ[q.obj]) OBJ[q.obj].setup(S, x);
       if (q.balls) S.ballsLeft = q.balls - 1;
-      S.marks = [3000, 8000, 16000];
+      if (S.lab) S.marks = [3000, 8000, 16000];
     }
     function enter(S, i) {
-      const x = S.x, F = x.floors[i]; x.floor = i; S.blocks = F.blocks; S.tab = F.tab; S.v = F.p.v; [VAULT.x, VAULT.y] = F.p.v; S.later = []; S.theme = F.p.st;
+      const x = S.x, F = x.floors[i]; x.floor = i; x.been[i] = true; S.blocks = F.blocks; S.tab = F.tab; S.v = F.p.v; [VAULT.x, VAULT.y] = F.p.v; S.later = []; S.theme = F.p.st; S.tone = x.q.tones ? x.q.tones[i] : S.theme;
       for (const f of F.tab.flips) { f.on = false; f.a = 0.46; }
     }
     // Troca de andar: a tela inteira desliza e a bola continua viva na tela nova, com outros flippers.
@@ -159,10 +165,16 @@ window.Mecs = (() => {
     }
 
     // ---------- Objetivos ----------
-    const tick = (S, x, X, y, pts = 500) => { if (S.over || S.endT || S.won) return; x.got++; S.dry = 0; G.hit(pts, X, y, true); G.ring(X, y, 70, '#ffe98a'); G.glow(X, y, 80, '#ffe98a'); G.sparks(X, y, '#ffe98a', 14, 280, true); G.gem(Math.min(10, x.got)); H.pop(); if (x.got >= x.need) { S.over = 0.7; S.slow = 0.7; S.endJack = S.open; } };   // o jackpot aberto ainda é pago antes do fim, como no mapa
+    const tick = (S, x, X, y, pts = 500) => { if (S.over || S.endT || S.won) return; x.got++; S.dry = 0; G.hit(pts, X, y, true); G.ring(X, y, 70, '#ffe98a'); G.glow(X, y, 80, '#ffe98a'); G.sparks(X, y, '#ffe98a', 14, 280, true); G.gem(Math.min(10, x.got)); H.pop(); if (!H.missing()) { S.over = 0.7; S.slow = 0.7; S.loose = null; if (S.act < S.rounds - 1) S.open = false; else S.endJack = S.open; } };   // o jackpot aberto ainda é pago antes do fim, como no mapa
     const OBJ = {
       pets: {
-        setup(S, x) { x.need = 3; x.icon = `<img class="gem" src="${Cards.sprite(6)}" alt="" />`; [6, 12, 18].forEach((i, n) => { const p = S.blocks.find((z) => z.n === n && z.r === 0); p.pet = i; petPic(i); }); },
+        setup(S, x) {
+          x.need = x.q.n || 3; x.icon = `<img class="gem" src="${Cards.sprite(6)}" alt="" />`;
+          (x.q.at || [[0], [1], [2]]).forEach(([n, c], k) => {
+            const p = S.blocks.find((z) => z.n === n && z.r === 0 && (c == null || z.c % 20 === c)), i = [6, 12, 18][k % 3];
+            if (p.gem >= 0) { const z = S.blocks.find((o) => o !== p && o.gem < 0 && o.kind === 'n' && o.r > 0); if (z) z.gem = p.gem; p.gem = -1; } Object.assign(p, { pet: i, kind: 'n', lock: false, hp: 1, max: 1 }); petPic(i);
+          });
+        },
         step(S, x) { for (const p of S.blocks) if (p.pet != null && !p.out && !p.fall && !S.blocks.some((z) => !z.out && z.c === p.c && z.r > p.r)) { p.out = true; x.fly = { pet: p.pet, x: p.x, y: p.y, t: 0 }; G.word('Salvo!', 200, 500, 40, '#7dffb0'); tick(S, x, p.x, p.y, 1000); } },
         targets: (S) => S.blocks.filter((p) => p.pet != null && !p.out).map((p) => S.blocks.filter((z) => !z.out && z.c === p.c && z.pet == null).sort((a, b) => b.r - a.r)[0]).filter(Boolean)
       },
@@ -206,7 +218,7 @@ window.Mecs = (() => {
         hud: (S, x) => x.seq.map((c, i) => `<span class="need${i < x.pos ? ' ok' : ''}${i === x.pos ? ' now' : ''}">${Gems.svg(c)}</span>`).join('') + `<b class="tot">${x.got}/${x.need}</b>`
       },
       boss: {
-        setup(S, x) { x.need = 4; x.b = { x: 200, y: 160, r: 40, hit: 0, cd: 0, a: Math.PI / 2, to: Math.PI / 2, turn: 5, wall: 0, next: 9, t: 0 }; },
+        setup(S, x) { x.need = x.q.n || 4; x.b = { x: 200, y: 160, r: 40, hit: 0, cd: 0, a: Math.PI / 2, to: Math.PI / 2, turn: 5, wall: 0, next: 9, t: 0 }; },
         step(S, x, g) {
           const o = x.b; o.t += g; o.x = 200 + Math.sin(o.t * 0.55) * 78; o.hit = Math.max(0, o.hit - g * 3); o.cd = Math.max(0, o.cd - g); o.a += (o.to - o.a) * Math.min(1, g * 5);
           if ((o.turn -= g) <= 0) this.spin(o);
@@ -218,9 +230,9 @@ window.Mecs = (() => {
           for (const s of this.walls(x)) if (wall(b, s)) G.sfx('door');
           const o = x.b, a = Math.atan2(b.y - o.y, b.x - o.x); if (!G.circle(b, o, 0.6, 330) || o.cd > 0) return; o.cd = 0.3;
           const off = Math.abs(Math.atan2(Math.sin(a - o.a), Math.cos(a - o.a)));
-          if (off < 1) { o.hit = 1; G.punch(3.5, 0.04); G.burst(b.x, b.y, '#ff5a7a', 20); G.fx('bomb'); G.word('Acertou!', 200, 500, 34, '#ffe98a'); tick(S, x, b.x, b.y, 600); this.spin(o); } else { G.fx('steel'); G.sparks(b.x, b.y, '#cfe4ff', 8, 220); G.hit(20, b.x, b.y, true); }
+          if (off < 1 || x.q.any) { o.hit = 1; G.punch(3.5, 0.04); G.burst(b.x, b.y, '#ff5a7a', 20); G.fx('bomb'); G.word('Acertou!', 200, 500, 34, '#ffe98a'); tick(S, x, b.x, b.y, 600); this.spin(o); } else { G.fx('steel'); G.sparks(b.x, b.y, '#cfe4ff', 8, 220); G.hit(20, b.x, b.y, true); }
         },
-        targets: (S, x) => [{ x: x.b.x + Math.cos(x.b.a) * 40, y: x.b.y + Math.sin(x.b.a) * 40 }],
+        targets: (S, x) => (x.q.any ? [x.b] : [{ x: x.b.x + Math.cos(x.b.a) * 40, y: x.b.y + Math.sin(x.b.a) * 40 }]),   // any: qualquer batida vale (chefe da Cidade)
         hud: (S, x) => chip(pic('x-boss.svg'), x.need - x.got)
       },
       raid: {
@@ -254,8 +266,8 @@ window.Mecs = (() => {
         hud: (S, x) => chip(rabbit, `${x.got}/${x.need}`)
       },
       goal: {
-        setup(S, x) { x.need = 3; x.net = 0; x.cd2 = 0; x.walk = 0; },
-        step(S, x, g) { x.net = Math.max(0, x.net - g * 1.6); x.cd2 -= g; x.walk += g * (1.1 + x.got * 0.35); VAULT.x = 200 + Math.sin(x.walk) * 70; },
+        setup(S, x) { x.need = x.q.n || 3; x.net = 0; x.cd2 = 0; x.walk = 0; },
+        step(S, x, g) { x.net = Math.max(0, x.net - g * 1.6); x.cd2 -= g; x.walk += g * (1.1 + x.got * 0.35) * (x.q.pace || 1); VAULT.x = 200 + Math.sin(x.walk) * 70; },
         ball(S, x, b) { if (b.y < 36 && Math.abs(b.x - 200) < 94 && b.vy < 0 && !b.up && x.cd2 <= 0) { x.cd2 = 1.2; x.net = 1; b.vy = 160; b.vx *= 0.3; G.coinPop(b.x, b.y, 18); G.punch(3.5, 0.05); G.fx('key'); G.word('GOL!', 200, 330, 70, '#ffe98a'); tick(S, x, b.x, b.y, 1000); } },
         targets: () => [{ x: VAULT.x > 200 ? 125 : 275, y: 30 }],
         hud: (S, x) => chip(pic('x-goal.svg'), `${x.got}/${x.need}`)
@@ -449,7 +461,7 @@ window.Mecs = (() => {
       if (x.b) {
         const o = x.b, k = 1 + o.hit * 0.12; for (const s of obj(x).walls(x)) bar(g, s, true, 0);
         G.disc(g, o.x, o.y + 9, o.r + 3, 'rgba(6,1,18,.45)'); put(g, 'x-boss', o.x, o.y, o.r * 2.24, o.r * 2.24, k); if (o.hit > 0.3) { g.globalAlpha = o.hit * 0.5; G.disc(g, o.x, o.y, o.r, '#fff'); g.globalAlpha = 1; }
-        for (const [w, c] of [[15, INK], [10, '#ff3d62'], [4, '#ffd0da']]) { g.lineCap = 'round'; g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(o.x, o.y, o.r + 4 + Math.sin(time * 8) * 1.5, o.a - 0.8, o.a + 0.8); g.stroke(); }
+        if (!q.any) for (const [w, c] of [[15, INK], [10, '#ff3d62'], [4, '#ffd0da']]) { g.lineCap = 'round'; g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(o.x, o.y, o.r + 4 + Math.sin(time * 8) * 1.5, o.a - 0.8, o.a + 0.8); g.stroke(); }
         const w = 120, X = o.x - w / 2, y = o.y - o.r - 22; g.fillStyle = INK; g.beginPath(); g.roundRect(X - 3, y - 3, w + 6, 14, 7); g.fill(); g.fillStyle = '#ff3d62'; g.beginPath(); g.roundRect(X, y, Math.max(8, w * (1 - x.got / x.need)), 8, 4); g.fill();
       }
       if (x.pins) for (const p of [...x.pins].sort((a, b) => a.y - b.y)) { if (p.t >= 1) continue; G.disc(g, p.x, p.y + 6, 12, 'rgba(6,1,18,.4)'); g.save(); g.translate(p.x, p.y - 4); g.globalAlpha = 1 - p.t ** 2; g.rotate((p.vx >= 0 ? 1 : -1) * p.t * 1.9); put(g, 'x-pin', 0, 0, 44); g.restore(); }
@@ -470,7 +482,7 @@ window.Mecs = (() => {
       if (x.gust) { const u = x.gust; g.lineCap = 'round'; g.strokeStyle = '#e4f8ff'; for (let i = 0; i < 6; i++) { const y = u.y - 55 + i * 22, X = 200 + u.d * ((1 - u.t) * 260 - 150 + (i % 3) * 40); g.globalAlpha = u.t * 0.7; g.lineWidth = 3.5; g.beginPath(); g.moveTo(X - 34, y); g.quadraticCurveTo(X, y - 7, X + 34, y); g.stroke(); } g.globalAlpha = 1; }
       if (q.map && below(S)) text(g, `▼ ${nameOf(x, next(x, 0, -1))}`, 200, 712, 17, '#ffd0a8');
       if (x.floors.length > 1 && !q.map) {   // em que andar a bola está, e para onde ela cai
-        for (let i = 0; i < x.floors.length; i++) { const y = 330 - i * 31, on = i === x.floor; G.disc(g, 374, y, 15, INK); G.disc(g, 374, y, 12.5, on ? '#ffe05a' : '#6a4a94'); g.font = '700 17px Fredoka, sans-serif'; g.textAlign = 'center'; g.fillStyle = on ? INK : '#e6d8ff'; g.fillText(q.from ? ['S', 'T'][i] : i + 1, 374, y + 6); }
+        for (let i = 0; i < x.floors.length; i++) { const y = 440 - i * 31, on = i === x.floor; G.disc(g, 374, y, 15, INK); G.disc(g, 374, y, 12.5, on ? '#ffe05a' : '#6a4a94'); g.font = '700 17px Fredoka, sans-serif'; g.textAlign = 'center'; g.fillStyle = on ? INK : '#e6d8ff'; g.fillText(q.from ? ['S', 'T'][i] : i + 1, 374, y + 6); }
         if (x.floor > 0) text(g, `▼ ${nameOf(x, x.floor - 1)}`, 200, 712, 17, '#ffd0a8');
       }
     }
@@ -480,8 +492,8 @@ window.Mecs = (() => {
       return `<svg class="rooms" viewBox="0 0 ${w * l + 2} ${h * k + 2}" width="${w * l + 2}" height="${h * k + 2}" role="img" aria-label="${nameOf(x, x.floor)}">${M.map(([c, r], i) => `<rect x="${c * l + 2}" y="${(h - 1 - r) * k + 2}" width="${l - 2}" height="${k - 2}" rx="3" fill="${i === x.floor ? '#ffc21a' : cleared(S, i) ? '#2fbf6b' : '#cdb8e6'}" stroke="#24073d" stroke-width="2"/>`).join('')}</svg>`;
     }
     function hud(S) {
-      const x = S.x, o = obj(x); let h = o ? (o.hud ? o.hud(S, x) : chip(x.icon, `${x.got}/${x.need}`)) : S.goals.filter((z) => !q0(x) || S.blocks.some((p) => p.gem === z.c)).map((q) => `<span class="need${q.got >= q.n ? ' ok' : ''}">${Gems.svg(q.c)}<b>${q.got >= q.n ? '✓' : q.n - q.got}</b></span>`).join('');
-      if (x.q.shots) h += chip(pic('x-shot.svg'), x.shots); if (x.boost > 1) h += `<b class="tot">pontos x${x.boost}</b>`; return h + (x.q.map ? plan2(S) : '');
+      const x = S.x, o = obj(x), gems = () => S.goals.filter((z) => !q0(x) || S.blocks.some((p) => p.gem === z.c)).map((q) => `<span class="need${q.got >= q.n ? ' ok' : ''}">${Gems.svg(q.c)}<b>${q.got >= q.n ? '✓' : q.n - q.got}</b></span>`).join('');
+      let h = o ? (o.hud ? o.hud(S, x) : chip(x.icon, `${x.got}/${x.need}`)) + gems() : gems(); if (x.q.shots) h += chip(pic('x-shot.svg'), x.shots); if (x.boost > 1) h += `<b class="tot">pontos x${x.boost}</b>`; return h + (x.q.map ? plan2(S) : '');
     }
     // Laje entre as duas telas durante a troca de andar.
     function slab(S, g) {
@@ -490,7 +502,9 @@ window.Mecs = (() => {
     // Corpos dos objetivos, para o visor de colisão.
     const objects = (x) => [...(x.b ? [['c', x.b.x, x.b.y, x.b.r], ...OBJ.boss.walls(x).map((s) => ['l', ...s, 9])] : []), ...(x.orbs || []).map((o) => ['c', o.x, o.y, o.r]), ...(x.spots ? [['c', ...x.spots[x.at], 24]] : []), ...(x.car ? [['r', x.car.x, x.car.y, 60, 34]] : []), ...(x.pins || []).filter((p) => !p.d).map((p) => ['c', p.x, p.y, 11]), ...(x.foes || []).map((o) => ['c', o.x, o.y, o.big ? 20 : 15])];
     const shapes = (S) => here(S.x).flatMap((o) => (o.k === 'bar' ? ((o.door ? !o.open : S.x.gate === o.on) ? [['l', ...o.s, 9]] : []) : [['c', o.x, o.y, { sw: 19 }[o.k] || 3]])).concat(objects(S.x));
-    return { shapes, slab, below, setup, step, vfx, drain, carry, ball, vault, targets, press, lost, win, under, over, onBall, hud };
+    // O último diamante só se solta sozinho depois de o jogador usar a mecânica: pegou o primeiro, e já esteve no andar do que falta.
+    const canFree = (S) => { const x = S.x, q = S.goals.find((z) => z.got < z.n); if (!q) return false; if (S.lab || x.q.soft) return true; const i = x.plan.findIndex((p) => p.need.some((z) => z.c === q.c)); return !!x.been[i] && (x.plan.length > 1 || S.goals.some((z) => z.got)); };
+    return { canFree, shapes, slab, below, setup, step, vfx, drain, carry, ball, vault, targets, press, lost, win, under, over, onBall, hud };
   }
-  return { L, find, plan, run };
+  return { L, find, plan, needs, left, run };
 })();

@@ -598,14 +598,9 @@ section p { text-align: left; }
 .zone header p { text-align: center; font-size: 14px; font-weight: 600; line-height: 1.25; color: var(--soft); }
 .zone header .lk { width: 19px; height: 19px; margin-right: 4px; vertical-align: -3px; }
 
-.zone figure { position: absolute; width: 98px; margin-left: -49px; text-align: center; opacity: .62; filter: grayscale(.82); }
-.zone figure img {
-  width: 100%; aspect-ratio: 1; object-fit: cover; display: block;
-  border-radius: 24px; border: 4px solid var(--gold);
-  box-shadow: 0 0 0 2.5px var(--ink), inset 0 2px 0 rgba(255, 255, 255, .45), 0 6px 12px rgba(14, 2, 30, .5);
-}
+.zone figure { position: absolute; width: 98px; margin-left: -49px; text-align: center; }
+.zone figure .pic { width: 86px; height: 86px; margin: 0 auto; border-width: 7px; box-shadow: 0 6px 12px rgba(14, 2, 30, .5); } .zone figure .pic b { font-size: 38px; }
 .zone figcaption { font-size: 13px; font-weight: 700; line-height: 1.1; margin-top: 4px; color: #fff8dc; text-shadow: var(--outline); }
-.zone .up { opacity: 1; filter: none; }
 
 .node {
   position: absolute; width: 62px; height: 62px; margin-left: -31px; border-radius: 50%;
@@ -779,7 +774,7 @@ details { font-size: 14px; } summary { cursor: pointer; padding: 6px; } details 
 }
 @media (max-width: 350px) {
   .jump button { font-size: 11.5px; }
-  .zone figure { width: 80px; margin-left: -40px; }
+  .zone figure { width: 80px; margin-left: -40px; } .zone figure .pic { width: 74px; height: 74px; }
   #acts { gap: 4px; }
   .goal { padding: 0 7px; }
   #ready strong { font-size: 22px; }
@@ -822,19 +817,18 @@ details { font-size: 14px; } summary { cursor: pointer; padding: 6px; } details 
 .mlist em.v0 { background: #f7cfc8; color: #8e1d10; }
 #acts .rooms { display: block; flex: none; }
 
-/* ---------- Fortuna ---------- */
+/* ---------- Quadros ---------- */
 .fort { gap: 8px; padding: 12px 11px; }
 .fort .jump button { padding-left: 1px; padding-right: 1px; white-space: nowrap; } .fort .jump .lk { width: 12px; height: 12px; margin-right: 1px; }
 .fname { display: flex; justify-content: space-between; align-items: baseline; font-size: 20px; line-height: 1.1; color: var(--text); text-align: left; padding: 0 3px; } .fname small { font-size: 14px; font-weight: 600; color: var(--soft); }
-.flevel { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; padding: 0 2px; } .flevel i { height: 9px; border-radius: 3px; background: #d9c491; box-shadow: inset 0 0 0 1px rgba(70, 30, 0, .3); } .flevel .on { background: linear-gradient(180deg, #ffe272, #e8960f); box-shadow: inset 0 0 0 1px #8a4a06; } .flevel i:nth-child(5n):not(:last-child) { margin-right: 3px; }
-.fview { position: relative; width: min(100%, calc(100dvh - 426px)); min-width: 208px; aspect-ratio: 1; margin: 0 auto; border-radius: 18px; border: 4px solid var(--gold); box-shadow: 0 0 0 2.5px var(--ink); background: #164690; overflow: hidden; }
+.fview { position: relative; width: min(100%, calc(100dvh - 452px)); min-width: 208px; aspect-ratio: 1; margin: 0 auto; border-radius: 6px; border: 13px solid; border-image: linear-gradient(135deg, #ffe9a0, #c9821a 28%, #7a3c06 50%, #e0a02c 72%, #fff0b8) 1; outline: 2.5px solid var(--ink); box-shadow: inset 0 0 0 2.5px var(--ink), 0 9px 16px rgba(40, 12, 0, .38); background: #150923; }
 .fview canvas { display: block; width: 100%; height: 100%; }
-.fview > b { position: absolute; left: 8px; top: 7px; padding: 2px 10px; border-radius: 10px; font-size: 15px; background: rgba(36, 7, 61, .82); color: #fff8dc; }
 .fview.shut canvas { filter: brightness(.55); } .fview > .lk { position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; transform: translate(-50%, -50%); }
 .fview em { position: absolute; transform: translate(-50%, -50%); padding: 3px 12px; border-radius: 12px; font-style: normal; font-weight: 700; font-size: 17px; white-space: nowrap; background: var(--metal); border: 2px solid var(--ink); color: #3a1404; animation: fnew 1.5s both; pointer-events: none; }
 @keyframes fnew { 0% { opacity: 0; scale: .5; } 14% { opacity: 1; scale: 1.12; } 24%, 75% { opacity: 1; scale: 1; } 100% { opacity: 0; translate: 0 -16px; } }
 .fsets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .fsets button { display: grid; justify-items: center; gap: 2px; padding: 3px 0; border-radius: 12px; background: none; border: 2px solid transparent; color: var(--text); opacity: 1; }
-.card .fsets img { width: 46px; height: 46px; border-radius: 11px; border: 2px solid var(--gold); box-shadow: 0 0 0 1.5px var(--ink); filter: grayscale(1) brightness(.75) sepia(1) hue-rotate(180deg) saturate(2.4); margin: 0; } .card .fsets .ok img { filter: none; }
+.pic { display: grid; place-items: center; width: 48px; height: 48px; border: 4px solid; border-image: linear-gradient(135deg, #ffe9a0, #b8730f 45%, #7a3c06 55%, #ffe08a) 1; outline: 1.5px solid var(--ink); background: radial-gradient(circle at 50% 40%, #3a2656, #150923); } .pic b { font-size: 21px; line-height: 1; color: #a98fce; } .card .pic img, .pic img { display: block; width: 100%; height: 100%; object-fit: cover; border: 0; border-radius: 0; box-shadow: none; margin: 0; filter: none; }
+.wall { display: grid; gap: 7px; } .wall h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0; font-size: 18px; } .wall h2 .lk { width: 15px; height: 15px; align-self: center; } .wall h2 small { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--soft); } .wall .fsets button { opacity: 1; } .wall .pic { width: 58px; height: 58px; }
 .fsets small { font-size: 12px; font-weight: 700; line-height: 1.1; } .fsets .sel { background: #fff3cf; border-color: var(--gold); }
 .fort .primary, .fort .ghost { margin: 0; } .primary small .ic { width: 17px; height: 17px; vertical-align: -3px; margin-right: 3px; }
 .fdone .fview { width: min(100%, calc(100dvh - 400px)); } .fdone:has(.fgift) .fview { width: min(100%, calc(100dvh - 480px)); min-width: 160px; } .fdone p b { display: block; font-size: 25px; line-height: 1.15; color: #541894; }
@@ -849,7 +843,7 @@ details { font-size: 14px; } summary { cursor: pointer; padding: 6px; } details 
 .card .items img { width: 38px; height: 38px; border: 0; border-radius: 0; box-shadow: none; margin: 0; } .items small { display: block; margin-top: 3px; font-size: 12px; font-weight: 600; color: var(--soft); white-space: nowrap; } .card .items small img { width: 13px; height: 13px; vertical-align: -2px; margin-right: 2px; }
 .items .sel { background: linear-gradient(180deg, #fff2be, #ffd978); border-color: #d6850e; }
 
-/* Próxima obra da Fortuna e personagem novo, no fim da fase */
+/* Próxima parte do quadro e personagem novo, no fim da fase */
 .nudge { display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 10px; width: 100%; padding: 8px 12px 8px 8px; border-radius: 15px; background: var(--panel); border: 2px solid var(--hair); text-align: left; color: var(--soft); font-size: 14px; }
 .nudge img { width: 58px; height: 58px; object-fit: cover; border-radius: 13px; } .nudge .face { width: 54px; height: 54px; border-radius: 50%; border: 3px solid var(--gold); }
 .nudge span { display: grid; gap: 2px; } .nudge b { font-size: 16px; color: var(--text); }
@@ -881,3 +875,7 @@ details { font-size: 14px; } summary { cursor: pointer; padding: 6px; } details 
 .deck button { background: none; padding: 0; opacity: 1; }
 .big2 { width: min(190px, 30dvh); margin: 0 auto; } .end .big2 { width: min(170px, 23dvh); } .big2.zoom { width: min(250px, 66vw, 42dvh); }
 @media (max-width: 400px) { nav { gap: 2px; padding-left: 4px; padding-right: 4px; } nav button { font-size: 11.5px; } }
+
+/* Mapa: selo da fase que traz mecânica nova. Fim de fase: o que vem depois */
+.node em { position: absolute; left: 50%; top: -15px; transform: translateX(-50%); padding: 1px 8px; border-radius: 9px; font-style: normal; font-size: 12px; font-weight: 700; line-height: 1.3; color: #fff; background: #c2143f; border: 2px solid var(--ink); }
+.ahead { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px; border-radius: 14px; background: #2b1147; color: #ffe98a; font-size: 16px; } .card .ahead img { width: 74px; height: 38px; object-fit: contain; border: 0; border-radius: 0; box-shadow: none; margin: 0; filter: brightness(0) drop-shadow(0 0 4px #b98aff) drop-shadow(0 0 2px #e2ccff); }
