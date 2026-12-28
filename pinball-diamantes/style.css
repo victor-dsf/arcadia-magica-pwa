@@ -274,74 +274,75 @@ button:focus-visible, summary:focus-visible { outline: 3px solid var(--gold-hi);
 .built { justify-self: center; padding: 4px 14px; border-radius: 12px; background: var(--metal); border: 2px solid var(--gold-rim); font-weight: 700; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75); }
 .aim { font-weight: 700; color: #0c7838; }
 
-/* ---------- Palco 3D Full-Bleed (Gabinete Telefoto Sem Distorção) e Banner ---------- */
+/* ---------- Palco 3D (Gabinete Inclinado com Trilhos Laterais de Lançamento) e Banner ---------- */
 #stage {
   position: relative; flex: 1; min-height: 0; touch-action: none;
   margin: 0 -7px;
   display: grid; place-items: center; overflow: hidden;
 }
 html.cam3d #stage {
-  perspective: 1600px;
-  perspective-origin: 50% 14%;
+  perspective: 760px;
+  perspective-origin: 50% 10%;
 }
 html.cam3d #stage::before {
   content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
   background:
-    radial-gradient(ellipse 86% 36% at 50% 0%, rgba(255, 224, 130, .18), transparent 70%),
-    linear-gradient(180deg, rgba(10, 2, 26, .20) 0%, rgba(10, 2, 26, 0) 22%, rgba(8, 2, 22, .36) 100%);
+    radial-gradient(ellipse 76% 42% at 50% 0%, rgba(255, 224, 130, .20), transparent 68%),
+    radial-gradient(ellipse 52% 60% at 8% 32%, rgba(168, 72, 255, .14), transparent 65%),
+    radial-gradient(ellipse 52% 60% at 92% 32%, rgba(168, 72, 255, .14), transparent 65%),
+    linear-gradient(180deg, rgba(10, 2, 26, .26) 0%, rgba(10, 2, 26, 0) 26%, rgba(8, 2, 22, .42) 100%);
 }
 .cabinet {
   position: relative; z-index: 1;
-  border-radius: 22px;
+  border-radius: 26px;
   transform-style: preserve-3d;
-  transition: transform .32s cubic-bezier(.2, .9, .3, 1);
+  transition: transform .35s cubic-bezier(.2, .9, .3, 1);
 }
 html.cam3d .cabinet {
-  position: absolute; left: 50%; bottom: 14px;
+  position: absolute; left: 50%; bottom: 20px;
   transform-origin: 50% 100%;
-  transform: translateX(-50%) rotateX(6.5deg) scaleY(var(--sy, 1));
+  transform: translateX(-50%) rotateX(17.5deg) scaleY(var(--sy, 1.08));
 }
 #cv {
   position: relative; z-index: 1; touch-action: none; display: block;
-  border-radius: 22px;
-  filter: drop-shadow(0 8px 18px rgba(8, 2, 22, .62));
+  filter: drop-shadow(0 8px 18px rgba(8, 2, 22, .58));
 }
 html.cam3d #cv {
   filter: none;
-  box-shadow: 0 0 0 2px var(--ink), inset 0 1.5px 0 rgba(255, 250, 210, .44);
 }
 .cab-lip, .cab-glass { display: none; pointer-events: none; }
 html.cam3d .cab-lip {
   display: block;
-  position: absolute; left: -3px; right: -3px; top: 0; bottom: 0; z-index: 0;
-  border-radius: 24px;
-  background: linear-gradient(180deg, #541894 0%, #370c68 48%, #210540 82%, #130228 100%);
-  border: 2.5px solid var(--gold-deep);
-  border-bottom: 4px solid var(--gold);
-  transform: translateY(13px);
+  position: absolute; inset: 0; z-index: 0;
+  border-radius: 26px;
+  background: linear-gradient(180deg, #541894 0%, #360b66 42%, #220542 78%, #15032b 100%);
+  border: 3px solid var(--gold-deep);
+  border-bottom: 4.5px solid var(--gold);
+  transform: translateY(18px) scaleX(0.996);
   box-shadow:
-    inset 0 -2.5px 0 rgba(255, 238, 155, .52),
-    inset 0 4px 10px rgba(10, 2, 24, .58),
-    0 2.5px 0 var(--ink),
-    0 12px 22px rgba(4, 1, 14, .82);
+    inset 0 -3px 0 rgba(255, 238, 155, .55),
+    inset 0 4px 10px rgba(10, 2, 24, .6),
+    0 3px 0 var(--ink),
+    0 16px 26px rgba(4, 1, 14, .86),
+    0 8px 14px rgba(8, 2, 22, .68);
 }
 html.cam3d .cab-lip::after {
   content: '';
-  position: absolute; left: 20px; right: 20px; bottom: 4px; height: 2px; border-radius: 2px;
-  background: linear-gradient(90deg, transparent, rgba(255, 244, 185, .82) 18%, rgba(255, 244, 185, .82) 82%, transparent);
+  position: absolute; left: 24px; right: 24px; bottom: 5px; height: 2.5px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 244, 185, .85) 18%, rgba(255, 244, 185, .85) 82%, transparent);
 }
 html.cam3d .cab-glass {
   display: block;
   position: absolute; inset: 3px; z-index: 2;
-  border-radius: 20px;
-  background: linear-gradient(126deg,
-    rgba(255, 255, 255, .09) 0%,
-    rgba(255, 255, 255, .025) 18%,
-    transparent 35%,
-    transparent 76%,
-    rgba(255, 238, 180, .05) 91%,
-    rgba(255, 255, 255, .09) 100%);
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .26), inset 0 -2px 6px rgba(12, 2, 26, .28);
+  border-radius: 24px;
+  background: linear-gradient(124deg,
+    rgba(255, 255, 255, .11) 0%,
+    rgba(255, 255, 255, .03) 19%,
+    transparent 36%,
+    transparent 74%,
+    rgba(255, 238, 180, .055) 90%,
+    rgba(255, 255, 255, .10) 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .28), inset 0 -3px 8px rgba(12, 2, 26, .32);
 }
 #banner {
   position: absolute; left: 0; right: 0; top: 5.5%; z-index: 4; text-align: center;

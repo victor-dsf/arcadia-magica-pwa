@@ -1,7 +1,7 @@
 // Pinball Diamantes: núcleo (pinball, cofre, fases). Peças: blocks.js. Fases: levels.js. Economia: meta.js. Telas: screens.js.
 (() => {
   const $ = (id) => document.getElementById(id);
-  const W = 400, H = 720, R = 7.5, TAU = Math.PI * 2;
+  const W = 400, H = 720, R = 7.5, PAD = 26, TAU = Math.PI * 2;
   const VAULT = { x: 200, y: 238, r: 29 };
   const SAVE = 'pinball_diamantes_v1';   // trocar o número zera o progresso de todos
 
@@ -70,7 +70,7 @@
     S = {
       lab, stage: st, theme: st, phase: ph, boss: P.boss, plan: list, rounds: list.length, key: [...new Set(list.map((q) => q.t))].join(' '), prize: P.card, act: 0, score: 0, combo: 0, comboT: 0, mult: 1,
       ballsLeft: lv.balls - 1, balls: [], launchT: 0.7, saveT: 0, time: 0, roundT: 0,
-       goals: [], pot: 0, jacks: 0, meter: 0, need: TUNE.meter[0], extra: 0, over: 0, show: 0, fin: null, loose: null, party: false, rain: 0, win: 0, kick: [0, 0], comet: 0, gun: 0, gunT: 0, stars: 0, starT: 0, starFx: null, marks: Levels.marks(st, ph, hard), hard, gems: 0, broken: 0, fill: 0, open: false, slow: 0, hold: 0, ease: 0, mark: 0, ready: '', readyT: 0, intro: null, tapT: 0, taps: 0, turboT: 0, freeze: 0, endT: 0, won: false,
+       goals: [], pot: 0, jacks: 0, meter: 0, need: TUNE.meter[0], extra: 0, over: 0, show: 0, fin: null, loose: null, party: false, rain: 0, win: 0, kick: [0, 0], comet: 0, gun: 0, gunT: 0, stars: 0, starT: 0, starFx: null, marks: Levels.marks(st, ph, hard), hard, gems: 0, broken: 0, fill: 0, open: false, endJack: false, waitVaultTap: false, waitVaultT: 0, slow: 0, hold: 0, ease: 0, mark: 0, ready: '', readyT: 0, intro: null, tapT: 0, taps: 0, turboT: 0, freeze: 0, endT: 0, won: false,
       caught: false, mega: 0, gem: 0, lv, boost, top: 1, shown: 0, launched: false, cont: hard, first: false, sum: null
     };
     parts = []; floats = []; flying = []; rings = []; bolts = []; words = []; glows = []; zoom = 1; shake = flash = punchT = 0;
@@ -104,18 +104,30 @@
     if (!back) { S.balls.push(b); S.saveT = S.saved ? 0 : TUNE.ballSave; } else { S.balls = [b]; S.saveT = Math.max(S.saveT, 9); if (S.party) S.turboT = TUNE.turbo; }
     S.saved = false; S.party = false; cannon(i, b);
   }
-  // Canhões nos cantos de baixo: surgem quando há bola para lançar e somem depois do tiro.
-  // A bola sobe por cima de tudo, sem tocar em nada, e só entra em jogo quando chega ao topo.
-  const MOUTH = (i) => [i ? 373 : 27, 536], SHOT = [64, -900];
-  const pathAt = (i, t) => [MOUTH(i)[0] + (i ? -1 : 1) * SHOT[0] * t, MOUTH(i)[1] + SHOT[1] * t + TUNE.gravity * t * t / 2];
-  function smoke(x, y, n, up = 40) { for (let k = 0; k < n; k++) parts.push({ x: x + (Math.random() - 0.5) * 18, y: y + (Math.random() - 0.5) * 18, vx: (Math.random() - 0.5) * 120, vy: -up - Math.random() * 60, t: 0, life: 0.4 + Math.random() * 0.35, r: 7 + Math.random() * 7, smoke: true }); }
+  // Trilhos externos laterais de lançamento: a bola sobe pelo tubo de vidro na lateral do gabinete e entra pelo arco superior sem atravessar o mapa.
+  const CHUTE_X = (i) => (i ? W + 13 : -13);
+  const MOUTH = (i) => [CHUTE_X(i), 542];
+  function chuteAt(i, t) {
+    const cx = CHUTE_X(i);
+    if (t <= 0.76) {
+      const u = t / 0.76;
+      return [cx, 542 + (72 - 542) * u];
+    }
+    const u = (t - 0.76) / 0.24, o = 1 - u;
+    const x0 = cx, y0 = 72, x1 = cx, y1 = 14, x2 = i ? 378 : 22, y2 = 6, x3 = i ? 320 : 80, y3 = 22;
+    return [
+      o * o * o * x0 + 3 * o * o * u * x1 + 3 * o * u * u * x2 + u * u * u * x3,
+      o * o * o * y0 + 3 * o * o * u * y1 + 3 * o * u * u * y2 + u * u * u * y3
+    ];
+  }
+  function smoke(x, y, n, up = 40) { for (let k = 0; k < n; k++) parts.push({ x: x + (Math.random() - 0.5) * 14, y: y + (Math.random() - 0.5) * 14, vx: (Math.random() - 0.5) * 80, vy: -up - Math.random() * 60, t: 0, life: 0.4 + Math.random() * 0.35, r: 6 + Math.random() * 6, smoke: true }); }
   function cannon(i, b) {
-    const [x, y] = MOUTH(i), d = i ? -1 : 1; b.x = x; b.y = y; b.vx = d * (SHOT[0] + (Math.random() - 0.5) * 34); b.vy = SHOT[1]; b.trail = []; b.up = true; b.ghost = 0; b.rail = b.hole = null; b.loop = b.still = 0;
-    S.kick[i] = 1; S.comet = 1; S.mark = 0; S.gun = 1; S.gunT = 0.4;
-    for (let k = 0; k < 9; k++) parts.push({ x, y, vx: d * 20 + (Math.random() - 0.5) * 130, vy: -40 - Math.random() * 150, t: 0, life: 0.5 + Math.random() * 0.4, r: 7 + Math.random() * 8, smoke: true });
-    for (let k = 0; k < 22; k++) { const a = -Math.PI / 2 + d * 0.1 + (Math.random() - 0.5) * 1.1, v = 200 + Math.random() * 420; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.3 + Math.random() * 0.4, color: ['#fff', '#ffe98a', '#ffb02e', '#ff5a3d'][k % 4], r: 2 + Math.random() * 3 }); }
-    for (let k = 0; k < 8; k++) parts.push({ x, y, vx: d * 40 + (Math.random() - 0.5) * 240, vy: -160 - Math.random() * 260, t: 0, life: 0.7 + Math.random() * 0.4, coin: true, r: 6 + Math.random() * 4 });
-    rings.push({ x, y, t: 0, r: 80, color: '#ffe47a' }, { x, y, t: 0.25, r: 46, color: '#fff' }); glow(x, y, 76, '#ffcf48'); punch(2.2); word('BUM!', i ? 306 : 94, 470, 40, '#ffe98a'); Sfx.cannon();
+    const [x, y] = MOUTH(i), d = i ? -1 : 1; b.x = x; b.y = y; b.vx = 0; b.vy = -850; b.trail = []; b.up = true; b.chute = { i, t: 0 }; b.ghost = 0; b.rail = b.hole = null; b.loop = b.still = 0;
+    S.kick[i] = 1; S.comet = 1; S.mark = 0; S.gun = 1; S.gunT = 0.45;
+    for (let k = 0; k < 8; k++) parts.push({ x, y, vx: (Math.random() - 0.5) * 60, vy: -60 - Math.random() * 140, t: 0, life: 0.45 + Math.random() * 0.35, r: 6 + Math.random() * 6, smoke: true });
+    for (let k = 0; k < 18; k++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 0.55, v = 220 + Math.random() * 380; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.28 + Math.random() * 0.32, color: ['#fff', '#ffe98a', '#ffb02e', '#ff5a3d'][k % 4], r: 2 + Math.random() * 2.5, spark: true }); }
+    for (let k = 0; k < 6; k++) parts.push({ x: i ? 386 : 14, y: 530, vx: d * 40 + (Math.random() - 0.5) * 140, vy: -150 - Math.random() * 200, t: 0, life: 0.65 + Math.random() * 0.35, coin: true, r: 6 + Math.random() * 3 });
+    rings.push({ x, y, t: 0, r: 64, color: '#ffe47a' }, { x, y, t: 0.2, r: 38, color: '#fff' }); glow(x, y, 70, '#ffcf48'); punch(2.2); word('BUM!', i ? 330 : 70, 470, 38, '#ffe98a'); Sfx.cannon();
   }
 
   // ---------- Pontuação ----------
@@ -175,12 +187,25 @@
     Sfx.gem(Math.min(10, S.goals.reduce((a, q) => a + q.got, 0)));
     const q = S.goals.find((z) => z.c === c && z.got < z.n); hit(q ? 500 : 250, x, y, true); if (!q || S.over) return;
     q.got++; q.pop = true; S.dry = 0; if (S.loose && S.loose.c === c && q.got >= q.n) S.loose = null; const n = missing();
-    if (!n) { S.over = 0.7; S.slow = 0.7; S.open = false; S.loose = null; rings.push({ x, y, t: 0, r: 120, color: '#ffe47a' }); glow(x, y, 130, '#ffe98a'); sparks(x, y, '#ffe98a', 22, 340, true); punch(3.5, 0.04); blink(0.35); Sfx.upgrade(); return; }
+    if (!n) {
+      const keepJack = (S.open || S.fill >= 1) && S.act === S.rounds - 1;
+      S.over = 0.7; S.slow = 0.7; S.loose = null;
+      if (keepJack) { S.endJack = true; S.open = true; banner('Jackpot ativo!'); }
+      else S.open = false;
+      rings.push({ x, y, t: 0, r: 120, color: '#ffe47a' }); glow(x, y, 130, '#ffe98a'); sparks(x, y, '#ffe98a', 22, 340, true); punch(3.5, 0.04); blink(0.35); Sfx.upgrade(); return;
+    }
     if (n === 1 && total() > 2) banner('Último diamante!');
   }
-  // Todos pegos: abre a próxima mesa ou começa o final da fase.
+  // Todos pegos: abre a próxima mesa, resgata Jackpot ativo no Coelho (se houver) ou começa o final da fase.
   function done() {
-    if (S.act < S.rounds - 1) { S.act++; S.held = S.balls[0] || newBall(); S.held.rail = S.held.hole = null; S.balls = [S.held]; S.held.vx = S.held.vy = 0; S.hold = TUNE.hold; round(); banner('Mesa completa!'); word(`Mesa ${S.act + 1} de ${S.rounds}`, 200, 470, 40, '#ffe98a'); blink(0.45); punch(3.2); Sfx.jackpot(); notes(60); return; }
+    if (S.act < S.rounds - 1) { S.act++; S.held = S.balls[0] || newBall(); S.held.rail = S.held.hole = S.held.chute = null; S.balls = [S.held]; S.held.vx = S.held.vy = 0; S.hold = TUNE.hold; round(); banner('Mesa completa!'); word(`Mesa ${S.act + 1} de ${S.rounds}`, 200, 470, 40, '#ffe98a'); blink(0.45); punch(3.2); Sfx.jackpot(); notes(60); return; }
+    if (S.endJack) {
+      S.waitVaultTap = true; S.waitVaultT = 0; S.open = true; S.slow = 0; S.balls = [];
+      S.held = newBall(); S.held.x = VAULT.x; S.held.y = VAULT.y;
+      banner('Jackpot ativo! Toque no Coelho!');
+      rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 120, color: '#ffe47a' }); glow(VAULT.x, VAULT.y, 135, '#ffd854');
+      Sfx.seal(5); return;
+    }
     S.won = true; S.open = false; S.turboT = 0; S.held = null; FIN.start(S); scenery(S.theme, 3, true); blink(0.5); punch(3.5); Sfx.jackpot(); notes(90); coinsOut(65, 380);
   }
   // Ninguém fica preso no último: ele se solta e passeia no meio da mesa, fácil de acertar.
@@ -191,8 +216,8 @@
   function drift(g) {
     const q = S.loose; q.t += g; const x = 200 + Math.sin(q.t * 0.55) * 95, y = 340 + Math.sin(q.t * 0.9) * 62, k = Math.min(1, g * 2.4); q.x += (x - q.x) * k; q.y += (y - q.y) * k;
   }
-  // Chegou ao topo: a partir daqui a bola bate, quebra e pontua.
-  function land(b) { b.up = false; S.comet = 0.35; S.mark = 0.7; rings.push({ x: b.x, y: b.y, t: 0, r: 70, color: '#ffe98a' }); glow(b.x, b.y, 60, '#fff2b0'); sparks(b.x, b.y, '#ffe98a', 8, 200); Sfx.table('lane'); }
+  // Chegou ao topo pelo trilho lateral: a partir daqui a bola entra na mesa, bate, quebra e pontua.
+  function land(b) { b.up = false; b.chute = null; S.comet = 0.35; S.mark = 0.7; rings.push({ x: b.x, y: b.y, t: 0, r: 70, color: '#ffe98a' }); glow(b.x, b.y, 60, '#fff2b0'); sparks(b.x, b.y, '#ffe98a', 10, 220); Sfx.table('lane'); }
   const newBall = () => ({ x: 200, y: 520, vx: 0, vy: 0, trail: [], still: 0, ghost: 0 });
   // Força da carta em uso: raridade + nível.
   const level = (i) => Cards.levelOf(save.own[i] || 0);
@@ -215,7 +240,7 @@
 
   // Bola entrou no cofre: o jogador toca rápido para aumentar o prêmio.
   function enterVault(b) {
-    S.slow = 0; S.open = false; S.tapT = TUNE.tapTime; S.taps = 0; S.held = b; S.pot = 3000 * (S.jacks + 1);
+    S.slow = 0; S.open = false; S.waitVaultTap = false; S.tapT = TUNE.tapTime; S.taps = 0; S.held = b; S.pot = 3000 * (S.jacks + 1);
     b.x = VAULT.x; b.y = VAULT.y; b.vx = b.vy = 0; b.trail = [];
     $('banner').classList.remove('on'); blink(0.4); Sfx.seal(3);
   }
@@ -245,7 +270,8 @@
     words = []; word(max ? 'MEGA JACKPOT!' : 'JACKPOT!', 200, 300, 66, '#ffe98a', 1.1); S.gem = 1; Sfx.jackpot(); Sfx.boom(); pop('meter');
     notes(max ? 110 : 60); coinsOut(max ? 130 : 60, 380); for (const [t, r] of [[0, 330], [0.15, 220], [0.3, 130]]) rings.push({ x: VAULT.x, y: VAULT.y, t, r });
     S.saved = false; S.mega += max ? 1 : 0; S.balls = [b]; b.x = VAULT.x; b.y = VAULT.y; b.vx = b.vy = 0;
-    const B = Scene.BUILD[S.theme]; S.intro = S.jacks <= 3 ? { title: `+${ui.fmt(S.pot)}`, small: `Jackpot ${S.jacks}`, built: `${B[S.jacks - 1]} virou ${B[S.jacks]}` } : { title: `+${ui.fmt(S.pot)}`, small: `Jackpot ${S.jacks}` };
+    const B = Scene.BUILD[S.theme];
+    S.intro = S.endJack ? null : S.jacks <= 3 ? { title: `+${ui.fmt(S.pot)}`, small: `Jackpot ${S.jacks}`, built: `${B[S.jacks - 1]} virou ${B[S.jacks]}` } : { title: `+${ui.fmt(S.pot)}`, small: `Jackpot ${S.jacks}` };
     scenery(S.theme, levelNow(), true);
   }
   // Carta conquistada: o jogo para um instante, ela cresce, vira e a bola continua de onde estava.
@@ -304,6 +330,17 @@
     }
     for (const b of S.balls) {
       if (b === S.held || TAB.carry(S, b, dt)) continue;
+      if (b.chute) {
+        b.chute.t += dt * 2.15;
+        const [cx, cy] = chuteAt(b.chute.i, Math.min(1, b.chute.t));
+        b.x = cx; b.y = cy;
+        if (b.chute.t >= 1) {
+          const side = b.chute.i ? -1 : 1;
+          b.vx = side * (175 + Math.random() * 85); b.vy = 75 + Math.random() * 45;
+          land(b);
+        }
+        continue;
+      }
       b.vy += TUNE.gravity * dt; const sp = Math.hypot(b.vx, b.vy), cap = 950; b.ghost = Math.max(0, (b.ghost || 0) - dt);
       if (sp > cap) { b.vx *= cap / sp; b.vy *= cap / sp; }
       b.x += b.vx * dt; b.y += b.vy * dt;
@@ -353,15 +390,22 @@
     if (S.endT > 0) {
       S.endT -= dt;
       if (S.endT <= 0) { finish(); return; }
-    } else if (!S.ready && !S.fin) S.time += dt;
+    } else if (!S.ready && !S.fin && !S.waitVaultTap) S.time += dt;
     if (S.fin) { if (S.comboT > 0) { S.comboT -= dt; if (S.comboT <= 0) { S.combo = 0; S.mult = 1; } } TAB.step(S, S.tab, dt); M.step(S, dt); if (S.ready) S.readyT += dt; else for (const k of ['saveT', 'comet', 'mark']) S[k] = Math.max(0, S[k] - dt); for (const b of S.balls) b.aided = Math.max(0, (b.aided || 0) - dt); FIN.step(S, dt); hud(); return; }
     const g = (S.slow > 0 ? 0.3 : S.ease > 0 ? 1 - S.ease * 0.45 : 1) * dt;
 
     if (S.tapT > 0) { S.tapT -= dt; if (S.tapT <= 0) jackpot(); hud(); return; }
     if (S.hold > 0) {
       S.hold -= dt; if (S.rain > 0) pour(dt); if (S.glide) { const k = Math.min(1, Math.max(0, 1.15 - S.hold / TUNE.hold)), e = k * k * (3 - 2 * k), [x, y] = S.glide; VAULT.x = x + (S.v[0] - x) * e; VAULT.y = y + (S.v[1] - y) * e; if (S.hold <= 0) { VAULT.x = S.v[0]; VAULT.y = S.v[1]; S.glide = null; } }
-      M.step(S, dt); if (S.hold <= 0) { parts = parts.filter((p) => !p.coin); wait('vault'); } hud(); return;
+      M.step(S, dt);
+      if (S.hold <= 0) {
+        parts = parts.filter((p) => !p.coin);
+        if (S.endJack) { S.endJack = false; S.party = false; S.intro = null; done(); }
+        else wait('vault');
+      }
+      hud(); return;
     }
+    if (S.waitVaultTap) { S.waitVaultT += dt; hud(); return; }
     if (S.ready) { S.readyT += dt; M.step(S, dt); hud(); return; }
     if (S.over > 0) { S.over -= dt; if (S.over <= 0) { S.over = 0; done(); hud(); return; } }
     S.mark = Math.max(0, S.mark - dt); S.ease = Math.max(0, S.ease - dt);
@@ -382,6 +426,7 @@
     const free = S.fin && !inCard(), n = Math.max(1, Math.ceil(g * 300)); for (let i = 0; i < n && !(S.tapT > 0) && !S.show; i++) sub(g / n);
     for (const b of S.balls) {
       b.trail.push([b.x, b.y]); if (b.trail.length > (S.mult >= 4 || S.turboT > 0 ? 12 : 9)) b.trail.shift();
+      if (b.chute) continue;
       b.still = !b.rail && !b.hole && Math.hypot(b.vx, b.vy) < 22 && !flips.some((f) => f.on) ? b.still + g : 0;
       // Bola aninhada no eixo do flipper: dá para segurar um pouco e mirar, mas não para sempre.
       const side = b.x < 200 ? 1 : -1; b.nest = b.y > 600 && Math.abs(b.x - flips[b.x < 200 ? 0 : 1].x) < 24 ? (b.nest || 0) + g : 0;
@@ -493,6 +538,7 @@
   function press(i, on) {
     if (on && mode !== 'play') return;
     if (on && S.tapT > 0) { tap(); return; }
+    if (on && S.waitVaultTap) { if (S.waitVaultT > 0.15) enterVault(S.held || newBall()); return; }
     if (on && S.ready) { releaseBall(i); return; }
     if (S && S.fin && !inCard()) { if (on) FIN.tap(S); return; }
     if (on && !flips[i].on) Sfx.tick();
@@ -501,7 +547,7 @@
   }
   const KEYS = { ArrowLeft: 0, a: 0, ArrowRight: 1, d: 1 };
   addEventListener('keydown', (e) => {
-    if (e.key === ' ' && mode === 'play') { e.preventDefault(); if (!e.repeat) { if (S.tapT > 0) tap(); else if (S.ready) releaseBall(); else if (S.fin && !inCard()) FIN.tap(S); else for (const i of [0, 1]) press(i, true); } return; }
+    if (e.key === ' ' && mode === 'play') { e.preventDefault(); if (!e.repeat) { if (S.tapT > 0) tap(); else if (S.waitVaultTap) enterVault(S.held || newBall()); else if (S.ready) releaseBall(); else if (S.fin && !inCard()) FIN.tap(S); else for (const i of [0, 1]) press(i, true); } return; }
     if (e.key in KEYS && !e.repeat) press(KEYS[e.key], true);
     if (e.key === 'Escape') pause();
   });
@@ -513,6 +559,19 @@
   $('stage').addEventListener('pointerdown', (e) => {
     if (mode !== 'play') return;
     if (S.tapT > 0) { tap(); return; }
+    if (S.waitVaultTap) {
+      if (S.waitVaultT < 0.18) return;
+      const r = cv.getBoundingClientRect();
+      const mx = (e.clientX - r.left) / r.width * (W + PAD * 2) - PAD;
+      const my = (e.clientY - r.top) / r.height * H;
+      if (Math.hypot(mx - VAULT.x, my - VAULT.y) <= 95) {
+        enterVault(S.held || newBall());
+      } else {
+        rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 95, color: '#ffe47a' });
+        glow(VAULT.x, VAULT.y, 100, '#ffd854'); Sfx.tap();
+      }
+      return;
+    }
     if (S.ready) { releaseBall(e.clientX < innerWidth / 2 ? 0 : 1); return; }
     if (S.fin && !inCard()) { FIN.tap(S); return; }
     const i = e.clientX < innerWidth / 2 ? 0 : 1; $('stage').setPointerCapture(e.pointerId); fingers.set(e.pointerId, i); press(i, true);
@@ -583,7 +642,7 @@
     for (const q of bolts) q.t += dt * 3.5; bolts = bolts.filter((q) => q.t < 1);
     for (const w of words) { if (w.hold > 0 && w.t > 0.4) w.hold -= dt; else w.t += dt; } words = words.filter((w) => w.t < 0.9);
     grow = Math.min(1, grow + dt / 1.1); shake = Math.max(0, shake - dt * 22); punchT = Math.max(0, punchT - dt * 32); flash = Math.max(0, flash - dt * 3.8); S.kick = S.kick.map((k) => Math.max(0, k - dt * 3));
-    if (S.ready) S.gun = Math.min(1, S.gun + dt * 3.6); else if (S.gunT > 0) { S.gunT -= dt; if (S.gunT <= 0) for (const x of [24, 376]) smoke(x, 556, 7); } else S.gun = Math.max(0, S.gun - dt * 3);
+    if (S.ready) S.gun = Math.min(1, S.gun + dt * 3.6); else if (S.gunT > 0) { S.gunT -= dt; if (S.gunT <= 0) for (const x of [-13, W + 13]) smoke(x, 542, 6); } else S.gun = Math.max(0, S.gun - dt * 3);
     const near = REDUCED ? 1 : S.tapT > 0 ? 1.12 : S.slow > 0 && S.open ? 1.18 : 1; zoom += (near - zoom) * Math.min(1, dt * 8); if (Math.abs(zoom - 1) < 0.002) zoom = 1; if (S) S.gem = Math.max(0, S.gem - dt * 1.4);
   }
 
@@ -612,26 +671,33 @@
     const is3d = save.cam3d !== false, dpr = Math.min(lite ? 1.5 : 2.5, devicePixelRatio || 1);
     let cw, ch, k, sy = 1;
     if (is3d) {
-      // Lente telefoto 3D (6.5deg, perspective 1600px) em largura total: elimina bordas vazias e distorção.
-      const persp = 1600, rad = 6.5 * Math.PI / 180, py = box.height * 0.14, yBot = box.height - 14, topTarget = 2;
+      // 3D inclinado real (17.5deg, perspective 760px) com trilhos laterais externos de lançamento (PAD=26) cabendo nas laterais sem corte.
+      const persp = 760, rad = 17.5 * Math.PI / 180, py = box.height * 0.10, yBot = box.height - 20, topTarget = 4;
       const hEff = persp * Math.max(200, yBot - topTarget) / ((topTarget - py) * Math.sin(rad) + persp * Math.cos(rad));
-      const fullW = Math.max(200, box.width - 2), natH = fullW * (H / W);
-      sy = hEff / natH;
-      if (sy < 0.93) { sy = 0.93; ch = hEff / sy; cw = ch * (W / H); }
-      else if (sy > 1.05) { sy = 1.05; ch = hEff / sy; cw = Math.min(fullW, ch * (W / H)); }
-      else { cw = fullW; ch = natH; }
-      k = cw / W;
+      cw = Math.min(box.width - 6, hEff * (W / H) * 1.02);
+      k = cw / W; ch = H * k;
+      sy = Math.min(1.16, Math.max(0.96, hEff / ch));
+      // Garante que a base dos trilhos externos (y=560) caiba 100% dentro da largura do ecrã.
+      const distCan = (ch * sy) * ((H - 560) / H), sCan = persp / (persp + distCan * Math.sin(rad));
+      const wCan = (W + PAD * 2) * k * sCan;
+      if (wCan > box.width - 2) {
+        const f = (box.width - 2) / wCan;
+        k *= f; cw = W * k; ch = H * k;
+        sy = Math.min(1.16, Math.max(0.96, hEff / ch));
+      }
     } else {
-      k = Math.min((box.width - 6) / W, box.height / H);
+      k = Math.min((box.width - 4) / (W + PAD * 2), box.height / H);
       cw = W * k; ch = H * k;
     }
-    cv.style.width = `${cw}px`; cv.style.height = `${ch}px`;
+    const padPx = PAD * k;
+    cv.style.width = `${cw + padPx * 2}px`; cv.style.height = `${ch}px`;
+    cv.style.marginLeft = `${-padPx}px`;
     const cab = $('cabinet');
     if (cab) {
       cab.style.width = `${cw}px`; cab.style.height = `${ch}px`;
       cab.style.setProperty('--sy', sy.toFixed(4));
     }
-    scale = k * dpr; cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
+    scale = k * dpr; cv.width = Math.round((W + PAD * 2) * scale); cv.height = Math.round(H * scale);
     coinSpr = sprite(24, (g) => { if (!Sprites.draw(g, 'icon-coin', 0, 0, 22, 22)) { disc(g, 0, 0, 10.8, '#7a4408'); disc(g, 0, -0.4, 10, metal(g, 10)); cash(g, 0, 0, 0.62, '#fff6c4'); } });
     ringSpr = [0, 1, 2].map((tier) => sprite(136, (g) => {   // medalhão do Coelho com tambor 3D cilíndrico proporcional + aro esculpido
       const halo = g.createRadialGradient(0, 0, 38, 0, 0, 64);
@@ -671,8 +737,8 @@
   const levelNow = () => (S ? S.won ? 3 : Math.min(3, S.jacks) : 3);
   let sky = null, old = null, grow = 1, paged = -1;
   function scenery(t, lv, build) {
-    const key = `${t}:${lv}:${cv.width}`; if (!bg || (sky && sky.key === key)) return;
-    const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'); g.scale(scale, scale);
+    const pw = Math.round(W * scale), key = `${t}:${lv}:${pw}`; if (!bg || (sky && sky.key === key)) return;
+    const c = document.createElement('canvas'); c.width = pw; c.height = cv.height; const g = c.getContext('2d'); g.scale(scale, scale);
     Scene.board(g, t, lv, THEMES[t], WALLS.slice(-2)); for (const [x, y] of BULBS) { g.save(); g.translate(x, y); Scene.bulb(g, t, false); g.restore(); } c.key = key;
     c.corners = [0, 1].map((m) => { const q = document.createElement('canvas'); q.width = Math.ceil(118 * scale); q.height = Math.ceil(140 * scale); const z = q.getContext('2d'); z.scale(scale, scale); z.translate(m ? -282 : 0, -580); Scene.corner(z, t, lv, m); return q; });
     old = build && !REDUCED ? sky : null; grow = old ? 0 : 1; sky = c; if (paged !== t) Scene.page(paged = t);
@@ -725,21 +791,24 @@
     if (!bg) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); const place = S ? S.theme : save.stage; if (!sky || !S) scenery(place, levelNow());
     const sh = shake + punchT * 0.7;
-    const zx = VAULT.x * scale * (1 - zoom) + (Math.random() - 0.5) * sh * 1.8 * scale, zy = VAULT.y * scale * (1 - zoom) + (Math.random() - 0.5) * sh * 1.8 * scale, z = S ? zoom * (1 + shake * 0.004) : 1;
-    ctx.setTransform(z, 0, 0, z, S ? zx : 0, S ? zy : 0); ctx.drawImage(old || sky, 0, 0);
+    const z = S ? zoom * (1 + shake * 0.004) : 1;
+    const ox = PAD * scale * z + (S ? VAULT.x * scale * (1 - zoom) + (Math.random() - 0.5) * sh * 1.8 * scale : 0);
+    const oy = S ? VAULT.y * scale * (1 - zoom) + (Math.random() - 0.5) * sh * 1.8 * scale : 0;
+    ctx.setTransform(z, 0, 0, z, ox, oy); ctx.drawImage(old || sky, 0, 0);
     if (old) { ctx.globalAlpha = grow; ctx.drawImage(sky, 0, 0); ctx.globalAlpha = 1; if (grow >= 1) old = null; }
-    ctx.setTransform(scale * z, 0, 0, scale * z, S ? zx : 0, S ? zy : 0);
+    ctx.setTransform(scale * z, 0, 0, scale * z, ox, oy);
+    drawChutes();
     for (const i of [0, 1]) corner(i, S && flips[i].on);
     const open = S && S.open;
     const fever = S && (S.mult >= 4 || S.turboT > 0);
     const hot = open || fever || (S && (S.tapT > 0 || S.hold > 0 || S.fin));
     const tick = Math.floor(clock * (REDUCED ? 0 : S && (S.tapT > 0 || S.party) ? 8 : fever ? 4.2 : hot ? 1.8 : 0.85));
     BULBS.forEach(([x, y], i) => { if ((i + tick) % 3 === 0) spr(lamps[place], x, y, 22); });
-    if (!S) { drawVault(0, false); return; }
+    if (!S) { drawVault(0, false); drawChuteGlass(); return; }
 
     if (fever && !REDUCED) drawFever();
     drawGlows();
-    TAB.under(S, S.tab, ctx, cv.width, cv.height, REDUCED ? 0 : clock); M.draw(S, ctx); drawVault(S.fill, open); if (S.loose) drawLoose();
+    TAB.under(S, S.tab, ctx, Math.round(W * scale), cv.height, REDUCED ? 0 : clock); M.draw(S, ctx); drawVault(S.fill, open); if (S.loose) drawLoose();
     if (S.party && S.hold > 0) drawRays(); drawRings();
     for (const q of bolts) {
       if (q.t < 0) continue;
@@ -754,16 +823,36 @@
       ctx.globalAlpha = pulse; ctx.fillStyle = '#b4f4ff'; ctx.beginPath(); ctx.roundRect(150, H - 16, 100, 7, 4); ctx.fill();
       ctx.restore();
     }
-    if (S.combo >= 4 && S.comboT > 0 && !S.fin && !S.ready && !(S.tapT > 0)) drawComboBadge();
+    if (S.combo >= 4 && S.comboT > 0 && !S.fin && !S.ready && !(S.tapT > 0) && !S.waitVaultTap) drawComboBadge();
 
     for (const f of all()) drawFlipper(f);
-    if (S.gun > 0) for (const i of [0, 1]) drawCannon(i); if (S.ready) drawPath(); drawParts();
+    if (S.ready) drawPath();
+    if (S.gun > 0) for (const i of [0, 1]) drawCannon(i);
+    drawParts();
     for (const f of flying) if (f.t > 0) { const e = f.t * f.t; ctx.save(); ctx.translate(f.x + (f.to[0] - f.x) * e, f.y + (f.to[1] - f.y) * e); Gems.draw(ctx, f.c, 1.15 - e * 0.32); ctx.restore(); }
     drawFloats();
     if (S.fin) FIN.draw(S, ctx, REDUCED ? 0 : clock, cardImg.back, glowOf());
     drawBalls(false); TAB.over(S, S.tab, ctx, REDUCED ? 0 : clock); drawBalls(true);
+    drawChuteGlass();
+    if (S.waitVaultTap) {
+      ctx.fillStyle = 'rgba(28, 6, 52, .52)'; ctx.fillRect(-PAD - 20, -20, W + PAD * 2 + 40, H + 40);
+      drawRays(); drawVault(1, true); drawRings();
+      const pulse = REDUCED ? 0 : Math.sin(clock * 8) * 6;
+      ctx.save();
+      ctx.strokeStyle = '#ffe47a'; ctx.lineWidth = 4.5; ctx.globalAlpha = 0.85;
+      ctx.beginPath(); ctx.arc(VAULT.x, VAULT.y, 58 + pulse, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.globalAlpha = 0.7;
+      ctx.beginPath(); ctx.arc(VAULT.x, VAULT.y, 68 + pulse * 1.3, 0, TAU); ctx.stroke();
+      ctx.restore();
+      const py = VAULT.y > 320 ? VAULT.y - 98 : VAULT.y + 106;
+      const k = 1 + (REDUCED ? 0 : Math.sin(clock * 9) * 0.05);
+      ctx.save(); ctx.translate(200, py); ctx.scale(k, k);
+      big('TOQUE NO COELHO!', 0, 0, 32, '#ffe05a');
+      ctx.restore();
+      big('Resgate o Jackpot antes do bônus final!', 200, py + 28, 15.5, '#fff6d6');
+    }
     if (S.tapT > 0) {
-      ctx.fillStyle = 'rgba(43,10,74,.66)'; ctx.fillRect(-60, -60, W + 120, H + 120);
+      ctx.fillStyle = 'rgba(43,10,74,.66)'; ctx.fillRect(-60 - PAD, -60, W + 120 + PAD * 2, H + 120);
       drawRays(); drawVault(0, true); drawRings();
       for (const p of parts) if (p.coin) spr(coinSpr, p.x, p.y, 24, p.r / 9);
       flat(); ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = '#2b0a4a'; ctx.fillStyle = '#fff';
@@ -776,9 +865,55 @@
     if (S.hold > 0 && S.party) { flat(); const t = TUNE.party - S.hold, k = Math.min(1, t / 1.1), v = S.win * (1 - (1 - k) ** 3); big(`+${ui.fmt(v)}`, 200, 392, REDUCED ? 52 : 44 + k * 16 + Math.abs(Math.sin(t * 14)) * (1 - k) * 8, '#ffdc50'); }
     drawWords(); if (S.starFx && !S.show) drawStar(); if (S.show > 0) { flat(); drawCard(); } drawFlash();
   }
-  const flat = () => ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  // Calhas/tubos 3D externos de lançamento nas laterais do gabinete (aproveitando as faixas laterais do 3D).
+  function traceChute(i) {
+    const cx = CHUTE_X(i);
+    ctx.beginPath();
+    ctx.moveTo(cx, 578);
+    ctx.lineTo(cx, 72);
+    ctx.bezierCurveTo(cx, 14, i ? 378 : 22, 6, i ? 320 : 80, 22);
+  }
+  function drawChutes() {
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const i of [0, 1]) {
+      const cx = CHUTE_X(i), active = S && (S.ready || S.balls.some((b) => b.chute && b.chute.i === i));
+      // Sombra 3D e carcaça roxa/dourada do trilho externo
+      ctx.save(); ctx.translate(i ? 3 : -3, 5);
+      traceChute(i); ctx.lineWidth = 24; ctx.strokeStyle = 'rgba(6, 1, 18, .48)'; ctx.stroke();
+      ctx.restore();
+      traceChute(i); ctx.lineWidth = 23; ctx.strokeStyle = '#24073d'; ctx.stroke();
+      traceChute(i); ctx.lineWidth = 19.5; ctx.strokeStyle = '#a85a08'; ctx.stroke();
+      traceChute(i); ctx.lineWidth = 17.5; ctx.strokeStyle = '#f2b22c'; ctx.stroke();
+      // Canal interno de veludo escuro por onde corre a bola
+      traceChute(i); ctx.lineWidth = 13.5; ctx.strokeStyle = active ? '#320b5c' : '#20053b'; ctx.stroke();
+      traceChute(i); ctx.lineWidth = 8.5; ctx.strokeStyle = active ? 'rgba(92, 34, 156, .65)' : 'rgba(54, 14, 96, .55)'; ctx.stroke();
+      // Base de acoplamento metálica no fundo do trilho
+      disc(ctx, cx, 578, 12.5, '#24073d'); disc(ctx, cx, 578, 10, '#d88814'); disc(ctx, cx, 578, 6.5, '#3b0d6e');
+      // Bocal dourado de saída no arco superior da mesa
+      const ex = i ? 320 : 80, ey = 22;
+      disc(ctx, ex, ey, 11.5, '#24073d'); disc(ctx, ex, ey, 9.2, '#f2b22c'); disc(ctx, ex, ey, 6.4, '#1a0430');
+    }
+    ctx.restore();
+  }
+  function drawChuteGlass() {
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const i of [0, 1]) {
+      const cx = CHUTE_X(i);
+      // Brilho vítreo por cima do tubo (dando sensação de cilindro transparente onde a bola passa dentro)
+      ctx.beginPath(); ctx.moveTo(cx - (i ? 3 : -3), 552); ctx.lineTo(cx - (i ? 3 : -3), 76);
+      ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(255, 250, 225, .28)'; ctx.stroke();
+      // Aros metálicos de fixação ao longo do tubo
+      for (const y of [170, 310, 450]) {
+        ctx.fillStyle = '#24073d'; ctx.fillRect(cx - 11.5, y - 3.5, 23, 7);
+        ctx.fillStyle = '#ffd44d'; ctx.fillRect(cx - 10, y - 2, 20, 4);
+        ctx.fillStyle = '#fff6c8'; ctx.fillRect(cx - 8, y - 1.5, 16, 1.4);
+      }
+    }
+    ctx.restore();
+  }
+  const flat = () => ctx.setTransform(scale, 0, 0, scale, PAD * scale, 0);
   function big(t, x, y, size, c) { ctx.font = `700 ${size}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.3; ctx.strokeStyle = '#2b0a4a'; ctx.fillStyle = c; ctx.strokeText(t, x, y); ctx.fillText(t, x, y); }
-  function drawFlash() { if (flash <= 0) return; flat(); ctx.globalAlpha = Math.min(1, flash) * 0.55; ctx.fillStyle = '#fff8dc'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  function drawFlash() { if (flash <= 0) return; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(1, flash) * 0.55; ctx.fillStyle = '#fff8dc'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.globalAlpha = 1; }
   // Brilhos radiais de impacto sobre o feltro (efeito LED de fliperama real).
   function drawGlows() {
     if (!glows.length) return;
@@ -873,8 +1008,22 @@
       ctx.restore();
     }
   }
-  // Caminho dos dois canhões até o topo, à espera do toque.
-  function drawPath() { for (const i of [0, 1]) for (let k = 0; k < 9; k++) { const z = (k + (REDUCED ? 0.5 : (clock * 1.6) % 1)) / 9, [x, y] = pathAt(i, 0.06 + z * 0.66); ctx.globalAlpha = Math.sin(z * Math.PI) * 0.75 * S.gun; disc(ctx, x, y, 4.4 - z * 1.6, '#ffe98a'); } ctx.globalAlpha = 1; }
+  // Setas luminosas subindo dentro dos dois trilhos externos à espera do disparo.
+  function drawPath() {
+    ctx.save(); ctx.strokeStyle = '#ffe98a'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 2.4;
+    for (const i of [0, 1]) {
+      for (let k = 0; k < 8; k++) {
+        const z = (k + (REDUCED ? 0.5 : (clock * 1.9) % 1)) / 8, t = 0.04 + z * 0.90;
+        const [x, y] = chuteAt(i, t), [x2, y2] = chuteAt(i, Math.min(1, t + 0.02));
+        const a = Math.atan2(y2 - y, x2 - x);
+        ctx.save(); ctx.globalAlpha = Math.sin(z * Math.PI) * 0.9 * S.gun;
+        ctx.translate(x, y); ctx.rotate(a);
+        ctx.beginPath(); ctx.moveTo(-4, -3.5); ctx.lineTo(2, 0); ctx.lineTo(-4, 3.5); ctx.stroke();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
   // Estrela ganha: cresce no alto da mesa e voa para a barra.
   function star(g, x, y, r, f, line) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * TAU / 10 - Math.PI / 2, q = i % 2 ? r * 0.5 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.lineJoin = 'round'; if (line) { g.lineWidth = line; g.strokeStyle = '#2b0a4a'; g.stroke(); } g.fillStyle = f; g.fill(); }
   // Labaredas atrás da estrela do Difícil.
@@ -902,30 +1051,29 @@
     }
     if (!u) big(n === 3 ? '3 estrelas!' : n === 1 ? '1 estrela!' : '2 estrelas!', 200, 226, 28 * Math.min(1, k), '#ffe98a');
   }
-  // Canhão preso no canto da mesa (sprite Nano Banana). Carregado, mostra a bola na boca e pulsa; ao disparar, recua.
+  // Canhão acoplado na base de cada trilho lateral externo (dispara reto para cima pelo tubo).
   function drawCannon(i) {
     const m = i ? -1 : 1, load = !!S.ready && mode === 'play', p = load && !REDUCED ? 1 + Math.sin(clock * 6 + i * 3) * 0.06 : 1, [mx, my] = MOUTH(i), back = S.kick[i] ** 2 * 9, g1 = S.gun - 1, pop = Math.max(0, 1 + 2.7 * g1 ** 3 + 1.7 * g1 * g1);
-    if (load) { const k = (clock * 1.3 + i * 0.5) % 1; ctx.strokeStyle = '#ffe98a'; ctx.lineWidth = 5; ctx.globalAlpha = (1 - k) * S.gun; ctx.beginPath(); ctx.arc(mx, my, 14 + k * 30, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
-    ctx.save(); ctx.translate(i ? 379 : 21, 572); ctx.scale(m * pop, pop); ctx.rotate(0.17 - (1 - S.gun) * (S.ready ? 0.6 : 2.4)); ctx.translate(0, back); ctx.scale(p, p);
+    if (load) { const k = (clock * 1.3 + i * 0.5) % 1; ctx.strokeStyle = '#ffe98a'; ctx.lineWidth = 4; ctx.globalAlpha = (1 - k) * S.gun; ctx.beginPath(); ctx.arc(mx, my, 10 + k * 20, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+    ctx.save(); ctx.translate(CHUTE_X(i), 578); ctx.scale(m * pop, pop); ctx.translate(0, back); ctx.scale(p, p);
     if (Sprites.get('cannon-gold')) {
-      if (load) drawBall(ctx, 0, -40, R + 1, skinOf(), false);
-      ctx.save(); ctx.shadowColor = 'rgba(10, 2, 22, .45)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 3;
-      Sprites.draw(ctx, 'cannon-gold', 0, -13, 38, 57);
+      if (load) drawBall(ctx, 0, -34, R + 0.5, skinOf(), false);
+      ctx.save(); ctx.shadowColor = 'rgba(10, 2, 22, .45)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 2;
+      Sprites.draw(ctx, 'cannon-gold', 0, -10, 28, 44);
       ctx.restore();
       ctx.restore();
     } else {
       const box = (x, y, w, h, r, f) => { ctx.fillStyle = f; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); };
-      box(-13.5, -36, 27, 48, 7.5, '#24073d');
-      const barG = ctx.createLinearGradient(-11, 0, 11, 0); barG.addColorStop(0, '#b578ff'); barG.addColorStop(0.35, '#7a2ed8'); barG.addColorStop(1, '#3b0c6e');
-      box(-11, -33, 22, 43, 5.5, barG); box(-12.5, -14, 25, 5.5, 2.5, '#ffd44d'); box(-12.5, -14, 25, 2, 1.5, '#fff6c4');
-      if (load) drawBall(ctx, 0, -39, R + 1, skinOf(), false);
-      box(-16, -40, 32, 11.5, 5.5, '#24073d'); box(-13.5, -37.8, 27, 7, 3.2, '#f2a81c'); box(-13.5, -37.8, 27, 2.8, 2, '#fff6c4'); ctx.restore();
-      disc(ctx, i ? 379 : 21, 576, 13 * pop, '#24073d'); disc(ctx, i ? 379 : 21, 576, 10.4 * pop, '#f0a61c'); disc(ctx, i ? 379 : 21, 576, 6.2 * pop, '#fff6c4'); disc(ctx, i ? 379 : 21, 576, 3 * pop, '#b86208');
+      box(-10.5, -32, 21, 42, 6, '#24073d');
+      const barG = ctx.createLinearGradient(-9, 0, 9, 0); barG.addColorStop(0, '#b578ff'); barG.addColorStop(0.35, '#7a2ed8'); barG.addColorStop(1, '#3b0c6e');
+      box(-8.5, -29, 17, 37, 4.5, barG);
+      if (load) drawBall(ctx, 0, -34, R + 0.5, skinOf(), false);
+      box(-12, -34, 24, 9, 4.5, '#24073d'); box(-10, -32.2, 20, 5.5, 2.5, '#f2a81c'); ctx.restore();
     }
-    if (S.kick[i] > 0.5) { ctx.globalAlpha = S.kick[i]; for (const [r, c] of [[34, '#ffb02e'], [22, '#ffe98a'], [12, '#fff']]) { ctx.fillStyle = c; ctx.beginPath(); for (let a = 0; a < 16; a++) { const q = a * TAU / 16, z = r * (a % 2 ? 0.5 : 1); ctx.lineTo(mx + Math.cos(q) * z, my - 6 + Math.sin(q) * z); } ctx.fill(); } ctx.globalAlpha = 1; }
+    if (S.kick[i] > 0.5) { ctx.globalAlpha = S.kick[i]; for (const [r, c] of [[24, '#ffb02e'], [15, '#ffe98a'], [8, '#fff']]) { ctx.fillStyle = c; ctx.beginPath(); for (let a = 0; a < 16; a++) { const q = a * TAU / 16, z = r * (a % 2 ? 0.5 : 1); ctx.lineTo(mx + Math.cos(q) * z, my - 4 + Math.sin(q) * z); } ctx.fill(); } ctx.globalAlpha = 1; }
   }
   function drawWords() {
-    ctx.setTransform(scale, 0, 0, scale, 0, 0); ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+    flat(); ctx.textAlign = 'center'; ctx.lineJoin = 'round';
     for (const w of words) {
       const k = REDUCED ? 1 : w.big ? (w.t < 0.1 ? 0.4 + w.t * 9 : 1.3 - Math.min(0.3, (w.t - 0.1) * 3)) : (w.t < 0.12 ? 0.65 + (w.t / 0.12) * 0.5 : Math.max(1, 1.15 - (w.t - 0.12) * 1.2));
       ctx.save(); ctx.globalAlpha = Math.min(1, (0.9 - w.t) * 4); ctx.translate(w.x, w.y - w.t * 16); ctx.rotate(w.rot * 0.6); ctx.scale(k, k);
@@ -973,18 +1121,18 @@
     const hot = S.turboT > 0 || S.comet > 0 || S.mult >= 4;
     for (const b of S.balls) {
       if (b === S.held || !!(b.rail || b.up) !== high) continue; if (b.hole) { ctx.globalAlpha = Math.max(0, b.hole.t * 1.6 - 0.2); drawBall(ctx, b.x, b.y, R * 0.7, skinOf(), false); ctx.globalAlpha = 1; continue; }
-      const fire = hot, r = R * (b.up ? 1 + 0.45 * Math.sin(Math.min(1, Math.max(0, (536 - b.y) / 500)) * Math.PI) : 1);
+      const fire = hot, inTube = !!b.chute, r = R * (b.up && !inTube ? 1 + 0.45 * Math.sin(Math.min(1, Math.max(0, (536 - b.y) / 500)) * Math.PI) : 1);
       // Foco de luz dinâmico sob a bola sobre o feltro
-      if (!b.up && !REDUCED) {
+      if ((!b.up || inTube) && !REDUCED) {
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
-        const spR = fire ? 46 : 30, spG = ctx.createRadialGradient(b.x, b.y, 2, b.x, b.y, spR);
-        spG.addColorStop(0, fire ? 'rgba(255, 200, 70, .28)' : 'rgba(255, 246, 210, .14)');
+        const spR = fire ? 44 : 28, spG = ctx.createRadialGradient(b.x, b.y, 2, b.x, b.y, spR);
+        spG.addColorStop(0, fire ? 'rgba(255, 200, 70, .30)' : 'rgba(255, 246, 210, .14)');
         spG.addColorStop(1, 'rgba(255, 255, 255, 0)');
         ctx.fillStyle = spG; ctx.beginPath(); ctx.arc(b.x, b.y, spR, 0, TAU); ctx.fill();
         ctx.restore();
       }
-      // Sombra de contato 3D no feltro (ou sombra projetada no voo)
-      ctx.globalAlpha = b.up ? 0.34 : 0.42; disc(ctx, b.x + (b.up ? 8 : 1.6), b.y + (b.up ? 16 : 4.8), R * 1.0, '#090118'); ctx.globalAlpha = 1;
+      // Sombra de contato 3D no feltro (ou dentro do tubo lateral)
+      ctx.globalAlpha = inTube ? 0.36 : b.up ? 0.34 : 0.42; disc(ctx, b.x + (inTube ? 0 : b.up ? 8 : 1.6), b.y + (inTube ? 2.2 : b.up ? 16 : 4.8), R * 1.0, '#090118'); ctx.globalAlpha = 1;
       b.trail.forEach(([x, y], i) => { const n = b.trail.length; ctx.globalAlpha = i / n * (fire ? 0.72 : 0.40); disc(ctx, x, y, R * i / n * (fire ? 1.28 : 0.95), fire ? ['#ff4286', '#ff9f1a', '#ffe98a'][Math.min(2, Math.floor(i / n * 3))] : skinOf().trail); }); ctx.globalAlpha = 1;
       if (S.mark > 0) { ctx.globalAlpha = Math.min(1, S.mark * 2); ctx.strokeStyle = '#fff6c4'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b.x, b.y, 18 + ((S.mark * 2) % 1) * 22, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
       drawBall(ctx, b.x, b.y - (b.up ? 0 : 1.2), r, skinOf(), fire);
