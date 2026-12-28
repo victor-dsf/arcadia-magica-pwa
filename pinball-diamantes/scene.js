@@ -128,6 +128,7 @@ window.Scene = (() => {
 
   // ---------- Medalhão do estágio nos cantos superiores ----------
   function badge(g, t) {
+    if (t === 4 && Sprites.draw(g, 'badge-bank', 0, 0, 30, 30)) return;
     disc(g, 0, 2, 13.5, 'rgba(18, 3, 34, .5)');
     O(g, 0, 0, 13, metal(g, 13), 2);
     disc(g, 0, 0, 10, '#3a0e68');
@@ -140,30 +141,19 @@ window.Scene = (() => {
     if (t === 4) cash(g, 0, 0, 0.74, G);
   }
 
-  // ---------- Luzes quentes da moldura (lâmpadas douradas em relevo 3D) ----------
+  // ---------- Luzes quentes da moldura (sprites PNG Nano Banana) ----------
   const BULB_GLOW = ['#ffe47a', '#9ee8ff', '#ff9ab8', '#f09cff', '#ffe47a'];
   function bulb(g, t, on) {
     if (on) {
-      const h = g.createRadialGradient(0, 0, 1, 0, 0, 10.5);
+      const h = g.createRadialGradient(0, 0, 1, 0, 0, 11);
       h.addColorStop(0, '#fffbe0');
-      h.addColorStop(0.42, BULB_GLOW[t]);
+      h.addColorStop(0.45, BULB_GLOW[t]);
       h.addColorStop(1, 'rgba(255, 214, 78, 0)');
-      g.fillStyle = h; g.beginPath(); g.arc(0, 0, 10.5, 0, TAU); g.fill();
+      g.fillStyle = h; g.beginPath(); g.arc(0, 0, 11, 0, TAU); g.fill();
     }
+    if (Sprites.draw(g, on ? 'bulb-on' : 'bulb-off', 0, 0, 12.5, 12.5)) return;
     disc(g, 0, 0, 4.9, INK);
-    disc(g, 0, 0, 4.1, on ? '#b86406' : '#7a4208');
-    const dome = g.createRadialGradient(-1.1, -1.3, 0.4, 0, 0, 3.5);
-    if (on) {
-      dome.addColorStop(0, '#ffffff');
-      dome.addColorStop(0.45, '#fff0a4');
-      dome.addColorStop(1, '#f2a218');
-    } else {
-      dome.addColorStop(0, '#ffe89c');
-      dome.addColorStop(0.55, '#d68914');
-      dome.addColorStop(1, '#7a3e06');
-    }
-    disc(g, 0, 0, 3.4, dome);
-    disc(g, -1.1, -1.2, 1.1, on ? '#fff' : 'rgba(255,250,210,.7)');
+    disc(g, 0, 0, 3.6, on ? '#fff0a4' : '#c67d12');
   }
 
   // ---------- Mesa completa: veludo texturizado + gabinete roxo/ouro 3D ----------
@@ -185,19 +175,15 @@ window.Scene = (() => {
   }
 
   function corner(g, t, lv, m) {
-    // Sombra e base metálica dourada da vitrine
     g.save(); cap(g, m); g.clip();
     g.save(); if (m) { g.translate(W, 0); g.scale(-1, 1); } g.translate(0, LOW); CORNERS[t](g, lv, m, m ? -1 : 1); g.restore();
-    // Iluminação quente de vitrine e vinheta sutil de vidro
     const topLight = g.createLinearGradient(0, 588, 0, 646);
     topLight.addColorStop(0, 'rgba(255, 232, 150, .28)');
     topLight.addColorStop(0.55, 'rgba(255, 255, 255, 0)');
     topLight.addColorStop(1, 'rgba(18, 4, 34, .28)');
     g.fillStyle = topLight; g.fillRect(0, 580, W, 140);
-    // Moldura interna iluminada
     g.lineWidth = 5; g.strokeStyle = 'rgba(255, 246, 200, .48)'; cap(g, m); g.stroke();
     g.restore();
-    // Moldura dourada 3D esculpida em volta do botão-vitrine
     for (const [w, k] of [[7.5, INK], [5, GOLD_D], [3.2, GOLD], [1.1, GOLD_L]]) {
       g.lineWidth = w; g.strokeStyle = k; cap(g, m); g.stroke();
     }
@@ -216,35 +202,27 @@ window.Scene = (() => {
 
     // Marcações elegantes gravadas no feltro (estilo mesa de pinball de luxo)
     g.save();
-    // Pista interna suave
     g.strokeStyle = 'rgba(255, 255, 255, .075)'; g.lineWidth = 2;
     g.beginPath(); g.roundRect(96, 84, 208, 324, 28); g.stroke();
-    // Arco guia superior sutil
     g.strokeStyle = 'rgba(255, 245, 200, .065)'; g.lineWidth = 1.6;
     g.beginPath(); g.moveTo(28, 536); g.lineTo(28, 92); g.quadraticCurveTo(28, 28, 94, 28); g.lineTo(306, 28); g.quadraticCurveTo(372, 28, 372, 92); g.lineTo(372, 536); g.stroke();
-    // Rosácea guilloché bem sutil ao redor do centro
     g.strokeStyle = 'rgba(255, 238, 175, .055)'; g.lineWidth = 1.2;
     for (const r of [68, 96, 126]) { g.beginPath(); g.arc(200, 238, r, 0, TAU); g.stroke(); }
-    // Linha pontilhada vertical sutil no eixo central
     g.setLineDash([7, 9]); g.strokeStyle = 'rgba(255, 255, 255, .08)'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(200, 96); g.lineTo(200, 430); g.stroke(); g.setLineDash([]);
-    // Vinheta escura interna das bordas para profundidade 3D
     const vig = g.createLinearGradient(0, 0, 46, 0); vig.addColorStop(0, 'rgba(10, 2, 24, .34)'); vig.addColorStop(1, 'rgba(10, 2, 24, 0)');
     g.fillStyle = vig; g.fillRect(8, 0, 44, H);
     const vigR = g.createLinearGradient(W, 0, W - 46, 0); vigR.addColorStop(0, 'rgba(10, 2, 24, .34)'); vigR.addColorStop(1, 'rgba(10, 2, 24, 0)');
     g.fillStyle = vigR; g.fillRect(W - 52, 0, 44, H);
     g.restore();
 
-    // Chassi roxo veludo real nos cantos superiores e inferiores
     const L = [[0, 562], [10, 570], [118, 650], [118, H], [0, H]], top = [[0, 0], [82, 0], [82, 12], [32, 40], [12, 82], [0, 82]];
     const frameGrad = fall(g, 0, H, ['#5c1fa0', '#3d1070', '#2b0952']);
     for (const m of [0, 1]) {
       g.save(); if (m) { g.translate(W, 0); g.scale(-1, 1); }
       poly(g, top, frameGrad);
       poly(g, L, frameGrad);
-      // Rebaixo escuro atrás do botão-vitrine
       g.save(); g.translate(0, 7); g.fillStyle = '#18042c'; cap(g, 0, 1); g.fill(); g.restore();
-      // Acabamento dourado da parede do funil inferior
       for (const [w, k] of [[8, INK], [5, GOLD_D], [3, GOLD], [1, GOLD_L]]) {
         g.lineWidth = w; g.strokeStyle = k; g.lineCap = 'butt';
         g.beginPath(); g.moveTo(117, 658); g.lineTo(117, H); g.stroke();
@@ -252,12 +230,9 @@ window.Scene = (() => {
       g.restore();
     }
 
-    // Borda externa roxa do gabinete
     g.lineWidth = 13; g.strokeStyle = frameGrad; g.beginPath(); g.roundRect(6, 6, W - 12, H - 12, 22); g.stroke();
-    // Filete dourado externo fino
     g.lineWidth = 2.4; g.strokeStyle = GOLD; g.beginPath(); g.roundRect(1.5, 1.5, W - 3, H - 3, 25); g.stroke();
 
-    // Arco neon interno luminoso na curva superior (estética referência 2)
     const arch = [[18, 126], [18, 84], [38, 45], [84, 19], [316, 19], [362, 45], [382, 84], [382, 126]];
     g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
     g.strokeStyle = ARCH_NEON[t]; g.globalAlpha = 0.24; g.lineWidth = 9;
@@ -266,39 +241,33 @@ window.Scene = (() => {
     g.strokeStyle = '#fff'; g.globalAlpha = 0.5; g.lineWidth = 1; g.stroke();
     g.restore();
 
-    // Moldura principal dourada 3D esculpida do campo
     const edge = [[10, 567], [10, 80], [30, 38], [80, 10], [320, 10], [370, 38], [390, 80], [390, 567]];
     g.lineJoin = 'round'; g.lineCap = 'round';
     for (const [w, k] of [[10, INK], [7.5, GOLD_D], [5, GOLD], [1.6, GOLD_L]]) {
       g.lineWidth = w; g.strokeStyle = k; g.beginPath(); edge.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.stroke();
     }
 
-    // Trilhos laterais inferiores em ouro 3D com sombra
     for (const [a, b, c, d] of rails) {
       for (const [w, k, y] of [[15, 'rgba(14,2,28,.45)', 8], [14, INK, 5], [10.5, GOLD_D, 5], [7, GOLD, 4], [2.4, GOLD_L, 2.8]]) {
         g.lineWidth = w; g.strokeStyle = k; g.beginPath(); g.moveTo(a, b + y); g.lineTo(c, d + y); g.stroke();
       }
     }
 
-    // Medalhões dourados dos cantos superiores
     for (const x of [22, W - 22]) { g.save(); g.translate(x, 22); badge(g, t); g.restore(); }
   }
 
-  // ---------- Fundo da página: veludo luxuoso do estágio + silhueta sutil ----------
+  // ---------- Fundo da página: veludo luxuoso do estágio (sem SVG) ----------
   const PAGE = [
-    ['#1d6854', '#0d3f3c', '#051f24'],  // Cidade (verde-petróleo escuro estilo ref 2)
-    ['#2876c4', '#103c86', '#061945'],  // Iate (azul royal)
-    ['#9e2042', '#5c0c2a', '#240414'],  // Joias (veludo rubi)
-    ['#752bb8', '#42127a', '#1b0538'],  // Noite (veludo ametista)
-    ['#1d787a', '#0a434e', '#041d28']   // Banco (esmeralda-ouro)
+    ['#1d6854', '#0d3f3c', '#051f24'],
+    ['#2876c4', '#103c86', '#061945'],
+    ['#9e2042', '#5c0c2a', '#240414'],
+    ['#752bb8', '#42127a', '#1b0538'],
+    ['#1d787a', '#0a434e', '#041d28']
   ];
   function page(t) {
-    const R = noise(t * 5 + 1), D = PAGE[t][0], sky = Array.from({ length: 12 }, (_, i) => { const h = 70 + R(i) * 80, x = i * 40; return `<path d="M${x} 170V${170 - h}h${34 + (i % 3) * 3}V170z"/>${Array.from({ length: 8 }, (_, k) => (R(i * 9 + k) > 0.45 && 14 + k * 14 < h ? `<path fill="#ffe066" fill-opacity=".48" d="M${x + 6 + (k % 2) * 13} ${180 - h + k * 14}h7v6h-7z"/>` : '')).join('')}`; }).join('');
-    const art = [sky, Array.from({ length: 4 }, (_, k) => `<path opacity="${0.45 + k * 0.14}" d="M0 170V${80 + k * 22}${Array.from({ length: 12 }, () => `q10 -14 20 0t20 0`).join('')}V170z"/>`).join('') + '<path fill="#fff" opacity=".6" d="M96 26v52h-34zM102 34v44h30zM56 82h84l-14 16H70z"/><path fill="#fff" opacity=".45" d="M352 46v36h-24zM357 52v30h20zM324 85h58l-10 11h-38z"/>',
-      Array.from({ length: 6 }, (_, i) => `<path d="M${i * 80 + 4} 170V80a36 36 0 0 1 72 0v90z"/><path fill="#ffe066" d="M${i * 80 + 30} 74h20l9 10-19 24-19-24z"/>`).join(''), sky,
-      Array.from({ length: 8 }, (_, i) => `<path d="M${i * 60 + 8} 170V60h-6V48h48v12h-6v110z"/><path fill="#ffe066" d="M${i * 60 + 18} 66h3v104h-3zM${i * 60 + 31} 66h3v104h-3z"/>`).join('') + '<path d="M0 30h480v18H0z"/>'][t];
-    const s = document.documentElement.style; PAGE[t].forEach((c, i) => s.setProperty(`--p${i}`, c));
-    s.setProperty('--map', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 170" width="480" height="170"><g fill="${D}" fill-opacity=".34">${art}</g></svg>`)}")`);
+    const s = document.documentElement.style;
+    PAGE[t].forEach((c, i) => s.setProperty(`--p${i}`, c));
+    s.setProperty('--map', 'none');
   }
 
   // Quadro redondo do mapa: moldura dourada 3D com o cenário do estágio.
@@ -314,10 +283,10 @@ window.Scene = (() => {
   // Caminho da fase: um passo por jackpot e, no fim, a carta ou a vitória.
   const way = (act, rounds, got, card = true) => `<ol class="way" aria-label="${act} de ${rounds} mesas">${Array.from({ length: rounds }, (_, i) => `<li class="${i < act ? 'done' : i === act ? 'now' : ''}"><i>${i < act ? '✓' : i + 1}</i><small>${i < act ? 'Feito' : 'Mesa'}</small></li>`).join('')}<li class="prize ${got ? 'done' : act >= rounds ? 'now' : ''}"><i><b>★</b></i><small>${card ? 'Carta' : 'Vitória'}</small></li></ol>`;
 
-  // Três estrelas da fase: n ganhas.
-  const STAR = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg>';
-  const STARP = 'M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z';
-  const BLAZE = `<svg class="blaze" viewBox="0 0 24 24"><path class="f1" d="M.5 15C-1.5 8 2 5 1.6-1C5 1 6.300 3 7 5C7.500-1 9.500-4 12.500-8C12.700-3 16 0 17 4C18.500 2 19.500 0 19.700-3C24 2 25.500 9 23.500 15C22 22.500 17 26 12 26C7 26 2 22.500 .5 15Z"/><path class="f2" d="M3.500 15C2.500 10 5 8 5 4C7 6 8 7.500 8.500 9C9 5 10.500 2 12.500-1C13 3 15.500 5 16 8.500C17.500 7 18.500 5 18.700 3.500C21 7 21.800 11 20.500 15C19 21 16 23.500 12 23.500C8 23.500 5 21 3.500 15Z"/><path class="fs" d="${STARP}" transform="translate(3.200 4.600) scale(.74)"/></svg>`;
-  const stars = (n, k = '', h = 0) => `<span class="trio ${k}" role="img" aria-label="${n} de 3 estrelas${h ? `, ${h} no Difícil` : ''}">${[1, 2, 3].map((i) => `<i class="${i <= n || i <= h ? 'on' : ''}">${i <= h ? BLAZE : STAR}</i>`).join('')}</span>`;
-  return { stars, STAR, BLAZE, BUILD, levelOf, board, corner, cap, bulb, badge, page, vignette, way, disc, poly, metal, cash, note, spark, jewel };
+  // Estrelas em imagem PNG Nano Banana (zero SVG).
+  const STAR = '<img class="star-pic" src="./assets/star-on.png" alt="" aria-hidden="true" />';
+  const STAR_OFF = '<img class="star-pic off" src="./assets/star-off.png" alt="" aria-hidden="true" />';
+  const BLAZE = '<img class="star-pic blaze-pic" src="./assets/star-blaze.png" alt="" aria-hidden="true" />';
+  const stars = (n, k = '', h = 0) => `<span class="trio ${k}" role="img" aria-label="${n} de 3 estrelas${h ? `, ${h} no Difícil` : ''}">${[1, 2, 3].map((i) => `<i class="${i <= n || i <= h ? 'on' : ''}">${i <= h ? BLAZE : i <= n ? STAR : STAR_OFF}</i>`).join('')}</span>`;
+  return { stars, STAR, STAR_OFF, BLAZE, BUILD, levelOf, board, corner, cap, bulb, badge, page, vignette, way, disc, poly, metal, cash, note, spark, jewel };
 })();

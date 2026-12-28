@@ -423,16 +423,23 @@
     const full = S.open || S.tapT > 0, bar = full ? 1 : Math.round(S.fill * 100) / 100; if (last.bar !== `${bar}${full}`) { last.bar = `${bar}${full}`; $('fill').style.transform = `scaleX(${bar})`; $('meter').classList.toggle('full', full); $('meter').setAttribute('aria-label', full ? 'Jackpot liberado' : `Jackpot em ${Math.round(bar * 100)}%`); }
     const acts = `${S.act}:${S.goals.map((q) => q.got)}`;
     const fill = Math.round(Math.min(1, S.shown / S.marks[2]) * 200) / 200, mk = S.marks.join(); if (last.marks !== mk) { last.marks = mk; [...$('stars').querySelectorAll('i')].forEach((e, k) => { e.style.left = `${spotOf(k) * 100}%`; }); }
-    if (last.stars !== `${fill}${S.stars}`) { last.stars = `${fill}${S.stars}`; $('sfill').style.transform = `scaleX(${fill * TOPS})`; [...$('stars').querySelectorAll('i')].forEach((e, k) => e.classList.toggle('on', k < S.stars)); $('prize').classList.toggle('on', S.stars > 2); $('stars').setAttribute('aria-label', `${S.stars} de 3 estrelas`); }
+    if (last.stars !== `${fill}${S.stars}${S.hard}`) {
+      last.stars = `${fill}${S.stars}${S.hard}`; $('sfill').style.transform = `scaleX(${fill * TOPS})`;
+      [...$('stars').querySelectorAll('i')].forEach((e, k) => {
+        const on = k < S.stars; e.classList.toggle('on', on);
+        e.innerHTML = S.hard ? Scene.BLAZE : on ? Scene.STAR : Scene.STAR_OFF;
+      });
+      $('prize').classList.toggle('on', S.stars > 2); $('stars').setAttribute('aria-label', `${S.stars} de 3 estrelas`);
+    }
     if (last.acts !== acts) {
       last.acts = acts; $('goal').setAttribute('aria-label', S.goals.map((q) => (q.got < q.n ? `Faltam ${Gems.say(q.c, q.n - q.got)}` : '')).filter(Boolean).join(', ') || 'Todos os diamantes');
       $('acts').innerHTML = S.goals.map((q) => `<span class="need${q.got >= q.n ? ' ok' : ''}${q.pop ? ' pop' : ''}">${Gems.svg(q.c)}<b>${q.got >= q.n ? '✓' : q.n - q.got}</b></span>`).join('');
       for (const q of S.goals) q.pop = false;
     }
-    if (last.hard !== S.hard) { last.hard = S.hard; $('stars').classList.toggle('hot', S.hard); $('stars').querySelectorAll('i').forEach((e) => { e.innerHTML = S.hard ? Scene.BLAZE : Scene.STAR; }); }
+    if (last.hard !== S.hard) { last.hard = S.hard; $('stars').classList.toggle('hot', S.hard); }
     const dots = `${S.ballsLeft}/${S.lv.balls}`; if (last.balls !== dots) {
       last.balls = dots;
-      $('balls').innerHTML = S.hard ? '<em>Difícil</em>' : Array.from({ length: S.lv.balls - 1 }, (_, i) => `<i class="${i < S.ballsLeft ? '' : 'off'}"></i>`).join('');
+      $('balls').innerHTML = S.hard ? '<em>Difícil</em>' : Array.from({ length: S.lv.balls - 1 }, (_, i) => `<i class="${i < S.ballsLeft ? '' : 'off'}"><img class="ball-ic" src="./assets/ball-chrome.png" alt="" /></i>`).join('');
     }
   }
 
@@ -512,7 +519,7 @@
     const k = Math.min(box.width / W, box.height / H), dpr = Math.min(lite ? 1.5 : 2.5, devicePixelRatio || 1);
     cv.style.width = `${W * k}px`; cv.style.height = `${H * k}px`;
     scale = k * dpr; cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
-    coinSpr = sprite(24, (g) => { disc(g, 0, 0, 10.8, '#7a4408'); disc(g, 0, -0.4, 10, metal(g, 10)); disc(g, 0, 0, 7.8, '#b8700f'); disc(g, 0, 0.4, 7.4, '#ffd44d'); cash(g, 0, 0.6, 0.62, '#8a4a08'); cash(g, 0, 0, 0.62, '#fff6c4'); disc(g, -4.6, -5.4, 1.5, '#fff'); });
+    coinSpr = sprite(24, (g) => { if (!Sprites.draw(g, 'icon-coin', 0, 0, 22, 22)) { disc(g, 0, 0, 10.8, '#7a4408'); disc(g, 0, -0.4, 10, metal(g, 10)); cash(g, 0, 0, 0.62, '#fff6c4'); } });
     ringSpr = [0, 1, 2].map((tier) => sprite(124, (g) => {   // medalhão do Coelho: aura violeta/prata, ouro esculpido, ouro com diamantes
       const M = tier ? undefined : ['#ffffff', '#e4d4ff', '#9c86c4', '#4e3c78'], dark = tier ? '#8c4806' : '#3e2766';
       // Aura luminosa ao redor do medalhão (estética referência 2)
@@ -535,11 +542,12 @@
       disc(g, 0, 0, 13.8, '#24073d');
       disc(g, 0, 0, 11.8, metal(g, 12, gem || id === 'now' ? undefined : ['#ffe69c', '#d6901c', '#8f5008', '#5e2f04']));
       disc(g, 0, 0, 9.2, gem ? '#6424ad' : id === 'now' ? '#6d25bd' : '#40156e');
-      if (gem) Scene.jewel(g, 0, -0.3, 0.62, id);
+      if (gem) Sprites.draw(g, { r: 'gem-pink', g: 'gem-green', b: 'gem-blue' }[id], 0, 0, 18, 18);
     });
     drawFace();
     lamps = THEMES.map((_, t) => sprite(22, (g) => Scene.bulb(g, t, true))); sky = null; bg = true;
   }
+  Sprites.onLoad(() => { if (bg) { delete pics[0]; resize(); } });
   // ---------- Cenário: uma tela pronta por estágio e nível; a nova sobe por cima da antiga depois de cada jackpot ----------
   const levelNow = () => (S ? S.won ? 3 : Math.min(3, S.jacks) : 3);
   let sky = null, old = null, grow = 1, paged = -1;
@@ -683,8 +691,11 @@
   }
   function drawStar() {
     const { n, t } = S.starFx, u = Math.max(0, (t - 0.75) / 0.4), e = u * u, k = REDUCED ? 1 : t < 0.22 ? t / 0.22 * 1.25 : Math.max(1, 1.25 - (t - 0.22) * 2.5), x = 200 + (spotOf(n - 1) * 232 - 200) * e, y = 150 - 190 * e, r = 44 * k * (1 - e * 0.7); flat();
-    if (S.hard) flames(x, y, r);
-    star(ctx, x, y, r, S.hard ? '#a81c0a' : '#c9780e', 12 * (1 - e * 0.5)); star(ctx, x, y - 2, r * 0.94, '#ffd54a'); star(ctx, x - r * 0.05, y - r * 0.08, r * 0.6, '#fff3b8');
+    const s = r * (S.hard ? 2.85 : 2.4);
+    if (!Sprites.draw(ctx, S.hard ? 'star-blaze' : 'star-on', x, y, s, s)) {
+      if (S.hard) flames(x, y, r);
+      star(ctx, x, y, r, S.hard ? '#a81c0a' : '#c9780e', 12 * (1 - e * 0.5)); star(ctx, x, y - 2, r * 0.94, '#ffd54a'); star(ctx, x - r * 0.05, y - r * 0.08, r * 0.6, '#fff3b8');
+    }
     if (!u) big(n === 3 ? '3 estrelas!' : n === 1 ? '1 estrela!' : '2 estrelas!', 200, 226, 28 * Math.min(1, k), '#ffe98a');
   }
   // Canhão preso no canto da mesa. Carregado, mostra a bola na boca e pulsa; ao disparar, recua.
@@ -709,9 +720,10 @@
       for (const [z, k] of [[0.42, '#24073d'], [0.16, '#a8460a']]) { ctx.lineWidth = w.size * z; ctx.strokeStyle = k; ctx.strokeText(w.txt, 0, 0); } ctx.fillStyle = q; ctx.fillText(w.txt, 0, 0); ctx.restore();
     }
   }
-  // Bolas da loja: aço cromado 3D com reflexo especular. Em chamas, todas ficam douradas.
+  // Bola principal em sprite Nano Banana cromado; skins extras da loja preservadas. Em chamas, todas ficam douradas.
   const skinOf = () => meta.SKINS[meta.m.skin];
   function drawBall(g, x, y, r, q, hot) {
+    if (!hot && q.name === 'Prata' && Sprites.draw(g, 'ball-chrome', x, y, r * 2.26, r * 2.26)) return;
     disc(g, x, y, r + 1.8, hot ? '#24073d' : q.rim || '#24073d');
     if (hot) {
       const fg = g.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
@@ -740,6 +752,7 @@
   }
   const pics = {};
   function ballPic(i) {
+    if (i === 0) return './assets/ball-chrome.png';
     if (pics[i]) return pics[i]; const c = document.createElement('canvas'); c.width = c.height = 120; const g = c.getContext('2d'); g.scale(120 / 26, 120 / 26); const t = clock; clock = 0; drawBall(g, 13, 13, 10, meta.SKINS[i], false); clock = t; return (pics[i] = c.toDataURL());
   }
   function drawBalls(high) {

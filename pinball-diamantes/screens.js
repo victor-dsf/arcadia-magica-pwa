@@ -4,22 +4,20 @@ window.Screens = (C) => {
   const { save, persist, meta, MATS, REDUCED } = C, { THEMES, LIST, RARITY } = Cards, { m, RULES, SKINS } = meta;
   const $ = (id) => document.getElementById(id), box = $('modal');
   const fmt = (n) => Math.round(n).toLocaleString('pt-BR'), mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  const svg = (d, k = 'ic') => `<svg class="${k}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-  const COIN = svg('<circle cx="12" cy="12" r="11" fill="#7a4408"/><circle cx="12" cy="11.6" r="10" fill="#f0a81c"/><circle cx="12" cy="11.2" r="8" fill="#ffd54a"/><path d="M15.4 9c-.6-2.8-6.6-2.8-6.6 0 0 2.9 6.7 1.9 6.7 4.9 0 3-6.4 3-6.9 0M12 5.2v12.6" fill="none" stroke="#8a4a08" stroke-width="2" stroke-linecap="round"/>');
-  const FIRE = svg('<path d="M12 1c1 5 7 7 7 14a7 7 0 0 1-14 0c0-3 2-4 2.5-7 1.5 1 2 2 2.5 3.5C11.5 9 12.5 5 12 1z" fill="#ff5a1f"/><path d="M12 12c.5 2.5 3 3 3 6a3 3 0 0 1-6 0c0-2.5 2.5-3 3-6z" fill="#ffe27a"/>');
-  const SAFE = svg('<rect x="2" y="3" width="20" height="17" rx="3" fill="#5a1f9a"/><rect x="4.5" y="5.5" width="15" height="12" rx="2" fill="#f2cc69"/><circle cx="12" cy="11.5" r="4" fill="#fff3c4" stroke="#7a3a00" stroke-width="1.8"/><path d="M12 7.5v8M8 11.5h8" stroke="#7a3a00" stroke-width="1.5"/><path d="M5 20v2.5M19 20v2.5" stroke="#5a1f9a" stroke-width="3"/>');
-  const LOCK = svg('<path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="10" width="16" height="11" rx="3" fill="currentColor"/>', 'lk');
+  const COIN = '<img class="ic" src="./assets/icon-coin.png" alt="" aria-hidden="true" />';
+  const FIRE = '<img class="ic" src="./assets/icon-fire.png" alt="" aria-hidden="true" />';
+  const SAFE = '<img class="ic" src="./assets/icon-safe.png" alt="" aria-hidden="true" />';
+  const LOCK = '<img class="lk" src="./assets/icon-lock.png" alt="" aria-hidden="true" />';
   const PIG = '<div class="pig-frame"><img src="./assets/cofrinho.jpg" alt="Cofrinho" /></div>';
   const PIG_BIG = '<div class="pig-frame big"><img src="./assets/cofrinho.jpg" alt="Cofrinho" /></div>';
   const VAULT_ART = '<div class="vault-hero"><img src="./assets/cofre.jpg" alt="Cofre Secreto" /></div>';
-  const NAV = [['jogar', 'Jogar', '<path d="M7 4l13 8-13 8z" fill="currentColor"/>'], ['desafios', 'Desafios', '<path d="M7 3h10v5a5 5 0 0 1-10 0zM10.5 13h3v4h-3zM7 17h10v4H7z" fill="currentColor"/><path d="M7 5H3q0 6 5 6M17 5h4q0 6-5 6" fill="none" stroke="currentColor" stroke-width="2"/>'],
-    ['cartas', 'Cartas', '<rect x="3" y="6" width="11" height="15" rx="2" fill="currentColor" opacity=".55"/><rect x="9" y="3" width="12" height="16" rx="2" fill="currentColor"/>'], ['loja', 'Loja', '<path d="M3 9l2-6h14l2 6z" fill="currentColor"/><path d="M5 11h14v10H5z" fill="currentColor" opacity=".65"/>'], ['teste', 'Teste', '<path d="M9 3h6v6l5 9q1 3-2 3H6q-3 0-2-3l5-9z" fill="currentColor"/>']];
+  const NAV = [['jogar', 'Jogar', 'nav-play'], ['desafios', 'Desafios', 'nav-trophy'], ['cartas', 'Cartas', 'nav-cards'], ['loja', 'Loja', 'nav-shop'], ['teste', 'Teste', 'nav-lab']];
 
   function screen(html, on = {}, tabs = '') {
     const [tab, extra = ''] = tabs.split(' '); box.onscroll = null;
     const dot = { desafios: m.vaults > 0, loja: m.pig >= RULES.pigCap };
     box.hidden = false; box.className = tab ? `modal tabbed ${extra}` : 'modal'; box.scrollTop = 0;
-    box.innerHTML = html + (tab ? `<nav>${NAV.map(([id, n, d]) => `<button data-go="${id}" class="${id === tab ? 'sel' : ''}"${id === tab ? ' aria-current="page"' : ''}>${svg(d)}${n}${dot[id] ? '<i class="dot" aria-label="novidade"></i>' : ''}</button>`).join('')}</nav>` : '');
+    box.innerHTML = html + (tab ? `<nav>${NAV.map(([id, n, ic]) => `<button data-go="${id}" class="${id === tab ? 'sel' : ''}"${id === tab ? ' aria-current="page"' : ''}><img class="ic" src="./assets/${ic}.png" alt="" aria-hidden="true" />${n}${dot[id] ? '<i class="dot" aria-label="novidade"></i>' : ''}</button>`).join('')}</nav>` : '');
     const all = { '[data-go]': (e) => { Sfx.tap(); GO[e.dataset.go](); }, ...on };
     for (const [sel, f] of Object.entries(all)) box.querySelectorAll(sel).forEach((e, i) => { e.onclick = () => { Sfx.unlock(); f(e, i); }; });
   }
@@ -83,7 +81,7 @@ ${[2, 5, 9, 12].map((p, lv) => `<figure class="${done > p ? 'up' : ''}" style="l
   // Escolheu outra fase: o Coelho pula para ela.
   function mark(e) { const you = box.querySelector('.you'); box.querySelector('.node.now')?.classList.remove('now'); e.classList.add('now'); if (you) e.append(you); const b = box.querySelector('.mapgo .primary'); b.innerHTML = `Jogar ${nameOf(save.phase)}`; }
   const FLAME = '<i class="flame">' + Scene.BLAZE + '</i>';
-  const tiers = (st, p, hard) => `<div class="tiers${hard ? ' hot' : ''}">${Levels.marks(st, p, hard).map((n, i) => `<div class="${i < ((hard ? save.hard : save.stars)[`${st}:${p}`] || 0) ? 'on' : ''}">${hard ? Scene.BLAZE : Scene.STAR}<b>${fmt(n)}</b></div>`).join('')}</div>`;
+  const tiers = (st, p, hard) => `<div class="tiers${hard ? ' hot' : ''}">${Levels.marks(st, p, hard).map((n, i) => { const on = i < ((hard ? save.hard : save.stars)[`${st}:${p}`] || 0); return `<div class="${on ? 'on' : ''}">${hard ? Scene.BLAZE : on ? Scene.STAR : Scene.STAR_OFF}<b>${fmt(n)}</b></div>`; }).join('')}</div>`;
   function sheet() {
     const st = save.stage, p = save.phase, P = phase(st, p), k = P.card >= 0 && LIST[P.card], n = k && save.own[P.card], rec = m.rec[`${st}:${p}`], need = P.plan.map((q) => Gems.list(q.need)).join('');
     box.querySelector('.sheet')?.remove(); const e = document.createElement('div'); e.className = 'sheet'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', `${THEMES[st].name} ${p + 1}`);
@@ -115,7 +113,8 @@ ${m.vaults ? `<button class="primary" id="vault">Abrir Cofre Secreto (${m.vaults
 
   // ---------- Cofre Secreto ----------
   const FACES = [['#c0763a', '#ffd9b0'], ['#8fa3c8', '#f4f7ff'], ['#e09a00', '#fff3b0']];
-  const symbol = (k) => `<svg viewBox="0 0 40 40" aria-hidden="true">${k === 2 ? '<path d="M6 30L4 11l9 7 7-12 7 12 9-7-2 19z" fill="#ffd23f" stroke="#7a3a00" stroke-width="3" stroke-linejoin="round"/>' : k === 1 ? '<path d="M10 9h20l7 9-17 17L3 18z" fill="#6ad4ff" stroke="#14406e" stroke-width="3" stroke-linejoin="round"/><path d="M3 18h34M14 18l6 17 6-17" fill="none" stroke="#14406e" stroke-width="2"/>' : '<circle cx="20" cy="20" r="14" fill="#ffb27a" stroke="#6e3209" stroke-width="3"/><path d="M20 13v14" stroke="#6e3209" stroke-width="4"/>'}</svg>`;
+  const SYMS = ['vault-bronze', 'vault-silver', 'vault-gold'];
+  const symbol = (k) => `<img class="vsym" src="./assets/${SYMS[k]}.png" alt="" aria-hidden="true" />`;
   function vault(back) {
     const deal = meta.dealVault(); if (!deal) return back(); const seen = [0, 0, 0]; let over = false; const names = ['moeda', 'diamante', 'coroa'];
     screen(`<div class="card vault">${top()}${VAULT_ART}<h1>Cofre Secreto</h1><p id="msg" aria-live="polite">Abra as portas. Três símbolos iguais levam o prêmio.</p>
