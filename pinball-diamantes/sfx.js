@@ -100,6 +100,8 @@ window.Sfx = (() => {
     // Canhão: estouro grave e assobio subindo. Estrela: acorde que cresce. Fuga: queda curta.
     cannon() { hiss(0.3, 300, 0.6, 0, 80); tone(150, 0.32, 'sine', 0.42, 0, 38); tone(420, 0.45, 'triangle', 0.1, 0.05, 1500); buzz([30, 20, 45]); },
     star(n) { [0, 4, 7, 12, 16].slice(0, n + 2).forEach((k, i) => tone(523 * 2 ** ((k + n * 2) / 12), 0.3, 'triangle', 0.13, i * 0.07)); buzz([14, 30, 24]); },
+    comboUp(m = 2) { const root = 523.25 * 2 ** ((Math.min(5, m) - 2) * 2 / 12); [0, 4, 7, 12].forEach((k, i) => tone(root * 2 ** (k / 12), 0.18, 'triangle', 0.11, i * 0.04)); buzz(14); },
+    flipHit() { tone(210 * vary(0.06), 0.065, 'triangle', 0.15, 0, 95); tone(980 * vary(0.05), 0.045, 'sine', 0.055, 0.005); buzz(8); },
     bad() { [0, 1, 2].forEach((i) => tone(440 / (1 + i * 0.22), 0.2, 'triangle', 0.13, i * 0.13)); buzz(24); },
     boom() { hiss(0.5, 260, 0.6, 0, 60); tone(110, 0.5, 'sine', 0.45, 0, 32); for (let i = 0; i < 10; i++) tone(note(i % 11, 1046.5), 0.16, 'square', 0.035, 0.45 + i * 0.07); buzz([40, 30, 60, 30, 90]); },
     count(k) { tone(700 + k * 700, 0.035, 'square', 0.025); }

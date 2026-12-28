@@ -72,19 +72,31 @@ window.Final = (G) => {
     const f = S.fin; if (f.k === 'card' || f.card) { drawHunt(S, g, time, im, glow); return; } if (f.k === 'end' && S.caught) return;
     const k = f.k === 'wave' ? Math.max(0, Math.min(1, f.t * 1.4 - 0.6)) : 1, dy = (1 - k) * 60; g.globalAlpha = k; g.textAlign = 'center'; g.lineJoin = 'round';
     const BCK = { s: 'bucket-purple', m: 'bucket-blue', x: 'bucket-gold' };
+    const trackX = f.k === 'aim' ? f.x : f.k === 'drop' && S.balls[0] ? S.balls[0].x : -999;
+    const hoverIdx = trackX > 0 ? Math.max(0, Math.min(N - 1, Math.floor((trackX - X0) / SW))) : -1;
     f.slots.forEach((id, i) => {
-      const q = PRIZE[id], x = X0 + i * SW, on = f.slot === i, up = on ? f.glow * 6 : 0, big = id === 'x';
-      if (!Sprites.draw(g, BCK[id], x + SW / 2, TOP + 27 + dy - up, SW + 2, 68)) {
-        g.fillStyle = INK; g.beginPath(); g.roundRect(x + 1, TOP - 2 + dy - up, SW - 2, 62, 11); g.fill();
-        g.fillStyle = q.c[0]; g.beginPath(); g.roundRect(x + 5, TOP + 2 + dy - up, SW - 10, 54, 7.5); g.fill();
+      const q = PRIZE[id], x = X0 + i * SW, on = f.slot === i, hov = hoverIdx === i && !on, up = on ? f.glow * 8 : hov ? 2 : 0, big = id === 'x';
+      // Sombra e base 3D sólida sob cada balde
+      g.fillStyle = 'rgba(6, 1, 18, .48)'; g.beginPath(); g.roundRect(x + 4, TOP + 6 + dy, SW - 8, 56, 11); g.fill();
+      g.fillStyle = big ? '#7a3c06' : id === 'm' ? '#0e3c72' : '#3a1066'; g.beginPath(); g.roundRect(x + 3, TOP + 2 + dy - up * 0.5, SW - 6, 56, 10); g.fill();
+      if (!Sprites.draw(g, BCK[id], x + SW / 2, TOP + 25 + dy - up, SW + 2, 66)) {
+        g.fillStyle = INK; g.beginPath(); g.roundRect(x + 1, TOP - 4 + dy - up, SW - 2, 60, 11); g.fill();
+        g.fillStyle = q.c[0]; g.beginPath(); g.roundRect(x + 5, TOP + dy - up, SW - 10, 52, 7.5); g.fill();
       }
-      if (big && !on) { g.globalAlpha = k * (0.22 + 0.16 * Math.sin(time * 4)); g.fillStyle = '#fff6c4'; g.beginPath(); g.roundRect(x + 9, TOP + 8 + dy, SW - 18, 42, 7); g.fill(); g.globalAlpha = k; }
-      { g.font = `700 ${big ? 21 : 17}px Fredoka, sans-serif`; g.lineWidth = 5; g.strokeStyle = INK; g.fillStyle = big ? '#fff9d6' : '#fff'; g.strokeText(q.txt, x + SW / 2, TOP + 40 + dy - up); g.fillText(q.txt, x + SW / 2, TOP + 40 + dy - up); }
+      if (hov || on) {
+        g.save(); g.globalAlpha = k * (on ? 0.55 * f.glow : 0.24 + 0.1 * Math.sin(time * 8));
+        g.fillStyle = big ? '#fff6b8' : '#ffe89a';
+        g.beginPath(); g.roundRect(x + 7, TOP + 4 + dy - up, SW - 14, 44, 7); g.fill();
+        g.restore();
+      } else if (big) {
+        g.globalAlpha = k * (0.18 + 0.14 * Math.sin(time * 4)); g.fillStyle = '#fff6c4'; g.beginPath(); g.roundRect(x + 9, TOP + 6 + dy, SW - 18, 42, 7); g.fill(); g.globalAlpha = k;
+      }
+      { g.font = `700 ${big ? 21 : 17}px Fredoka, sans-serif`; g.lineWidth = 5; g.strokeStyle = INK; g.fillStyle = big ? '#fff9d6' : '#fff'; g.strokeText(q.txt, x + SW / 2, TOP + 38 + dy - up); g.fillText(q.txt, x + SW / 2, TOP + 38 + dy - up); }
     });
     g.globalAlpha = 1;
     if (f.k === 'aim') {
-      g.setLineDash([5, 9]); g.strokeStyle = 'rgba(255,244,190,.62)'; g.lineWidth = 3; g.beginPath(); g.moveTo(f.x, high(f.x) + 16); g.lineTo(f.x, high(f.x) + 120); g.stroke(); g.setLineDash([]);
-      G.hold(f.x, high(f.x)); g.font = '700 28px Fredoka, sans-serif'; g.lineWidth = 8; g.strokeStyle = INK; g.fillStyle = '#ffe05a'; g.strokeText('Toque para soltar!', 200, 490); g.fillText('Toque para soltar!', 200, 490); g.font = '700 17px Fredoka, sans-serif'; g.lineWidth = 6; g.fillStyle = '#fff'; const left = S.marks[2] - S.score, s = `${f.drops > 1 ? `${f.drops} bolas de bônus` : 'Última bola'}. ${left > 0 ? `Faltam ${G.fmt(left)} para 3 estrelas` : 'Carta liberada!'}`; g.strokeText(s, 200, 514); g.fillText(s, 200, 514);
+      g.setLineDash([5, 9]); g.strokeStyle = 'rgba(255,244,190,.66)'; g.lineWidth = 3; g.beginPath(); g.moveTo(f.x, high(f.x) + 16); g.lineTo(f.x, high(f.x) + 120); g.stroke(); g.setLineDash([]);
+      G.hold(f.x, high(f.x)); g.font = '700 28px Fredoka, sans-serif'; g.lineWidth = 8; g.strokeStyle = INK; g.fillStyle = '#ffe05a'; g.strokeText('Toque para soltar!', 200, 488); g.fillText('Toque para soltar!', 200, 488); g.font = '700 17px Fredoka, sans-serif'; g.lineWidth = 6; g.fillStyle = '#fff'; const left = S.marks[2] - S.score, s = `${f.drops > 1 ? `${f.drops} bolas de bônus` : 'Última bola'}. ${left > 0 ? `Faltam ${G.fmt(left)} para 3 estrelas` : 'Carta liberada!'}`; g.strokeText(s, 200, 512); g.fillText(s, 200, 512);
     }
   }
   const aim = (S) => { const f = S.fin, i = f.slots.indexOf('x'); return X0 + (i + 0.5) * SW; };

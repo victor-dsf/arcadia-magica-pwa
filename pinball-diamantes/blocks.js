@@ -55,23 +55,42 @@ window.Blocks = (G) => {
   function damage(S, p, n) {
     if (p.out || S.endT || S.fin) return false;
     p.hit = 1;
-    if (p.kind === 'steel') { G.fx('steel'); return false; }
-    if (p.lock) { G.fx('steel'); return false; }
+    if (p.kind === 'steel') { G.fx('steel'); G.sparks?.(p.x, p.y, '#cfe4ff', 5, 180); return false; }
+    if (p.lock) { G.fx('steel'); G.sparks?.(p.x, p.y, '#ffe48a', 5, 160); return false; }
     p.hp -= n; G.hit(p.hp > 0 ? 20 : 50, p.x, p.y, true);
-    if (p.hp > 0) { G.fx(p.mat, false); G.burst(p.x, p.y, MATS[p.mat].bits, 5); if (p.mat === 'porco') { S.score += 50; G.coinPop(p.x, p.y, 5); } return false; }
+    if (p.hp > 0) {
+      G.fx(p.mat, false); G.burst(p.x, p.y, MATS[p.mat].bits, 6);
+      G.shards?.(p.x, p.y, MATS[p.mat].tone[0], 3, p.mat === 'bolha');
+      G.glow?.(p.x, p.y, 26, MATS[p.mat].bits);
+      if (p.mat === 'porco') { S.score += 50; G.coinPop(p.x, p.y, 7); G.sparks?.(p.x, p.y, '#ffe47a', 6, 200); }
+      return false;
+    }
     shatter(S, p); return true;
   }
   function shatter(S, p) {
-    p.out = true; S.broken++; S.chain++; S.chainT = 0.7; G.fx(p.mat, true, S.chain); G.burst(p.x, p.y, MATS[p.mat].bits, 9);
-    if (S.chain === 6 || S.chain === 12) G.word(S.chain === 6 ? 'Que quebradeira!' : 'DESMORONOU!', 200, 540, 30);
+    p.out = true; S.broken++; S.chain++; S.chainT = 0.75; G.fx(p.mat, true, S.chain);
+    G.burst(p.x, p.y, MATS[p.mat].bits, 10);
+    G.shards?.(p.x, p.y, MATS[p.mat].tone[0], p.mat === 'vidro' ? 8 : 6, p.mat === 'bolha');
+    G.sparks?.(p.x, p.y, MATS[p.mat].bits, 6, 230);
+    G.glow?.(p.x, p.y, 34, MATS[p.mat].bits);
+    if (S.chain >= 3) G.ring(p.x, p.y, 28 + Math.min(20, S.chain * 2), MATS[p.mat].bits);
+    if (S.chain === 5 || S.chain === 10 || S.chain === 16) {
+      G.word(S.chain >= 16 ? 'DEVASTADOR!' : S.chain >= 10 ? 'DESMORONOU!' : 'QUE QUEBRADEIRA!', 200, 520, S.chain >= 10 ? 36 : 30, '#ffe98a');
+      G.punch?.(2.4);
+    }
     const next = (f) => S.blocks.filter((z) => !z.out && z !== p && f(Math.abs(z.c - p.c), Math.abs(z.r - p.r), z));
-    if (p.mat === 'porco') { S.score += 100; G.coinPop(p.x, p.y, 8); }
+    if (p.mat === 'porco') { S.score += 100; G.coinPop(p.x, p.y, 12); G.sparks?.(p.x, p.y, '#ffe47a', 9, 240); }
     if (p.gem >= 0) G.collect(p.gem, p.x, p.y);
     if (S.fin) return;
     if (p.kind === 'star') G.power(p.x, p.y);
     if (p.kind === 're') { p.wait = 8; return; }
-    if (p.kind === 'key') { for (const z of S.blocks) if (z.lock) { z.lock = false; z.hit = 1; G.ring(z.x, z.y, 30); } G.word('Destrancou!', 200, 540, 30, '#ffe98a'); G.fx('key'); }
-    if (p.kind === 'bomb') { G.ring(p.x, p.y, 62); G.burst(p.x, p.y, '#ff9f1a', 24); G.fx('bomb'); for (const z of next((c, r) => c < 2 && r < 2)) S.later.push({ p: z, n: 9, t: 0.07 }); }
+    if (p.kind === 'key') { for (const z of S.blocks) if (z.lock) { z.lock = false; z.hit = 1; G.ring(z.x, z.y, 38, '#ffe98a'); G.glow?.(z.x, z.y, 44, '#ffe98a'); } G.word('Destrancou!', 200, 520, 32, '#ffe98a'); G.punch?.(2.6, 0.03); G.fx('key'); }
+    if (p.kind === 'bomb') {
+      G.ring(p.x, p.y, 82, '#ff9f1a'); G.ring(p.x, p.y, 48, '#fff6c4');
+      G.glow?.(p.x, p.y, 96, '#ffae30'); G.burst(p.x, p.y, '#ff9f1a', 26);
+      G.sparks?.(p.x, p.y, '#ffe98a', 18, 360); G.punch?.(4.2, 0.042); G.fx('bomb');
+      for (const z of next((c, r) => c < 2 && r < 2)) S.later.push({ p: z, n: 9, t: 0.065 });
+    }
     if (p.mat === 'vidro') for (const z of next((c, r, z) => c + r === 1 && z.kind !== 'steel' && !z.lock && z.hp === 1)) S.later.push({ p: z, n: 1, t: 0.05 });
     if (p.mat === 'bloco') for (let r = p.r - 1; ; r--) { const z = S.blocks.find((q) => !q.out && q.c === p.c && q.r === r); if (!z || z.kind === 'steel') break; z.r++; z.y0 += CH; z.fall -= CH; }
   }
@@ -89,13 +108,13 @@ window.Blocks = (G) => {
     if (p.mat === 'bolha' && !solid && p.hp === 1) { damage(S, p, 1); b.vx *= 0.95; b.vy *= 0.95; return; }
     if (p.mat === 'bolha') G.circle(b, { x: p.x, y: p.y, r: 12.5 }, 0.7, 170); else G.rect(b, { x: p.x, y: p.y, w: W, h: H }, 0.7, 170);
     const force = Math.hypot(b.vx - vx, b.vy - vy) / 1.7; if (p.cd > 0) return; p.cd = 0.06;
-    const n = force > STRONG ? 2 : 1; if (n === 2 && p.max > 1) G.ring(b.x, b.y, 26);
+    const n = force > STRONG ? 2 : 1; if (n === 2 && p.max > 1) { G.ring(b.x, b.y, 32, '#ffe98a'); G.sparks?.(b.x, b.y, '#fff6c4', 8, 250); }
     damage(S, p, n);
   }
   function targets(S) {
     const L = live(S), T = L.filter((p) => wants(S, p.gem)); return T.some((p) => !p.lock) ? T.filter((p) => !p.lock) : [...L.filter((p) => p.kind === 'key')];
   }
-  const strike = (S, q) => damage(S, q, 9), crash = (S, p) => { p.out = true; G.fx(p.mat, true, 3); G.burst(p.x, p.y, MATS[p.mat].bits, 9); };
+  const strike = (S, q) => damage(S, q, 9), crash = (S, p) => { p.out = true; G.fx(p.mat, true, 3); G.burst(p.x, p.y, MATS[p.mat].bits, 10); G.shards?.(p.x, p.y, MATS[p.mat].tone[0], 5, p.mat === 'bolha'); G.glow?.(p.x, p.y, 30, '#ffe98a'); };
   const blast = (S, x, y, r) => { for (const p of live(S)) if (Math.hypot(p.x - x, p.y - y) < r) S.later.push({ p, n: 2, t: 0.03 + Math.hypot(p.x - x, p.y - y) / 900 }); };
 
   // ---------- Desenho com sprites PNG Nano Banana ----------
@@ -113,28 +132,28 @@ window.Blocks = (G) => {
     steel: ['#28304a', '#485678']
   };
   function paint(g, p, key) {
-    const M = MATS[p.mat], round = p.mat === 'bolha' || p.mat === 'porco', lift = -3.2;
+    const M = MATS[p.mat], round = p.mat === 'bolha' || p.mat === 'porco', lift = -2.4;
     const [sd0, sd1] = SIDE[p.kind === 'steel' ? 'steel' : p.mat];
     const sideGrad = g.createLinearGradient(-W / 2, 0, W / 2, 0);
     sideGrad.addColorStop(0, sd0); sideGrad.addColorStop(0.5, sd1); sideGrad.addColorStop(1, sd0);
     if (p.kind === 'steel') {
-      box(g, -W / 2, -H / 2 + 6.5, W, H, 5, 'rgba(6, 1, 18, .50)');
-      box(g, -W / 2 - 1, -H / 2 + 3.2, W + 2, H + 1.2, 5.2, INK);
-      box(g, -W / 2, -H / 2 + 2.4, W, H + 0.6, 4.5, sideGrad);
+      box(g, -W / 2, -H / 2 + 5.2, W, H, 5, 'rgba(6, 1, 18, .46)');
+      box(g, -W / 2 - 1, -H / 2 + 2.4, W + 2, H + 1.0, 5.2, INK);
+      box(g, -W / 2, -H / 2 + 1.8, W, H + 0.5, 4.5, sideGrad);
       if (!Sprites.draw(g, 'block-steel', 0, lift, W + 2, H + 2)) box(g, -W / 2, -H / 2 + lift, W, H, 4, '#59658a');
       return;
     }
-    // Sombra projetada e parede vertical 3D extrudada (volume físico no eixo Y)
+    // Sombra projetada e parede vertical 3D extrudada proporcional (eixo Y)
     if (round) {
-      G.disc(g, 0, 6.2, 12.6, 'rgba(6, 1, 18, .44)');
-      G.disc(g, 0, 2.4, 13.2, INK);
-      G.disc(g, 0, 1.8, 12.2, sideGrad);
+      G.disc(g, 0, 5.0, 12.2, 'rgba(6, 1, 18, .40)');
+      G.disc(g, 0, 1.8, 12.8, INK);
+      G.disc(g, 0, 1.2, 11.8, sideGrad);
     } else {
-      box(g, -W / 2, -H / 2 + 6.8, W, H, 5.5, 'rgba(6, 1, 18, .50)');
-      box(g, -W / 2 - 1, -H / 2 + 3.2, W + 2, H + 1.4, 5.4, INK);
-      box(g, -W / 2, -H / 2 + 2.4, W, H + 0.8, 4.6, sideGrad);
+      box(g, -W / 2, -H / 2 + 5.6, W, H, 5.2, 'rgba(6, 1, 18, .46)');
+      box(g, -W / 2 - 1, -H / 2 + 2.5, W + 2, H + 1.2, 5.2, INK);
+      box(g, -W / 2, -H / 2 + 1.8, W, H + 0.6, 4.5, sideGrad);
       // Filete sutil de brilho na quina frontal da face 3D
-      g.fillStyle = 'rgba(255, 245, 210, .18)'; g.fillRect(-W / 2 + 3, H / 2 - 1.5, W - 6, 1.4);
+      g.fillStyle = 'rgba(255, 245, 210, .18)'; g.fillRect(-W / 2 + 3, H / 2 - 1.2, W - 6, 1.2);
     }
     // Face superior elevada em sprite Nano Banana
     const szW = round ? 28 : W + 2.5, szH = round ? 28 : H + 2.5;
@@ -163,13 +182,16 @@ window.Blocks = (G) => {
     for (const p of S.blocks) {
       if (p.out) { if (p.wait > 0 && !S.fin) { ctx.globalAlpha = p.wait < 1.2 ? 0.45 : 0.16; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(p.x - 10, p.y - 9, 20, 18, 4); ctx.stroke(); } continue; }
       if (p.t < 0) continue;
-      const k = Math.min(1, p.t * 6) * (1 + (p.kind === 'steel' ? 0.05 : 0.12) * p.hit), id = `${p.mat}${p.tone}${p.kind}${p.gem >= 0 ? 'g' : ''}${Math.min(p.hp, p.base)}${p.hp > p.base ? 'h' : ''}`;
+      const k = Math.min(1, p.t * 6) * (1 + (p.kind === 'steel' ? 0.05 : 0.14) * p.hit), id = `${p.mat}${p.tone}${p.kind}${p.gem >= 0 ? 'g' : ''}${Math.min(p.hp, p.base)}${p.hp > p.base ? 'h' : ''}`;
       ctx.globalAlpha = 1; G.put(sprite(id, 44, (g) => paint(g, p, p.gem >= 0 ? 'gem' : '')), p.x, p.y, 44, k);
-      if (p.gem >= 0) { if (!wants(S, p.gem)) ctx.globalAlpha = 0.45; G.put(sprite(`G${p.gem}`, 28, (g) => Gems.draw(g, p.gem, 0.78)), p.x, p.y - 3.2 * k, 28, k); ctx.globalAlpha = 1; }
+      if (p.hit > 0.35 && p.kind !== 'steel') {
+        ctx.globalAlpha = p.hit * 0.42; G.disc(ctx, p.x, p.y - 2.4 * k, 13 * k, '#fff6d0'); ctx.globalAlpha = 1;
+      }
+      if (p.gem >= 0) { if (!wants(S, p.gem)) ctx.globalAlpha = 0.45; G.put(sprite(`G${p.gem}`, 28, (g) => Gems.draw(g, p.gem, 0.78)), p.x, p.y - 2.4 * k, 28, k); ctx.globalAlpha = 1; }
       if (p.lock) G.put(sprite('lock', 34, (g) => {
         g.strokeStyle = INK; g.lineWidth = 2.6; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(-12, -9 * s); g.lineTo(12, 9 * s); g.globalAlpha = 0.5; g.stroke(); g.globalAlpha = 1; }
         Sprites.draw(g, 'icon-lock', 5, 3, 20, 20);
-      }), p.x, p.y - 3.2 * k, 34, k);
+      }), p.x, p.y - 2.4 * k, 34, k);
     }
     ctx.globalAlpha = 1;
   }
