@@ -9,7 +9,9 @@ window.Screens = (C) => {
   const FIRE = svg('<path d="M12 1c1 5 7 7 7 14a7 7 0 0 1-14 0c0-3 2-4 2.5-7 1.5 1 2 2 2.5 3.5C11.5 9 12.5 5 12 1z" fill="#ff5a1f"/><path d="M12 12c.5 2.5 3 3 3 6a3 3 0 0 1-6 0c0-2.5 2.5-3 3-6z" fill="#ffe27a"/>');
   const SAFE = svg('<rect x="2" y="3" width="20" height="17" rx="3" fill="#5a1f9a"/><rect x="4.5" y="5.5" width="15" height="12" rx="2" fill="#f2cc69"/><circle cx="12" cy="11.5" r="4" fill="#fff3c4" stroke="#7a3a00" stroke-width="1.8"/><path d="M12 7.5v8M8 11.5h8" stroke="#7a3a00" stroke-width="1.5"/><path d="M5 20v2.5M19 20v2.5" stroke="#5a1f9a" stroke-width="3"/>');
   const LOCK = svg('<path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="10" width="16" height="11" rx="3" fill="currentColor"/>', 'lk');
-  const PIG = '<svg class="pig" viewBox="0 0 120 96" aria-hidden="true"><g stroke="#8a2450" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M30 78v12h14V80M76 80v10h14V76" fill="#ff8fb4"/><path d="M104 40q10-2 8-12" fill="none"/><path d="M28 24L22 8l20 8z" fill="#ff8fb4"/><ellipse cx="62" cy="50" rx="46" ry="34" fill="#ffaccb"/><ellipse cx="20" cy="54" rx="11" ry="13" fill="#ff8fb4"/><path d="M54 18h22" stroke-width="6"/></g><g fill="#8a2450"><circle cx="17" cy="52" r="2.5"/><circle cx="24" cy="52" r="2.5"/><circle cx="38" cy="40" r="4.5"/></g><path d="M40 28q14-8 26-7" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/></svg>';
+  const PIG = '<div class="pig-frame"><img src="./assets/cofrinho.jpg" alt="Cofrinho" /></div>';
+  const PIG_BIG = '<div class="pig-frame big"><img src="./assets/cofrinho.jpg" alt="Cofrinho" /></div>';
+  const VAULT_ART = '<div class="vault-hero"><img src="./assets/cofre.jpg" alt="Cofre Secreto" /></div>';
   const NAV = [['jogar', 'Jogar', '<path d="M7 4l13 8-13 8z" fill="currentColor"/>'], ['desafios', 'Desafios', '<path d="M7 3h10v5a5 5 0 0 1-10 0zM10.5 13h3v4h-3zM7 17h10v4H7z" fill="currentColor"/><path d="M7 5H3q0 6 5 6M17 5h4q0 6-5 6" fill="none" stroke="currentColor" stroke-width="2"/>'],
     ['cartas', 'Cartas', '<rect x="3" y="6" width="11" height="15" rx="2" fill="currentColor" opacity=".55"/><rect x="9" y="3" width="12" height="16" rx="2" fill="currentColor"/>'], ['loja', 'Loja', '<path d="M3 9l2-6h14l2 6z" fill="currentColor"/><path d="M5 11h14v10H5z" fill="currentColor" opacity=".65"/>'], ['teste', 'Teste', '<path d="M9 3h6v6l5 9q1 3-2 3H6q-3 0-2-3l5-9z" fill="currentColor"/>']];
 
@@ -55,7 +57,7 @@ window.Screens = (C) => {
   }
   function node(st, p) {
     const id = `${st}:${p}`, card = phase(st, p).card, got = save.pick[id] || (CARDS.includes(p) && save.own[card]), ok = phaseOpen(st, p), done = p < (save.done[st] || 0), now = st === save.stage && p === save.phase, boss = p === PER - 1, hot = save.hard[id] || 0;
-    return `<button class="node${done ? ' done' : ''}${hot ? ' hot' : ''}${hot > 2 ? ' full' : ''}${now ? ' now' : ''}${boss ? ' boss' : ''}" data-n="${st}:${p}" style="left:${xOf(p)}%;bottom:${yOf(p)}px" ${ok ? '' : 'disabled'} aria-label="${THEMES[st].name}, ${boss ? 'fase final' : `fase ${p + 1}`}${done ? ', vencida' : ok ? '' : ', bloqueada'}${done ? `, ${save.stars[id] || 0} de 3 estrelas${hot ? `, ${hot} no Difícil` : ''}` : ''}"><b>${p + 1}</b>${boss ? '<small>Final</small>' : ''}${got ? `<img class="got${got > 1 && save.pick[id] > 1 ? ' fo' : ''}" src="${Cards.sprite(card)}" alt="" />` : ''}${done ? Scene.stars(save.stars[id] || 0, '', hot) : ''}${now ? '<img class="you" src="../assets/plink-mascot.jpg" alt="" />' : ''}</button>`;
+    return `<button class="node${done ? ' done' : ''}${hot ? ' hot' : ''}${hot > 2 ? ' full' : ''}${now ? ' now' : ''}${boss ? ' boss' : ''}" data-n="${st}:${p}" style="left:${xOf(p)}%;bottom:${yOf(p)}px" ${ok ? '' : 'disabled'} aria-label="${THEMES[st].name}, ${boss ? 'fase final' : `fase ${p + 1}`}${done ? ', vencida' : ok ? '' : ', bloqueada'}${done ? `, ${save.stars[id] || 0} de 3 estrelas${hot ? `, ${hot} no Difícil` : ''}` : ''}"><b>${p + 1}</b>${boss ? '<small>Final</small>' : ''}${got ? `<img class="got${got > 1 && save.pick[id] > 1 ? ' fo' : ''}" src="${Cards.sprite(card)}" alt="" />` : ''}${done ? Scene.stars(save.stars[id] || 0, '', hot) : ''}${now ? '<img class="you" src="./assets/coelho.jpg" alt="" />' : ''}</button>`;
   }
   const sum = (L, st) => Array.from({ length: PER }, (_, p) => L[`${st}:${p}`] || 0).reduce((a, b) => a + b, 0);
   function zone(t, st) {
@@ -116,7 +118,7 @@ ${m.vaults ? `<button class="primary" id="vault">Abrir Cofre Secreto (${m.vaults
   const symbol = (k) => `<svg viewBox="0 0 40 40" aria-hidden="true">${k === 2 ? '<path d="M6 30L4 11l9 7 7-12 7 12 9-7-2 19z" fill="#ffd23f" stroke="#7a3a00" stroke-width="3" stroke-linejoin="round"/>' : k === 1 ? '<path d="M10 9h20l7 9-17 17L3 18z" fill="#6ad4ff" stroke="#14406e" stroke-width="3" stroke-linejoin="round"/><path d="M3 18h34M14 18l6 17 6-17" fill="none" stroke="#14406e" stroke-width="2"/>' : '<circle cx="20" cy="20" r="14" fill="#ffb27a" stroke="#6e3209" stroke-width="3"/><path d="M20 13v14" stroke="#6e3209" stroke-width="4"/>'}</svg>`;
   function vault(back) {
     const deal = meta.dealVault(); if (!deal) return back(); const seen = [0, 0, 0]; let over = false; const names = ['moeda', 'diamante', 'coroa'];
-    screen(`<div class="card vault">${top()}<h1>Cofre Secreto</h1><p id="msg" aria-live="polite">Abra as portas. Três símbolos iguais levam o prêmio.</p>
+    screen(`<div class="card vault">${top()}${VAULT_ART}<h1>Cofre Secreto</h1><p id="msg" aria-live="polite">Abra as portas. Três símbolos iguais levam o prêmio.</p>
 <div class="odds">${RULES.vault.map((v, i) => `<div style="--c:${FACES[i][0]};--l:${FACES[i][1]}">${symbol(i)}<b>${v.coins}</b><small id="n${i}">0/3</small></div>`).join('')}</div>
 <div class="doors">${deal.map((_, i) => `<button aria-label="Porta ${i + 1}"><span>${LOCK}</span></button>`).join('')}</div>
 <p class="tip">Três portas de cada símbolo, embaralhadas. A chance é igual para os três.</p><button class="primary" id="ok" hidden>Continuar</button></div>`, {
@@ -170,8 +172,8 @@ ${m.vaults ? `<button class="primary" id="vault">Abrir Cofre Secreto (${m.vaults
     }, 'loja');
   }
   function pay() {
-    screen(`<div class="card vault"><div class="full">${PIG}</div><h1>${fmt(m.pig)} moedas</h1><p><b>Compra simulada</b>Nada será cobrado. Este botão só registra se você abriria o cofrinho por ${RULES.pigPrice}.</p><button class="primary" id="yes">Simular compra</button><button class="ghost" id="no">Agora não</button></div>`, {
-      '#yes': () => { const from = m.coins, src = box.querySelector('.pig').getBoundingClientRect(); meta.breakPig(); Sfx.jackpot(); shop(); fly({ getBoundingClientRect: () => src }, box.querySelector('.coins'), 16); roll(box.querySelector('.coins b'), from, m.coins, 1400); }, '#no': () => shop()
+    screen(`<div class="card vault"><div class="full">${PIG_BIG}</div><h1>${fmt(m.pig)} moedas</h1><p><b>Compra simulada</b>Nada será cobrado. Este botão só registra se você abriria o cofrinho por ${RULES.pigPrice}.</p><button class="primary" id="yes">Simular compra</button><button class="ghost" id="no">Agora não</button></div>`, {
+      '#yes': () => { const from = m.coins, src = box.querySelector('.pig-frame').getBoundingClientRect(); meta.breakPig(); Sfx.jackpot(); shop(); fly({ getBoundingClientRect: () => src }, box.querySelector('.coins'), 16); roll(box.querySelector('.coins b'), from, m.coins, 1400); }, '#no': () => shop()
     });
   }
 

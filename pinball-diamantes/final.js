@@ -73,15 +73,18 @@ window.Final = (G) => {
     const k = f.k === 'wave' ? Math.max(0, Math.min(1, f.t * 1.4 - 0.6)) : 1, dy = (1 - k) * 60; g.globalAlpha = k; g.textAlign = 'center'; g.lineJoin = 'round';
     f.slots.forEach((id, i) => {
       const q = PRIZE[id], x = X0 + i * SW, on = f.slot === i, up = on ? f.glow * 6 : 0, big = id === 'x';
-      g.fillStyle = INK; g.beginPath(); g.roundRect(x + 1, TOP - 2 + dy - up, SW - 2, 62, 10); g.fill(); g.fillStyle = q.c[0]; g.beginPath(); g.roundRect(x + 4, TOP + 1 + dy - up, SW - 8, 56, 8); g.fill();
-      g.fillStyle = on && f.glow > 0.3 ? '#fff' : q.c[1]; g.beginPath(); g.roundRect(x + 4, TOP + 1 + dy - up, SW - 8, big ? 12 : 8, 6); g.fill();
-      if (big && !on) { g.globalAlpha = k * (0.25 + 0.2 * Math.sin(time * 4)); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x + 4, TOP + 1 + dy, SW - 8, 56, 8); g.fill(); g.globalAlpha = k; }
-      { g.font = `700 ${big ? 21 : 17}px Fredoka, sans-serif`; g.lineWidth = 5; g.strokeStyle = INK; g.fillStyle = '#fff'; g.strokeText(q.txt, x + SW / 2, TOP + 40 + dy - up); g.fillText(q.txt, x + SW / 2, TOP + 40 + dy - up); }
+      g.fillStyle = 'rgba(12, 3, 24, .4)'; g.beginPath(); g.roundRect(x + 2, TOP + 2 + dy - up, SW - 4, 62, 11); g.fill();
+      g.fillStyle = INK; g.beginPath(); g.roundRect(x + 1, TOP - 2 + dy - up, SW - 2, 62, 11); g.fill();
+      g.fillStyle = big ? '#ffd44d' : '#c98518'; g.beginPath(); g.roundRect(x + 3, TOP + dy - up, SW - 6, 58, 9); g.fill();
+      g.fillStyle = q.c[0]; g.beginPath(); g.roundRect(x + 5, TOP + 2 + dy - up, SW - 10, 54, 7.5); g.fill();
+      g.fillStyle = on && f.glow > 0.3 ? '#fff' : q.c[1]; g.beginPath(); g.roundRect(x + 5, TOP + 2 + dy - up, SW - 10, big ? 13 : 9, 6); g.fill();
+      if (big && !on) { g.globalAlpha = k * (0.28 + 0.22 * Math.sin(time * 4)); g.fillStyle = '#fff6c4'; g.beginPath(); g.roundRect(x + 5, TOP + 2 + dy, SW - 10, 54, 7.5); g.fill(); g.globalAlpha = k; }
+      { g.font = `700 ${big ? 21 : 17}px Fredoka, sans-serif`; g.lineWidth = 5; g.strokeStyle = INK; g.fillStyle = big ? '#fff9d6' : '#fff'; g.strokeText(q.txt, x + SW / 2, TOP + 40 + dy - up); g.fillText(q.txt, x + SW / 2, TOP + 40 + dy - up); }
     });
     g.globalAlpha = 1;
     if (f.k === 'aim') {
-      g.setLineDash([5, 9]); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; g.beginPath(); g.moveTo(f.x, high(f.x) + 16); g.lineTo(f.x, high(f.x) + 120); g.stroke(); g.setLineDash([]);
-      G.hold(f.x, high(f.x)); g.font = '700 28px Fredoka, sans-serif'; g.lineWidth = 8; g.strokeStyle = INK; g.fillStyle = '#ffdc50'; g.strokeText('Toque para soltar!', 200, 490); g.fillText('Toque para soltar!', 200, 490); g.font = '700 17px Fredoka, sans-serif'; g.lineWidth = 6; g.fillStyle = '#fff'; const left = S.marks[2] - S.score, s = `${f.drops > 1 ? `${f.drops} bolas de bônus` : 'Última bola'}. ${left > 0 ? `Faltam ${G.fmt(left)} para 3 estrelas` : 'Carta liberada!'}`; g.strokeText(s, 200, 514); g.fillText(s, 200, 514);
+      g.setLineDash([5, 9]); g.strokeStyle = 'rgba(255,244,190,.62)'; g.lineWidth = 3; g.beginPath(); g.moveTo(f.x, high(f.x) + 16); g.lineTo(f.x, high(f.x) + 120); g.stroke(); g.setLineDash([]);
+      G.hold(f.x, high(f.x)); g.font = '700 28px Fredoka, sans-serif'; g.lineWidth = 8; g.strokeStyle = INK; g.fillStyle = '#ffe05a'; g.strokeText('Toque para soltar!', 200, 490); g.fillText('Toque para soltar!', 200, 490); g.font = '700 17px Fredoka, sans-serif'; g.lineWidth = 6; g.fillStyle = '#fff'; const left = S.marks[2] - S.score, s = `${f.drops > 1 ? `${f.drops} bolas de bônus` : 'Última bola'}. ${left > 0 ? `Faltam ${G.fmt(left)} para 3 estrelas` : 'Carta liberada!'}`; g.strokeText(s, 200, 514); g.fillText(s, 200, 514);
     }
   }
   const aim = (S) => { const f = S.fin, i = f.slots.indexOf('x'); return X0 + (i + 0.5) * SW; };

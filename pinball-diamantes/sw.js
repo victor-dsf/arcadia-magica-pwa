@@ -1,6 +1,6 @@
 // Jogo inteiro offline. Rede primeiro (o protótipo muda muito), cache quando não há internet ou ela demora.
-const CACHE = 'pinball-diamantes-5';
-const FILES = ['./', './index.html', './style.css', './font/fredoka.woff2', './sfx.js', './cards.js', './scene.js', './levels.js', './blocks.js', './table.js', './final.js', './meta.js', './screens.js', './game.js', './manifest.json', './icon-192.png', './icon-512.png', '../shared/audio.js', '../assets/plink-mascot.jpg'];
+const CACHE = 'pinball-diamantes-6';
+const FILES = ['./', './index.html', './style.css', './font/fredoka.woff2', './sfx.js', './cards.js', './scene.js', './levels.js', './blocks.js', './table.js', './final.js', './meta.js', './screens.js', './game.js', './manifest.json', './icon-192.png', './icon-512.png', './assets/coelho.jpg', './assets/cofrinho.jpg', './assets/cofre.jpg', '../shared/audio.js'];
 const SONG = './musica.mp3';   // pesada: baixa à parte, sem segurar a instalação, e depois vem sempre do cache
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => { c.add(SONG).catch(() => {}); return c.addAll(FILES); }).then(() => self.skipWaiting())));
 // Apaga só as versões antigas deste jogo; os outros da mesma origem têm o próprio cache.
