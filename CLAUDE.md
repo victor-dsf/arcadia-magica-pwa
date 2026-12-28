@@ -9,8 +9,8 @@
 - **Evitar mecânica que depende de sorte**, como exigir duas bolas batendo ao mesmo tempo.
 - **Cartas** são a coleção das fases, só cosméticas. O estágio é o naipe: 14 cartas, uma por fase. **Comum:** vencer no Normal. **Foil:** vencer a mesma fase no Difícil. Carta não libera móvel. O poder da peça com raio é do estágio, não da carta.
 - **Coringa** é a carta da fase final (chefe) de cada estágio, e cada um é um personagem diferente, no estilo Peggle. Por enquanto ele só troca o rosto do centro da mesa, sem poder. O Coelho é o personagem inicial, não o único.
-- **Casa é um módulo separado das fases**, com aba própria no menu, e não se mistura com as cartas. Cada estágio tem a sua casa (não chamar de cômodo): o jogador compra a casa e os móveis só com as moedas das fases.
-- **Casa com todos os móveis vira mesa** sem fim, jogada por recorde, com cada móvel no lugar que o jogador escolheu. O que liga casa e fases são as moedas e a linha "Faltam X moedas" no fim da fase.
+- **Casa é um módulo separado das fases**, com aba própria no menu, e não se mistura com as cartas. Cada estágio tem a sua casa (não chamar de cômodo): o jogador compra a casa e os móveis só com moedas, sem precisar de carta.
+- **Casa com todos os móveis vira mesa** sem fim, jogada por recorde, com cada móvel no lugar que o jogador escolheu. A partida na casa também paga moedas (3 por diamante, até 90, mais 50 por recorde): decisão do dono. O que liga casa e fases são as moedas e a linha "Faltam X moedas" no fim da fase.
 - Meta de lançamento: pelo menos 200 fases, com mais em atualizações.
 - Reprovadas em teste: pintura do chão, gelo, bomba-relógio, mezanino na mesma tela.
 - Estrutura de fases no estilo Candy Crush, sem evolução roguelike.
