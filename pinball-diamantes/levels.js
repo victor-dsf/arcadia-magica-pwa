@@ -73,22 +73,22 @@ window.Levels = (() => {
   // ---------- Cidade: o primeiro estágio, montado com as mecânicas de mecanicas.js ----------
   // Regra de ritmo: uma ideia nova por fase (`novo`), a seguinte dá espaço para dominar, e só depois elas se combinam. Pico, alívio, novidade.
   // t: mesas da fase; com mais de uma, são andares (de baixo para cima). x: a mecânica (mesmos campos de Mecs.L). how: até 8 palavras, é tudo que o jogador lê.
-  // loose: segundos sem diamante até o último se soltar; só depois de o jogador usar a mecânica uma vez. fill: quanto o jackpot já começa cheio. hops: batidas já contadas para a primeira bola extra. ray: blocos que o raio do Coelho quebra a cada batida nele. safe: segundos em que a bola perdida volta de graça. A final é uma lista de duas mesas.
+  // loose: segundos sem diamante até o último se soltar (more: quanto a mais com vários faltando); só depois de o jogador usar a mecânica uma vez. fill: quanto o jackpot já começa cheio. hops: batidas já contadas para a primeira bola extra. ray: blocos que o raio do Coelho quebra a cada batida nele. safe: segundos em que a bola perdida volta de graça. A final é uma lista de duas mesas.
   const PETS = (at) => ({ obj: 'pets', n: at.length, at });   // at: [grupo de blocos, coluna] de cada bicho
   const CITY = [
-    { name: 'Avenida', how: 'Quebre os blocos e pegue os diamantes.', t: ['c_avenida #b3'], fill: 0.6, loose: 10, ray: 2, safe: 20 },
+    { name: 'Avenida', how: 'Quebre os blocos e pegue os diamantes.', t: ['c_avenida #b4'], fill: 0.6, loose: 9, more: 4, ray: 2, safe: 20 },
     { name: 'Toca cheia', novo: 1, how: 'Acerte o Coelho para soltar mais bolas.', t: ['c_toca #g5'], x: { multi: true, hops: 2, loose: 10 }, fill: 0.3, safe: 20 },
-    { name: 'Demolição', novo: 1, how: 'Acerte a dinamite: ela explode tudo em volta.', t: ['c_bum #g4 x8'], fill: 0.5, loose: 10, safe: 20 },
-    { name: 'Quarteirão', how: 'Mais bolas, mais explosões.', t: ['c_quadra #y5 #g3 x5'], x: { multi: true, hops: 2, loose: 10 }, fill: 0.4, safe: 15 },
-    { name: 'Fogueira', how: 'Faça combo x3 e a bola pega fogo.', t: ['c_cerca #b5 #y4 x4 h6'], x: { multi: true, hops: 0, loose: 12 }, fill: 0.3, safe: 15 },
+    { name: 'Demolição', novo: 1, how: 'A dinamite explode tudo em volta.', t: ['c_bum #g4 x8'], fill: 0.5, loose: 10, ray: 1, safe: 20 },
+    { name: 'Quarteirão', how: 'Mais bolas, mais explosões.', t: ['c_quadra #y6 #g5 x5'], x: { multi: true, hops: 2, loose: 10 }, safe: 15 },
+    { name: 'Fogueira', how: 'Bata sem parar: a bola pega fogo.', t: ['c_cerca #b5 #y4 x4 h6'], x: { multi: true, hops: 0, loose: 12 }, fill: 0.3, safe: 15 },
     { name: 'Segundo andar', novo: 1, how: 'Acerte a abertura no teto para subir.', t: ['c_terreo h0', 'c_segundo #y3 x4'], x: { loose: 12, tones: [0, 3] }, fill: 0.4, safe: 15 },
     { name: 'Cobertura', how: 'Suba e exploda a cobertura.', t: ['c_terreo #b1 x2', 'c_cobertura #g4 x7'], x: { loose: 14, tones: [0, 3] }, fill: 0.4, ray: 1, safe: 12 },
     { name: 'Gol', novo: 1, how: 'Faça 2 gols. O Coelho é o goleiro.', t: ['c_estadio h0'], x: { obj: 'goal', n: 2, pace: 0.6 }, fill: 0.5, safe: 20 },
-    { name: 'Clássico', how: 'O Coelho defende e solta mais bolas.', t: ['c_classico h0'], x: { obj: 'goal', n: 3, pace: 0.45, multi: true, hops: 2 }, safe: 10 },
-    { name: 'Resgate', novo: 1, how: 'Acerte os bichos para eles descerem.', t: ['c_resgate x4'], x: PETS([[0, 1], [1, 1], [2, 1]]), fill: 0.3, safe: 15 },
-    { name: 'Arca', how: 'Mais bolas para salvar mais bichos.', t: ['c_toca #g3 x3 h6'], x: { multi: true, hops: 1, loose: 14, ...PETS([[0, 0], [0, 2], [1, 0], [1, 2], [2, 1]]) }, fill: 0.2 },
+    { name: 'Clássico', how: 'O Coelho defende e solta mais bolas.', t: ['c_classico h0'], x: { obj: 'goal', n: 3, pace: 0.6, multi: true, hops: 1 } },
+    { name: 'Resgate', novo: 1, how: 'Acerte os bichos para eles descerem.', t: ['c_resgate x4'], x: PETS([[0, 1], [1, 1], [2, 1]]), fill: 0.3, ray: 1, safe: 15 },
+    { name: 'Arca', how: 'Mais bolas para salvar mais bichos.', t: ['c_toca #g3 x3 h10'], x: { multi: true, hops: 1, loose: 14, ...PETS([[0, 0], [0, 2], [1, 0], [1, 2], [2, 1]]) }, fill: 0.2 },
     { name: 'Portais', novo: 1, how: 'Entre por um dos portais dos lados.', t: ['c_portal #p4'], x: { set: 'portal', loose: 16 }, fill: 0.3, safe: 12 },
-    { name: 'Metrô', how: 'Portais, bichos e várias bolas.', t: ['c_metro #y4 h4'], x: { set: 'portal', multi: true, loose: 16, ...PETS([[0, 0], [0, 3]]) }, fill: 0.3 },
+    { name: 'Metrô', how: 'Portais, bichos e várias bolas.', t: ['c_metro #y6 h3'], x: { set: 'portal', multi: true, loose: 16, ...PETS([[0, 0], [0, 1], [0, 3]]) } },
     [
       { name: 'Última barreira', how: 'Exploda tudo para chegar ao chefe.', t: ['c_bum #b5 x6 h4'], x: { multi: true, loose: 14 } },
       { name: 'O chefe', novo: 1, how: 'Acerte o chefe até ele cair.', t: ['c_arena h0'], x: { obj: 'boss', n: 14, any: true, multi: true } }
@@ -138,12 +138,12 @@ window.Levels = (() => {
   const phase = (st, ph) => {
     const e = STAGES[st].ph[ph], mat = STAGES[st].mat, deep = ph / (PER - 1), card = CARDS.findIndex((z) => z >= ph), list = Array.isArray(e) ? e : typeof e === 'string' ? e.split('|') : [e];
     const one = (c, i, k = 0) => ({ ...parse(c, mat), st, seed: st * 1000 + ph * 10 + i + 1 + k * 5, deep }), info = typeof e === 'string' ? null : list[0];
-    return { plan: list.map((q, i) => (typeof q === 'string' ? one(q, i) : { ...one(q.t[0], i), title: q.name, how: q.how, floors: q.t.slice(1).map((c, k) => one(c, i, k + 1)), x: q.x && { name: q.name, how: q.how, ...q.x } })), card: st ? st * 6 + card : -1, boss: ph === PER - 1, how: info && info.how, novo: list.some((q) => q.novo), fill: (info && info.fill) || 0, loose: (info && info.loose) || 0, ray: (info && info.ray) || 0, safe: (info && info.safe) || 0 };
+    return { plan: list.map((q, i) => (typeof q === 'string' ? one(q, i) : { ...one(q.t[0], i), title: q.name, how: q.how, floors: q.t.slice(1).map((c, k) => one(c, i, k + 1)), x: q.x && { name: q.name, how: q.how, ...q.x } })), card: st ? st * 6 + card : -1, boss: ph === PER - 1, how: info && info.how, novo: list.some((q) => q.novo), fill: (info && info.fill) || 0, loose: (info && info.loose) || 0, ray: (info && info.ray) || 0, safe: (info && info.safe) || 0, more: (info && info.more) || 0 };
   };
   const specs = (st, ph) => phase(st, ph).plan.flatMap((r) => [r, ...(r.floors || [])]);
   // Pontos para 1, 2 e 3 estrelas em cada fase. Fora da Cidade, a terceira libera a carta.
   const STAR3 = [
-    [33, 30, 30, 48, 48, 43, 28, 34, 27, 51, 64, 78, 97, 180],
+    [40, 71, 57, 128, 72, 44, 53, 32, 78, 60, 92, 40, 181, 306],
     [40, 41, 46, 34, 30, 47, 36, 33, 43, 47, 46, 57, 43, 90],
     [24, 33, 33, 30, 48, 33, 36, 36, 38, 47, 38, 41, 41, 54],
     [28, 29, 41, 36, 30, 36, 33, 50, 46, 40, 47, 33, 32, 55],

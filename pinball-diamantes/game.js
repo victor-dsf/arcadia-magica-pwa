@@ -72,7 +72,7 @@
     const exp = typeof lab === 'string' ? Mecs.find(lab) : null;   // fase de teste de mecânica
     const st = exp ? exp.st : save.stage, ph = lab ? 4 : save.phase, P = exp ? { plan: Mecs.plan(exp), card: -1, boss: false } : lab ? { plan: [Levels.any(save.lab)], card: st * 6 + Math.floor(Math.random() * 6), boss: false } : Levels.phase(st, ph), list = P.plan;
     S = {
-      lab, stage: st, theme: st, phase: ph, boss: P.boss, plan: list, rounds: list.length, x: null, tone: st, key: exp ? `x:${exp.id}` : !lab && !st ? `c:${ph}` : [...new Set(list.map((q) => q.t))].join(' '), prize: P.card, act: 0, score: 0, combo: 0, comboT: 0, mult: 1,
+      lab, stage: st, theme: st, phase: ph, P, boss: P.boss, plan: list, rounds: list.length, x: null, tone: st, key: exp ? `x:${exp.id}` : !lab && !st ? `c:${ph}` : [...new Set(list.map((q) => q.t))].join(' '), prize: P.card, act: 0, score: 0, combo: 0, comboT: 0, mult: 1,
       ballsLeft: lv.balls - 1, balls: [], launchT: 0.7, saveT: 0, time: 0, roundT: 0,
        goals: [], pot: 0, jacks: 0, meter: 0, need: TUNE.meter[0], extra: 0, over: 0, show: 0, fin: null, loose: null, party: false, rain: 0, win: 0, kick: [0, 0], comet: 0, gun: 0, gunT: 0, stars: 0, starT: 0, starFx: null, marks: Levels.marks(st, ph, hard), hard, gems: 0, broken: 0, fill: 0, open: false, endJack: false, waitVaultTap: false, waitVaultT: 0, slow: 0, hold: 0, ease: 0, mark: 0, ready: '', readyT: 0, intro: null, tapT: 0, taps: 0, turboT: 0, freeze: 0, endT: 0, won: false,
       caught: false, mega: 0, gem: 0, lv, boost, top: 1, shown: 0, launched: false, cont: hard, first: false, sum: null
@@ -113,7 +113,7 @@
     const back = S.ready === 'vault', b = (back && (S.held || S.balls[0])) || newBall(); S.ready = ''; S.intro = null; S.held = null; S.hold = 0; showReady();
     if (!S.launched) { S.launched = true; if (S.boost) banner(`Sequência ${meta.m.streak}: bônus!`); if (S.boost === 3) fire(4); }
     S.lastSide = i; if (S.x) { S.x.back = 0.5; b.tint = null; }
-    if (!back) { S.balls.push(b); S.saveT = S.saved ? 0 : S.lv.safe || TUNE.ballSave; } else { S.balls = [b]; S.saveT = Math.max(S.saveT, 9); if (S.party) S.turboT = TUNE.turbo; }
+    if (!back) { S.balls.push(b); S.saveT = S.saved ? 0 : S.P.safe || TUNE.ballSave; } else { S.balls = [b]; S.saveT = Math.max(S.saveT, 9); if (S.party) S.turboT = TUNE.turbo; }
     S.saved = false; S.party = false; cannon(i, b);
   }
   // Trilhos externos laterais de lançamento: a bola sobe pelo tubo de vidro na lateral do gabinete e entra pelo arco superior sem atravessar o mapa.
@@ -171,7 +171,7 @@
       word(m === 5 ? 'FEBRE x5!' : `COMBO x${m}!`, 200, 486, m === 5 ? 42 : 34, cols[m - 1]);
       rings.push({ x, y, t: 0, r: 58 + m * 10, color: cols[m - 1] }); glow(x, y, 76, cols[m - 1]);
       sparks(x, y, cols[m - 1], 10 + m * 2, 280, true); pop('mult'); Sfx.comboUp(m); punch(1.8 + m * 0.3);
-      if (m === 3 && !S.stage && !S.lab) { fire(4); word('BOLA EM CHAMAS!', 200, 486, 34, '#ffb02e'); }   // na Cidade, combo x3 põe fogo na bola: ela atravessa os blocos
+      if (m === 3 && !S.stage && !S.lab && S.phase > 3) { fire(4); word('BOLA EM CHAMAS!', 200, 486, 34, '#ffb02e'); }   // na Cidade, da fase 5 em diante, combo x3 põe fogo na bola: ela atravessa os blocos
     } else if (S.combo % 12 === 0 && !S.fin) {
       word(WORDS[Math.min(WORDS.length - 1, S.combo / 12 - 1)], 200, 520, 32, ['#fff', '#a8f3ff', '#7dffb0', '#ffe98a'][Math.min(3, S.combo / 12 - 1)]);
     }
@@ -253,10 +253,10 @@
   function ray() {
     if (S.stage || S.lab || S.open || S.over || S.endT || S.fin || S.rayT > S.time) return; S.rayT = S.time + 0.4;
     const last = missing() === 1, T = targets().filter((q) => q === S.loose || q.hp != null); let L = last ? T.slice(0, 1) : [];
-    if (!last && S.lv.ray && T.length) { const far = (p) => Math.min(...T.map((q) => Math.hypot(q.x - p.x, q.y - p.y))); L = S.blocks.filter((p) => !p.out && p.gem < 0 && p.pet == null && p.kind !== 'steel' && !p.lock).sort((a, b) => far(a) - far(b)).slice(0, S.lv.ray); }
+    if (!last && S.P.ray && T.length) { const far = (p) => Math.min(...T.map((q) => Math.hypot(q.x - p.x, q.y - p.y))); L = S.blocks.filter((p) => !p.out && p.gem < 0 && p.pet == null && p.kind !== 'steel' && !p.lock).sort((a, b) => far(a) - far(b)).slice(0, S.P.ray); }
     if (!L.length) return; for (const q of L) { bolts.push({ x: VAULT.x, y: VAULT.y, x2: q.x, y2: q.y, t: 0 }); glow(q.x, q.y, 60, '#a8f3ff'); aimed(q); } Sfx.burst(); punch(2.2, 0.025);
   }
-  const lastCall = () => { if (!S.stage && !S.lab && missing() === 1 && total() > 1 && !S.over && S.x?.q.obj !== 'goal' && S.x?.q.obj !== 'boss') { banner(`Falta um! Acerte ${who().hit}!`); S.gem = 1; } };
+  const lastCall = () => { if (!S.stage && !S.lab && missing() === 1 && total() > 1 && !S.over && S.x?.q.obj !== 'boss') { banner(`Falta um! Acerte ${who().hit}!`); S.gem = 1; } };
   function word(txt, x, y, size, color = '#fff', hold = 0) { words = words.filter((w) => Math.abs(w.y - y) > 60); const big = S.tapT > 0 || S.party; words.push({ txt, x, y, size, color, t: 0, rot: big ? (Math.random() - 0.5) * 0.24 : 0, hold, big }); if (words.length > 3) words.shift(); }
 
   // Bola entrou no cofre: o jogador toca rápido livremente durante todo o tempo; o teto de pontuação é calculado por baixo dos panos.
@@ -399,7 +399,7 @@
       if (S.loose && Math.hypot(S.loose.x - b.x, S.loose.y - b.y) < 30) takeLoose();
       if (!S.endT && !b.ghost) M.ball(S, b, S.turboT > 0);
       if (circle(b, VAULT, 0.6, 330)) {
-        if (S.x) MEC.vault(S);
+        if (S.x && MEC.vault(S, b)) return;
         if (S.open && !S.over) { enterVault(b); return; }
         ray(); hit(100, VAULT.x, VAULT.y - 44); burst(b.x, b.y, '#ffd54a', 8);
         rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 62, color: '#ffe47a' }); glow(VAULT.x, VAULT.y, 78, '#ffd854');
@@ -437,7 +437,7 @@
     if (S.over > 0) { S.over -= dt; if (S.over <= 0) { S.over = 0; done(); hud(); return; } }
     S.mark = Math.max(0, S.mark - dt); S.ease = Math.max(0, S.ease - dt);
     S.slow = Math.max(0, S.slow - dt);
-    if (S.balls.length && !S.over && !S.endT) { S.dry += g; if (S.loose) drift(g); else if (S.x ? S.x.q.loose > 0 && MEC.canFree(S) && S.dry > S.x.q.loose + (missing() > 1 ? 12 : 0) : S.dry > (S.lv.loose || TUNE.loose) + (missing() > 1 ? 12 : 0)) setFree(); if (S.x && S.lab && !S.goals.length) S.dry = 0; }
+    if (S.balls.length && !S.over && !S.endT) { S.dry += g; if (S.loose) drift(g); else if (S.x ? S.x.q.loose > 0 && MEC.canFree(S) && S.dry > S.x.q.loose + (missing() > 1 ? 12 : 0) : S.dry > (S.P.loose || TUNE.loose) + (missing() > 1 ? S.P.more || 12 : 0)) setFree(); if (S.x && S.lab && !S.goals.length) S.dry = 0; }
     for (const b of S.balls) b.aided = Math.max(0, (b.aided || 0) - g);
     TAB.step(S, S.tab, g); M.step(S, g); if (S.x) MEC.step(S, g); S.comet = Math.max(0, S.comet - g);
     S.turboT = Math.max(0, S.turboT - g);

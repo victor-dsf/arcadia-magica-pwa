@@ -277,7 +277,10 @@ window.Mecs = (() => {
           // Bolada no goleiro o deixa tonto: ele corre para o canto e o gol fica aberto. Seis segundos sem gol fazem o mesmo.
           const edge = Math.abs(Math.sin(x.walk)) > 0.96; if (!(edge && (x.dizzy > 0 || (!S.lab && S.dry > 6)))) x.walk += g * (1.1 + x.got * 0.35) * (x.q.pace || 1) * (x.dizzy > 0 ? 5 : 1);
           VAULT.x = 200 + Math.sin(x.walk) * (S.lab ? 70 : 88); },
-        vault(S, x) { x.dizzy = 3; G.word('Tonto! Gol aberto!', 200, 500, 32, '#7dffb0'); },
+        vault(S, x, b) {
+          if (!S.lab && !S.open && H.missing() === 1) { b.x = VAULT.x; b.y = VAULT.y - 48; b.vx = 0; b.vy = -760; b.ghost = 0.1; x.cd2 = 0; G.word('O Coelho chutou!', 200, 500, 34, '#7dffb0'); return; }   // o último gol: quem bate nele faz
+          x.dizzy = 3; G.word('Tonto! Gol aberto!', 200, 500, 32, '#7dffb0');
+        },
         ball(S, x, b) { if (b.y < 36 && Math.abs(b.x - 200) < 94 && b.vy < 0 && !b.up && x.cd2 <= 0) { x.cd2 = 1.2; x.net = 1; b.vy = 160; b.vx *= 0.3; G.coinPop(b.x, b.y, 18); G.punch(3.5, 0.05); G.fx('key'); G.word('GOL!', 200, 330, 70, '#ffe98a'); tick(S, x, b.x, b.y, 1000); } },
         targets: () => [{ x: VAULT.x > 200 ? 145 : 255, y: 30 }],
         hud: (S, x) => chip(pic('x-goal.svg'), count(S, x))
@@ -383,14 +386,19 @@ window.Mecs = (() => {
       obj(x)?.ball?.call(obj(x), S, x, b); return false;
     }
     // O Coelho vale em todas as fases: além dos pontos e do jackpot, algumas dão a ele mais um papel.
-    function vault(S) {
+    function vault(S, b) {
       const x = S.x, q = x.q; if (S.over || S.endT || x.cd > x.t) return; x.cd = x.t + 0.35;
+      // Nada mais a pegar neste andar: o Coelho joga a bola para o andar onde está o que falta. Nas fases do mapa, bater nele sempre adianta alguma coisa.
+      if (!S.lab && !S.open && !q.map && !q.obj && x.floors.length > 1 && !shut(x) && !wanted(S, x.floor)) {
+        const d = upper(x) && x.floors.some((_, i) => i > x.floor && wanted(S, i)) ? 1 : below(S) && x.floors.some((_, i) => i < x.floor && wanted(S, i)) ? -1 : 0;
+        if (d) { G.hit(100, VAULT.x, VAULT.y - 44); G.punch(2.4); climb(S, b, d); return true; }
+      }
       if (q.multi && S.balls.length + x.owed < 3 && ++x.hops >= 3) { x.hops = 0; G.word('Mais uma bola!', 200, 500, 36, '#7dffb0'); second(S); }
       if (q.fire) { if (S.turboT <= 0) G.word('Bola de fogo!', 200, 500, 38, '#ffb02e'); S.turboT = Math.max(S.turboT, q.fire); S.dry = 0; }
       if (q.gate && !q0(x) && upper(x) && shut(x)) { x.open[x.floor] = true; S.dry = 0; G.word('Teto aberto!', 200, 500, 38, '#7dffb0'); G.ring(200, 24, 90, '#7dffb0'); G.sfx('gate'); }
       else if (q.obj === 'top' && !upper(x)) { G.word(['Um!', 'Dois!', 'Três!'][x.got] || '', 200, 500, 44, '#ffe98a'); tick(S, x, VAULT.x, VAULT.y, 1000); }
       if (q.id === 'chave' && x.floor === 1) { const L = x.floors[0].blocks.filter((p) => p.lock && !p.out); if (L.length) { for (const p of L) if (p.n === L[0].n) p.lock = false; S.dry = 0; G.fx('key'); G.punch(2.6); G.word('Destrancou um lado!', 200, 500, 34, '#ffe98a'); } }
-      obj(x)?.vault?.(S, x);
+      obj(x)?.vault?.(S, x, b);
     }
     // Para onde a ajuda de mira olha.
     function targets(S, base) {
