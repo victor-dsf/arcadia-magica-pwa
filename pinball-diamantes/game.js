@@ -46,7 +46,7 @@
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches || !!save.still; document.documentElement.classList.toggle('still', REDUCED);
   const applyCam = () => { document.documentElement.classList.toggle('cam3d', save.cam3d !== false); if (bg) resize(); };
   document.documentElement.classList.toggle('cam3d', save.cam3d !== false);
-  const meta = Meta(save, persist);
+  const meta = Meta(save, persist); Casa.bind(save, persist);
 
   // ---------- Estado ----------
   const flips = [
@@ -90,7 +90,7 @@
     const more = S.act < S.rounds - 1, where = (q) => Levels.place(q, spec), goal = more ? 'Pegue os diamantes para abrir a próxima mesa.' : S.hard ? 'Uma bola só. Com 3 estrelas, você tenta a carta foil no final.' : 'Pegue todos os diamantes. Com 3 estrelas, você tenta a carta no final.';
     S.intro = S.act ? { title: spec.name, small: `Mesa ${S.act + 1} de ${S.rounds}`, need: S.goals, where, goal }
       : { title: spec.name, small: S.lab ? M.MATS[spec.t].name : `${THEMES[S.stage].name} ${S.phase + 1}${S.hard ? ', Difícil' : ''}`, need: S.goals, where, news: S.lab ? '' : newsOf(S.stage, S.phase), goal };
-    if (S.x) { MEC.setup(S); const n = Mecs.L.indexOf(S.x.q) + 1; S.intro = { title: S.x.q.name, small: `Teste ${n} de ${Mecs.L.length}: ${S.x.q.g}`, need: S.goals.length ? S.goals : null, how: S.x.q.how }; }
+    if (S.x) { MEC.setup(S); const n = Mecs.L.indexOf(S.x.q) + 1; S.intro = { title: S.x.q.name, small: S.x.q.small || `Teste ${n} de ${Mecs.L.length}: ${S.x.q.g}`, need: S.goals.length ? S.goals : null, how: S.x.q.how }; }
   }
   const newsOf = (st, ph) => Levels.news(st, ph, M.MATS);
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -227,7 +227,7 @@
   const level = (i) => Cards.levelOf(save.own[i] || 0);
   const strength = (i) => (i == null ? 1 : LIST[i].rarity + level(i));
   function usePower(x, y) {
-    const i = save.eq, n = strength(i), t = i == null ? 1 : LIST[i].theme;
+    const home = S.x && S.x.q.casa, i = home ? null : save.eq, n = home ? 3 : strength(i), t = home ? 0 : i == null ? 1 : LIST[i].theme;   // na Casa do Coelho o poder é do estágio, não da carta
     word(`${THEMES[t].power}!`, 200, 540, 34); Sfx.upgrade(); rings.push({ x, y, t: 0, r: 60 });
     if (t === 0) { S.saveT = Math.max(S.saveT, 8 + n * 2); S.saved = false; }
     if (t === 1) { rings.push({ x, y, t: 0, r: 60 + n * 8 }); M.blast(S, x, y, 60 + n * 8); }
@@ -492,7 +492,7 @@
   function endPhase(guard) { settle(guard); ui.result(S); }
   // Sair antes de lançar não custa nada; depois, conta como derrota (ou vitória, se os cofres já foram abertos).
   function quit() {
-    if (S.x) { ui.mecs(); return; } if (S.lab) { ui.lab(); return; }
+    if (S.x) { if (S.x.q.casa) ui.casa(S.x.q); else ui.mecs(); return; } if (S.lab) { ui.lab(); return; }
     if (!S.launched) { ui.home(); return; } if (S.fin) S.balls = [];
     settle(false); ui.home();
   }
@@ -822,7 +822,7 @@
     BULBS.forEach(([x, y], i) => { if ((i + tick) % 3 === 0) spr(lamps[place], x, y, 22); });
     if (!S) { drawVault(0, false); drawChuteGlass(); return; }
 
-    if (fever && !REDUCED) drawFever();
+    if (S.x) MEC.back(S, ctx); if (fever && !REDUCED) drawFever();
     drawGlows();
     TAB.under(S, S.tab, ctx, cv.width, cv.height, REDUCED ? 0 : clock); if (S.x) MEC.under(S, ctx, REDUCED ? 0 : clock); M.draw(S, ctx); if (S.x) MEC.over(S, ctx, REDUCED ? 0 : clock); drawVault(S.fill, open); if (S.loose) drawLoose();
     if (S.party && S.hold > 0) drawRays(); drawRings();
@@ -1252,7 +1252,7 @@
   function pace(ms) { if (lite || mode !== 'play' || ms > 250) return; avg += (ms - avg) * 0.02; if (++seen > 150 && avg > 25) { lite = true; resize(); } }
   function loop(t) { const ms = t - prev || 0, dt = Math.min(0.034, ms / 1000); prev = t; pace(ms); step(dt); draw(); requestAnimationFrame(loop); }
   new ResizeObserver(resize).observe($('stage'));
-  resize(); if (new URLSearchParams(location.search).has('mecanicas')) ui.mecs(); else ui.home(); document.fonts?.ready.then(() => { delete pics[4]; });
+  resize(); const go = new URLSearchParams(location.search); if (go.has('casa')) ui.casa(); else if (go.has('mecanicas')) ui.mecs(); else ui.home(); document.fonts?.ready.then(() => { delete pics[4]; });
   const test = new URLSearchParams(location.search).has('teste');
   if (test) window.__pj = { TUNE, M, TAB, FIN, MEC, starsOf, land, takeLoose, setFree, missing, share, hit, got: gotCard, collect, vault: () => VAULT, round(r) { S.act = r; round(); S.glide = null; VAULT.x = S.v[0]; VAULT.y = S.v[1]; }, power: usePower, save, finish, targets, releaseBall, ui, meta, tap, start, step, press, draw, flips, get S() { return S; }, get mode() { return mode; }, get lite() { return lite; }, pace };
   if (!test) requestAnimationFrame(loop);

@@ -13,12 +13,13 @@ window.Screens = (C) => {
   const VAULT_ART = '<div class="vault-hero"><img src="./assets/cofre.jpg" alt="Cofre Secreto" /></div>';
   const NAV = [['jogar', 'Jogar', 'nav-play'], ['desafios', 'Desafios', 'nav-trophy'], ['cartas', 'Cartas', 'nav-cards'], ['loja', 'Loja', 'nav-shop'], ['teste', 'Teste', 'nav-lab']];
 
-  function screen(html, on = {}, tabs = '') {
+  function screen(html, on = {}, tabs = '', own = null) {   // own: abas próprias (Casa do Coelho)
+    const LIST = own ? own.list : NAV, goes = own ? own.go : GO;
     const [tab, extra = ''] = tabs.split(' '); box.onscroll = null;
     const dot = { desafios: m.vaults > 0, loja: m.pig >= RULES.pigCap };
     box.hidden = false; box.className = tab ? `modal tabbed ${extra}` : 'modal'; box.scrollTop = 0;
-    box.innerHTML = html + (tab ? `<nav>${NAV.map(([id, n, ic]) => `<button data-go="${id}" class="${id === tab ? 'sel' : ''}"${id === tab ? ' aria-current="page"' : ''}><img class="ic" src="./assets/${ic}.png" alt="" aria-hidden="true" />${n}${dot[id] ? '<i class="dot" aria-label="novidade"></i>' : ''}</button>`).join('')}</nav>` : '');
-    const all = { '[data-go]': (e) => { Sfx.tap(); GO[e.dataset.go](); }, ...on };
+    box.innerHTML = html + (tab ? `<nav style="--n:${LIST.length}">${LIST.map(([id, n, ic]) => `<button data-go="${id}" class="${id === tab ? 'sel' : ''}"${id === tab ? ' aria-current="page"' : ''}><img class="ic" src="./assets/${ic}.png" alt="" aria-hidden="true" />${n}${dot[id] ? '<i class="dot" aria-label="novidade"></i>' : ''}</button>`).join('')}</nav>` : '');
+    const all = { '[data-go]': (e) => { Sfx.tap(); goes[e.dataset.go](); }, ...on };
     for (const [sel, f] of Object.entries(all)) box.querySelectorAll(sel).forEach((e, i) => { e.onclick = () => { Sfx.unlock(); f(e, i); }; });
   }
   // ---------- Peças ----------
@@ -195,6 +196,7 @@ ${n >= 2 ? `<button class="ghost" id="guard" ${m.coins < guard ? 'disabled' : ''
     setTimeout(done, 2500);
   }
   function result(S) {
+    if (S.x && S.x.q.casa) return casa.result(S);
     const won = S.won, v = save.votes, key = S.key, c = S.card, k = c && LIST[c.i], isLab = S.lab, last = S.stage === 4 && S.boss, full = S.stars > 2, need = S.marks[2] - S.score, left = C.missing(), q = S.sum;
     const title = c && c.newFoil ? 'Carta foil!' : c ? (!c.was ? 'Nova carta!' : c.now > c.was ? `Subiu para o nível ${c.now}!` : k.name) : isLab && S.caught ? 'Carta conquistada!' : won ? full ? 'A carta escapou' : S.hard ? 'Difícil vencido!' : 'Fase vencida!' : left < 3 && S.act === S.rounds - 1 ? 'Quase lá!' : 'Não foi desta vez', x = S.x, xi = x ? Mecs.L.indexOf(x.q) : -1, xn = Mecs.L[xi + 1];
     const text = c ? (c.n > 1 ? 'Dois Mega Jackpots: valeu por duas cópias.' : c.now < 3 ? `${save.own[c.i]} cópia${save.own[c.i] > 1 ? 's' : ''}. Próximo nível com ${c.now === 1 ? 2 : 4}.` : 'Nível máximo.')
@@ -230,12 +232,12 @@ ${hot ? '<button class="primary hotbtn" id="hard">Jogar no Difícil</button>' : 
   }).concat(Object.entries(LOGS).filter(([k]) => m.log[k]).map(([k, t]) => `${t}: ${m.log[k]}`)).join('\n') || 'Jogue uma fase para ver os números.';
   function testing(msg = '') {
     C.toMenu(); const TOOLS = [['Avançar 1 dia', () => { m.shift++; meta.refresh(); }], ['+500 moedas', () => { m.coins += 500; }], ['Encher o cofrinho', () => { m.pig = RULES.pigCap; }], ['+1 Cofre Secreto', () => { m.vaults++; }], ['+1 na sequência', () => { m.streak++; m.best = Math.max(m.best, m.streak); }], [save.all ? 'Bloquear fases' : 'Liberar fases e Difícil', () => { save.all = !save.all; }]];
-    screen(`<div class="card">${top()}<h1>Teste</h1><section><h2>Mecânicas novas</h2><p>Objetivos, peças, flippers extras e andares, fora do mapa.</p><button class="primary" id="mecs">Testar mecânicas</button></section><section><h2>Atalhos</h2><p>Para ver em minutos o que levaria dias.</p><div class="opts" id="tools">${TOOLS.map(([t]) => `<button class="ghost">${t}</button>`).join('')}</div>${msg ? `<p role="status">${msg}</p>` : ''}</section>
+    screen(`<div class="card">${top()}<h1>Teste</h1><section><h2>Casa do Coelho</h2><p>Protótipo: cartas da Cidade, móveis, ouro e a mesa que sai do cômodo pronto.</p><button class="primary" id="casa">Abrir a casa</button></section><section><h2>Mecânicas novas</h2><p>Objetivos, peças, flippers extras e andares, fora do mapa.</p><button class="primary" id="mecs">Testar mecânicas</button></section><section><h2>Atalhos</h2><p>Para ver em minutos o que levaria dias.</p><div class="opts" id="tools">${TOOLS.map(([t]) => `<button class="ghost">${t}</button>`).join('')}</div>${msg ? `<p role="status">${msg}</p>` : ''}</section>
 <section><h2>Som</h2>${sound()}</section><section><h2>Jogo</h2><div class="opts"><button class="ghost" id="lab">Laboratório</button><button class="ghost" id="cam">Câmera: ${save.cam3d === false ? 'de cima' : '3D inclinada'}</button><button class="ghost" id="mv">Movimento: ${save.still ? 'mínimo' : 'suave'}</button><button class="ghost" id="hits">Ver colisão: ${save.hits ? 'sim' : 'não'}</button>${install ? '<button class="ghost" id="inst">Instalar no celular</button>' : ''}</div></section>
 <section><h2>Seus dados</h2><p>${stats()}</p><div class="row"><button class="ghost" id="cp">Copiar dados</button><button class="ghost" id="zero">Zerar progresso</button></div></section></div>`, {
       '#tools button': (_, i) => { TOOLS[i][1](); persist(); Sfx.gem(i); const e = meta.event(); testing(i ? 'Feito.' : `Dia avançado. ${e.name}, ${leftTxt(e.left)}. Missões trocadas.`); },
       '#cam': () => { save.cam3d = save.cam3d === false; persist(); C.applyCam(); Sfx.tap(); testing(); },
-      '#mv': () => { save.still = !save.still; persist(); location.reload(); }, '#hits': () => { save.hits = !save.hits; persist(); Sfx.tap(); testing(); }, '#lab': () => lab(), '#mecs': () => mecs(), '#inst': () => { install.prompt(); install = null; testing(); },
+      '#mv': () => { save.still = !save.still; persist(); location.reload(); }, '#hits': () => { save.hits = !save.hits; persist(); Sfx.tap(); testing(); }, '#lab': () => lab(), '#mecs': () => mecs(), '#casa': () => casa.home(), '#inst': () => { install.prompt(); install = null; testing(); },
       '#cp': async (e) => { const t = JSON.stringify({ runs: save.runs, votes: save.votes, meta: { ...m.log, moedas: m.coins, melhor: m.best } }); try { await navigator.clipboard.writeText(t); e.textContent = 'Copiado'; } catch (_) { e.closest('section').querySelector('p').textContent = t; } },
       '#zero': (e) => { if (e.dataset.ok) C.wipe(); else { e.dataset.ok = 1; e.textContent = 'Toque de novo para apagar tudo'; } }
     }, 'teste'); soundOn();
@@ -265,9 +267,11 @@ ${hot ? '<button class="primary hotbtn" id="hard">Jogar no Difícil</button>' : 
     if (mode === 'play' || box.querySelector('.vault .doors') || mode === 'offer') return true;
     if (mode === 'pause') { C.resume(); return true; }
     const s = box.querySelector('.sheet'); if (s) { s.remove(); return true; }
+    if (box.classList.contains('casa-on')) { casa.back(); return true; }
     if (box.querySelector('nav [data-go=jogar].sel')) return false;
     home(); return true;
   }
   const GO = { jogar: home, desafios: challenges, cartas: () => album(), loja: () => shop(), teste: () => testing() };
-  return { home, challenges, album, detail, shop, testing, lab, mecs, pause, offer, result, vault, back, fmt, hide() { box.hidden = true; } };
+  const casa = CasaTelas(C, { screen, $, box, fmt, roll, fly, COIN, LOCK, testing: () => testing() });
+  return { casa: (q) => casa.home(q), home, challenges, album, detail, shop, testing, lab, mecs, pause, offer, result, vault, back, fmt, hide() { box.hidden = true; } };
 };

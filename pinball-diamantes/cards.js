@@ -105,6 +105,7 @@ window.Cards = (() => {
     };
     return `<g fill="${main}" stroke="${line}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${SIDE[k.side]}${p('M20 101Q22 76 50 76Q78 76 80 101Z')}${EARS[k.ears]}${e(50, 51, 33, 29.5)}${MARK[k.mark]}${p('M27 40Q32 29 44 26', 'fill="none" stroke="#fff" stroke-width="3.5" opacity=".45"')}${FACE[k.face]}${EYES[k.eyes]}${ACC[k.acc]}</g>`;
   }
+  const bust = (k) => `<svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENE[0](THEMES[0].dark)}<g transform="translate(15 4) scale(.9)">${animal(k)}</g></svg>`;   // bicho com o fundo da Cidade, para o baralho
   const sprite = (i) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="-4 -4 108 108">${animal(LIST[i])}</svg>`)}`;
 
   const bar = (x, y, w = 24) => p(`M${x} ${y}L${x + 4} ${y - 9}H${x + w - 4}L${x + w} ${y}Z`, 'fill="#ffd23f" stroke="#a35c00" stroke-width="1.5"');
@@ -142,5 +143,5 @@ window.Cards = (() => {
   }
   // Cópias viram nível: 1, 2 e 4 cópias.
   const levelOf = (n) => (n >= 4 ? 3 : n >= 2 ? 2 : n >= 1 ? 1 : 0);
-  return { RARITY, THEMES, LIST, sprite, table, face, back, levelOf };
+  return { RARITY, THEMES, LIST, bust, sprite, table, face, back, levelOf };
 })();
