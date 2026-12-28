@@ -1,16 +1,15 @@
 // Jogo inteiro offline. Rede primeiro (o protótipo muda muito), cache quando não há internet ou ela demora.
-const CACHE = 'pinball-diamantes-21';
+const CACHE = 'pinball-diamantes-22';
 const FILES = [
   './', './index.html', './style.css', './font/fredoka.woff2',
-  './sprites.js', './sfx.js', './cards.js', './scene.js', './levels.js', './mecanicas.js', './casa-planta.js', './casa.js', './casa-telas.js',
+  './sprites.js', './sfx.js', './cards.js', './scene.js', './levels.js', './mecanicas.js', './fortuna.js', './mesa.js',
   './blocks.js', './table.js', './final.js', './meta.js', './screens.js', './game.js',
   './manifest.json', './icon-192.png', './icon-512.png', '../shared/audio.js',
-  './assets/coelho.jpg', './assets/cofrinho.jpg', './assets/cofre.jpg',
+  './assets/coelho.jpg', './assets/cofrinho.jpg',
   './assets/gem-blue.png', './assets/gem-gold.png', './assets/gem-green.png', './assets/gem-pink.png',
   './assets/star-off.png', './assets/star-on.png', './assets/star-blaze.png', './assets/ball-chrome.png', './assets/ball-fire.png',
   './assets/icon-coin.png', './assets/icon-fire.png', './assets/icon-safe.png', './assets/icon-lock.png', './assets/icon-pause.png',
-  './assets/vault-bronze.png', './assets/vault-silver.png', './assets/vault-gold.png',
-  './assets/nav-play.png', './assets/nav-trophy.png', './assets/nav-cards.png', './assets/nav-shop.png', './assets/nav-lab.png', './assets/nav-casa.svg',
+  './assets/nav-play.png', './assets/nav-trophy.png', './assets/nav-cards.png', './assets/nav-shop.png', './assets/nav-lab.png',
   './assets/block-wood.png', './assets/block-bubble.png', './assets/block-stone.png', './assets/block-glass.png', './assets/block-piggy.png', './assets/block-steel.png',
   './assets/power-bomb.png', './assets/power-bolt.png', './assets/power-key.png', './assets/power-respawn.png',
   './assets/bumper-gold.png', './assets/bumper-big.png',

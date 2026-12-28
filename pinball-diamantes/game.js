@@ -48,7 +48,7 @@
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches || !!save.still; document.documentElement.classList.toggle('still', REDUCED);
   const applyCam = () => { document.documentElement.classList.toggle('cam3d', save.cam3d !== false); if (bg) resize(); };
   document.documentElement.classList.toggle('cam3d', save.cam3d !== false);
-  const meta = Meta(save, persist); Casa.bind(save, persist);
+  const meta = Meta(save, persist); Fortuna.bind(save, persist, meta); Mesa.bind(meta);
 
   // ---------- Estado ----------
   const flips = [
@@ -78,7 +78,7 @@
       caught: false, mega: 0, gem: 0, lv, boost, top: 1, shown: 0, launched: false, cont: hard, first: false, sum: null
     };
     parts = []; floats = []; flying = []; rings = []; bolts = []; words = []; glows = []; zoom = 1; shake = flash = punchT = 0;
-    round(); sky = null; skies = {}; if (exp) (exp.sts || []).forEach((t) => scenery(t, 0)); scenery(S.theme, 0); document.documentElement.classList.toggle('mec', !!exp || S.prize < 0); face(exp && !exp.casa ? 0 : save.hero);
+    round(); sky = null; skies = {}; if (exp) (exp.sts || []).forEach((t) => scenery(t, 0)); S.base = exp || S.lab ? 0 : Math.min(3, Fortuna.built(st)); scenery(S.theme, levelNow()); document.documentElement.classList.toggle('mec', !!exp || S.prize < 0); face(exp ? 0 : save.hero);
     // Vitórias seguidas: o jackpot já começa com pontos.
     S.meter = S.need * meta.RULES.streakFill[boost]; S.fill = S.meter / S.need; if (S.prize >= 0) loadPet(S.prize);
     flips.forEach((f) => { f.on = false; f.a = REST; });
@@ -93,7 +93,7 @@
     const more = S.act < S.rounds - 1, where = (q) => Levels.place(q, spec), goal = more ? 'Pegue os diamantes para abrir a próxima mesa.' : S.prize < 0 && !S.lab ? S.hard ? 'Uma bola só. Vença para ganhar a carta foil.' : 'Pegue todos os diamantes para ganhar a carta.' : S.hard ? 'Uma bola só. Com 3 estrelas, você tenta a carta foil no final.' : 'Pegue todos os diamantes. Com 3 estrelas, você tenta a carta no final.';
     S.intro = S.act ? { title: spec.name, small: `Mesa ${S.act + 1} de ${S.rounds}`, need: S.goals, where, goal }
       : { title: spec.name, small: S.lab ? M.MATS[spec.t].name : `${THEMES[S.stage].name} ${S.phase + 1}${S.hard ? ', Difícil' : ''}`, need: S.goals, where, news: S.lab ? '' : newsOf(S.stage, S.phase), goal };
-    if (S.x) { MEC.setup(S); const n = Mecs.L.indexOf(S.x.q) + 1; S.intro = { title: S.x.q.name, small: S.x.q.small || `Teste ${n} de ${Mecs.L.length}: ${S.x.q.g}`, need: S.goals.length ? S.goals : null, how: S.x.q.how }; }
+    if (S.x) { MEC.setup(S); const n = Mecs.L.indexOf(S.x.q) + 1; S.intro = { title: S.x.q.name, small: `Teste ${n} de ${Mecs.L.length}: ${S.x.q.g}`, need: S.goals.length ? S.goals : null, how: S.x.q.how }; }
   }
   const newsOf = (st, ph) => Levels.news(st, ph, M.MATS);
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -276,14 +276,14 @@
   // Chuva de moedas e notas do alto, durante a festa do jackpot.
   function pour(dt) { S.rain -= dt; for (let i = 0; i < (Math.random() < dt * 90 ? 2 : 1) && room(); i++) parts.push(Math.random() < 0.72 ? { x: 14 + Math.random() * 372, y: -14, vx: (Math.random() - 0.5) * 40, vy: 160 + Math.random() * 200, t: 0, life: 1.7, coin: true, r: 7 + Math.random() * 6 } : { x: 14 + Math.random() * 372, y: -14, vx: 0, vy: 150, t: 0, life: 2, r: 10 + Math.random() * 5, flat: 1 + Math.random() * 9 }); }
   function jackpot() {
-    const b = S.held, max = S.taps >= TUNE.tapMax; S.tapT = 0; S.hold = TUNE.party; S.party = true; S.rain = 1.4; S.win = S.pot;
+    const b = S.held, max = S.taps >= TUNE.tapMax; S.tapT = 0; S.hold = TUNE.party; S.party = true; S.rain = Mesa.on('jack') ? 0 : 1.4; S.win = S.pot;
     S.score += S.pot; S.freeze = 0.12; blink(0.9); quake(max ? 11 : 8); S.jacks++; S.meter = 0; S.fill = 0; S.need = Math.round(TUNE.meter[0] * (1 + S.jacks * TUNE.meter[1])); S.extra += max ? 8 : 5;
     words = []; word(max ? 'MEGA JACKPOT!' : 'JACKPOT!', 200, 300, 66, '#ffe98a', 1.1); S.gem = 1; Sfx.jackpot(); Sfx.boom(); pop('meter');
     notes(max ? 110 : 60); coinsOut(max ? 130 : 60, 380); for (const [t, r] of [[0, 330], [0.15, 220], [0.3, 130]]) rings.push({ x: VAULT.x, y: VAULT.y, t, r });
     if (S.x) { const more = S.balls.length - 1; if (!S.x.q.two) S.x.owed = more; else if (more > 0) { S.x.pend = 1; S.x.was = 1; } }   // as outras bolas voltam depois do jackpot, sem custar vida
     S.saved = false; S.mega += max ? 1 : 0; S.balls = [b]; b.x = VAULT.x; b.y = VAULT.y; b.vx = b.vy = 0;
-    const B = Scene.BUILD[S.theme];
-    S.intro = S.endJack ? null : S.jacks <= 3 ? { title: `+${ui.fmt(S.pot)}`, small: `Jackpot ${S.jacks}`, built: `${B[S.jacks - 1]} virou ${B[S.jacks]}` } : { title: `+${ui.fmt(S.pot)}`, small: `Jackpot ${S.jacks}` };
+    const B = Scene.BUILD[S.theme], n = levelNow(), up = n > Math.min(3, S.base + S.jacks - 1);
+    S.intro = S.endJack ? null : up ? { title: `+${ui.fmt(S.pot)}`, small: `Jackpot ${S.jacks}`, built: `${B[n - 1]} virou ${B[n]}` } : { title: `+${ui.fmt(S.pot)}`, small: `Jackpot ${S.jacks}` };
     scenery(S.theme, levelNow(), true);
   }
   // Carta conquistada: o jogo para um instante, ela cresce, vira e a bola continua de onde estava.
@@ -406,7 +406,7 @@
       if (S.endT <= 0) { finish(); return; }
     } else if (!S.ready && !S.fin && !S.waitVaultTap) S.time += dt;
     if (S.fin) { if (S.comboT > 0) { S.comboT -= dt; if (S.comboT <= 0) { S.combo = 0; S.mult = 1; } } TAB.step(S, S.tab, dt); M.step(S, dt); if (S.ready) S.readyT += dt; else for (const k of ['saveT', 'comet', 'mark']) S[k] = Math.max(0, S[k] - dt); for (const b of S.balls) b.aided = Math.max(0, (b.aided || 0) - dt); FIN.step(S, dt); hud(); return; }
-    const g = (S.slow > 0 ? 0.3 : S.ease > 0 ? 1 - S.ease * 0.45 : 1) * (S.x?.speed || 1) * dt;   // speed: as rodadas da casa aceleram
+    const g = (S.slow > 0 ? 0.3 : S.ease > 0 ? 1 - S.ease * 0.45 : 1) * dt;
 
     if (S.tapT > 0) { S.tapT -= dt; if (S.tapT <= 0) jackpot(); hud(); return; }
     if (S.hold > 0) {
@@ -500,7 +500,7 @@
   function endPhase(guard) { settle(guard); ui.result(S); }
   // Sair antes de lançar não custa nada; depois, conta como derrota (ou vitória, se os cofres já foram abertos).
   function quit() {
-    if (S.x) { if (S.x.q.casa) ui.leave(S.x.q); else ui.mecs(); return; } if (S.lab) { ui.lab(); return; }
+    if (S.x) { ui.mecs(); return; } if (S.lab) { ui.lab(); return; }
     if (!S.launched) { ui.home(); return; } if (S.fin) S.balls = [];
     settle(false); ui.home();
   }
@@ -578,7 +578,8 @@
   addEventListener('blur', () => { for (const i of [0, 1]) press(i, false); });
 
   // A mesa é o botão: a metade esquerda e a direita movem o flipper de cada lado. Os cantos de baixo mostram onde tocar.
-  const cv = $('cv'), ctx = cv.getContext('2d'), fingers = new Map();
+  let ctx = $('cv').getContext('2d');   // muda só durante um quadro da vitrine da Loja
+  const cv = $('cv'), fingers = new Map();
   $('stage').addEventListener('pointerdown', (e) => {
     if (mode !== 'play') return;
     if (S.tapT > 0) { tap(); return; }
@@ -755,7 +756,8 @@
   }
   Sprites.onLoad(() => { if (bg) { delete pics[0]; resize(); } });
   // ---------- Cenário: uma tela pronta por estágio e nível; a nova sobe por cima da antiga depois de cada jackpot ----------
-  const levelNow = () => (S ? S.won ? 3 : Math.min(3, S.jacks) : 3);
+  // A mesa começa no cenário que o jogador já construiu na Fortuna; cada jackpot mostra o próximo durante a partida.
+  const levelNow = () => (S ? S.won ? 3 : Math.min(3, S.base + S.jacks) : 3);
   let sky = null, old = null, grow = 1, paged = -1, skies = {};   // skies: cenários prontos dos andares, para a troca não engasgar
   function scenery(t, lv, build) {
     const key = `${t}:${lv}:${cv.width}`; if (!bg || (sky && sky.key === key)) return;
@@ -773,7 +775,7 @@
   function spr(s, x, y, size, k = 1) { ctx.drawImage(s, x - size * k / 2, y - size * k / 2, size * k, size * k); }
   // Flipper 3D cônico com corpo inferior extrudado + sprite Nano Banana no topo.
   function drawFlipper(f) {
-    const L = f.len || FL, im = Sprites.get('flipper-gold'), r0 = FR + 3.2, r1 = FR - 1.4;
+    const L = f.len || FL, im = Mesa.flip(Sprites.get('flipper-gold')), r0 = FR + 3.2, r1 = FR - 1.4;
     const shape = (expand = 0) => {
       const a0 = r0 + expand, a1 = r1 + expand;
       ctx.beginPath();
@@ -788,7 +790,7 @@
     // 2. Corpo lateral 3D extrudado
     ctx.save(); ctx.translate(f.x, f.y + 3.6); ctx.scale(f.dir, 1); ctx.rotate(f.a);
     shape(2.0); ctx.fillStyle = '#200538'; ctx.fill();
-    shape(0.5); ctx.fillStyle = '#7a3c06'; ctx.fill();
+    shape(0.5); ctx.fillStyle = Mesa.side(); ctx.fill();
     ctx.restore();
     // 3. Face superior elevada
     ctx.save();
@@ -829,10 +831,10 @@
     const fever = S && (S.mult >= 4 || S.turboT > 0);
     const hot = open || fever || (S && (S.tapT > 0 || S.hold > 0 || S.fin));
     const tick = Math.floor(clock * (REDUCED ? 0 : S && (S.tapT > 0 || S.party) ? 8 : fever ? 4.2 : hot ? 1.8 : 0.85));
-    BULBS.forEach(([x, y], i) => { if ((i + tick) % 3 === 0) spr(lamps[place], x, y, 22); });
+    if (!Mesa.lamps(ctx, BULBS, REDUCED ? 0 : clock, hot)) BULBS.forEach(([x, y], i) => { if ((i + tick) % 3 === 0) spr(lamps[place], x, y, 22); });
     if (!S) { drawVault(0, false); drawChuteGlass(); return; }
 
-    if (S.x) MEC.back(S, ctx); if (fever && !REDUCED) drawFever();
+    if (fever && !REDUCED) drawFever();
     drawGlows();
     TAB.under(S, S.tab, ctx, cv.width, cv.height, REDUCED ? 0 : clock); if (S.x) MEC.under(S, ctx, REDUCED ? 0 : clock); M.draw(S, ctx); if (S.x) MEC.over(S, ctx, REDUCED ? 0 : clock); drawVault(S.fill, open); if (S.loose) drawLoose();
     if (S.party && S.hold > 0) drawRays(); drawRings();
@@ -887,7 +889,7 @@
       ctx.save(); ctx.translate(200, 424); ctx.scale(k, k); ctx.font = '700 44px Fredoka, sans-serif'; ctx.fillStyle = '#ffdc50'; ctx.strokeText('TOQUE RÁPIDO!', 0, 0); ctx.fillText('TOQUE RÁPIDO!', 0, 0); ctx.restore();
       big(`+${ui.fmt(S.pot)}`, 200, 492, 36 + Math.min(S.taps, TUNE.tapMax) * 1.4, '#ffe98a');
     }
-    if (S.hold > 0 && S.party) { flat(); const t = TUNE.party - S.hold, k = Math.min(1, t / 1.1), v = S.win * (1 - (1 - k) ** 3); big(`+${ui.fmt(v)}`, 200, 392, REDUCED ? 52 : 44 + k * 16 + Math.abs(Math.sin(t * 14)) * (1 - k) * 8, '#ffdc50'); }
+    if (S.hold > 0 && S.party) { flat(); const t = TUNE.party - S.hold; Mesa.party(ctx, REDUCED ? 0.8 : t, { x: VAULT.x, y: VAULT.y, h: H }); const k = Math.min(1, t / 1.1), v = S.win * (1 - (1 - k) ** 3); big(`+${ui.fmt(v)}`, 200, 392, REDUCED ? 52 : 44 + k * 16 + Math.abs(Math.sin(t * 14)) * (1 - k) * 8, '#ffdc50'); }
     drawWords(); if (S.starFx && !S.show) drawStar(); if (S.show > 0) { flat(); drawCard(); } drawFlash();
   }
   // Visor de colisão (aba Teste): em ciano, o que a bola toca de verdade.
@@ -1111,7 +1113,7 @@
     }
   }
   // Bola principal em sprite Nano Banana cromado; skins extras da loja preservadas. Em chamas, todas ficam douradas.
-  const skinOf = () => meta.SKINS[meta.m.skin];
+  const skinOf = () => meta.SKINS[Mesa.on('ball')];
   function drawBall(g, x, y, r, q, hot) {
     if (hot && Sprites.draw(g, 'ball-fire', x, y, r * 2.55, r * 2.55)) return;
     if (!hot && q.name === 'Prata' && Sprites.draw(g, 'ball-chrome', x, y, r * 2.26, r * 2.26)) return;
@@ -1136,6 +1138,7 @@
       g.fillStyle = 'rgba(255, 250, 220, .22)'; g.beginPath(); g.arc(x + r * 0.34, y + r * 0.36, r * 0.34, 0, TAU); g.fill();
     }
     if (q.kind === 'eight') { disc(g, x, y, r * 0.52, '#fff'); g.fillStyle = '#120620'; g.font = `700 ${r * 0.95}px Fredoka, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('8', x, y + r * 0.06); g.textBaseline = 'alphabetic'; }
+    if (q.kind === 'cash') cash(g, x, y, r / 11, '#7a3c06');
     if (q.kind === 'ring') { g.strokeStyle = q.main; g.lineWidth = r * 0.22; g.beginPath(); g.arc(x, y, r * 0.42, 0, TAU); g.stroke(); }
     if (q.kind === 'tiger') { g.strokeStyle = '#2a1744'; g.lineWidth = r * 0.2; g.lineCap = 'round'; for (const k of [-0.55, 0, 0.55]) { g.beginPath(); g.moveTo(x + k * r, y - r); g.quadraticCurveTo(x + (k + 0.25) * r, y - r * 0.4, x + k * r, y); g.stroke(); } }
     g.restore();
@@ -1162,10 +1165,27 @@
       }
       // Sombra de contato 3D no feltro (ou sombra projetada no voo)
       ctx.globalAlpha = b.up ? 0.34 : 0.42; disc(ctx, b.x + (b.up ? 8 : 1.6), b.y + (b.up ? 16 : 4.8), R * 1.0, '#090118'); ctx.globalAlpha = 1;
-      b.trail.forEach(([x, y], i) => { const n = b.trail.length; ctx.globalAlpha = i / n * (fire ? 0.72 : 0.40); disc(ctx, x, y, R * i / n * (fire ? 1.28 : 0.95), fire ? ['#ff4286', '#ff9f1a', '#ffe98a'][Math.min(2, Math.floor(i / n * 3))] : skinOf().trail); }); ctx.globalAlpha = 1;
+      if (!fire) Mesa.trail(ctx, b.trail, R, skinOf().trail, REDUCED ? 0 : clock);   // em chamas, o fogo aparece sempre: é aviso de jogo
+      else b.trail.forEach(([x, y], i) => { const n = b.trail.length; ctx.globalAlpha = i / n * 0.72; disc(ctx, x, y, R * i / n * 1.28, ['#ff4286', '#ff9f1a', '#ffe98a'][Math.min(2, Math.floor(i / n * 3))]); }); ctx.globalAlpha = 1;
       if (S.mark > 0) { ctx.globalAlpha = Math.min(1, S.mark * 2); ctx.strokeStyle = '#fff6c4'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b.x, b.y, 18 + ((S.mark * 2) % 1) * 22, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
       drawBall(ctx, b.x, b.y - (b.up ? 0 : 1.2), r, skinOf(), fire);
     }
+  }
+  // Vitrine da Loja: um pedaço da mesa de verdade, com a combinação escolhida. Luzes mostram o alto; o resto, os flippers.
+  function demo(c, id) {
+    const near = id === 'ball' || id === 'trail', w = near ? 250 : 400, h = w * 0.45, left = (400 - w) / 2, top = id === 'lamp' ? 0 : near ? 578 : 506, P = [], t0 = performance.now(), main = ctx, fs = [{ x: 118, y: 650, dir: 1 }, { x: 282, y: 650, dir: -1 }]; c.width = Math.round(w * scale); c.height = Math.round(h * scale); const g = c.getContext('2d');
+    const at = (t) => { const k = t * 0.9, u = Math.abs((k % 2) - 1), p = (k * 2) % 1; return [104 + 192 * u, 640 - (id === 'lamp' ? 470 : 0) - (near ? 46 : 110) * 4 * p * (1 - p)]; };
+    const frame = (now) => {
+      if (!c.isConnected) return; const t = REDUCED ? 0.62 : (now - t0) / 1000; ctx = g;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); if (!sky) scenery(save.stage, 3); g.drawImage(sky, -left * scale, -top * scale); g.setTransform(scale, 0, 0, scale, -left * scale, -top * scale);
+      if (!Mesa.lamps(g, BULBS, REDUCED ? 0 : t, false)) BULBS.forEach(([x, y], i) => { if ((i + (REDUCED ? 0 : Math.floor(t * 1.8))) % 3 === 0) spr(lamps[save.stage], x, y, 22); });
+      P.length = 0; for (let i = 0; i < 10; i++) P.push(at(t + 1 - (9 - i) * 0.02)); const [x, y] = P[9];
+      if (id !== 'lamp') for (const f of fs) { f.on = Math.abs(x - 200 - (f.dir > 0 ? -60 : 60)) < 70 && y > 612; f.a = f.on ? -0.36 : 0.46; f.len = FL; drawFlipper(f); }
+      if (id === 'jack') { g.setTransform(scale, 0, 0, scale, 0, 0); Mesa.party(g, REDUCED ? 0.8 : t % 2.6, { x: 200, y: 78, h }); if (!Mesa.on('jack')) for (let i = 0; i < 14; i++) spr(coinSpr, 30 + (i * 83) % 350, ((t * 150 + i * 61) % 250) - 20, 24); big('JACKPOT!', 200, 92, 44, '#ffe98a'); }
+      else { Mesa.trail(g, P, R, skinOf().trail, t); drawBall(g, x, y, R, skinOf(), false); }
+      ctx = main; if (!REDUCED) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
   }
   const glowOf = () => (S.hard ? `hsl(${REDUCED ? 45 : clock * 110 % 360} 95% 74%)` : S.prize < 0 ? '#fff' : ['#fff', '#a8f3ff', '#dfe8ff', '#ffd54a'][LIST[S.prize].rarity]);
   // O cenário do canto é o botão do flipper: afunda e acende enquanto está apertado.
@@ -1252,7 +1272,7 @@
   });
 
   const ui = Screens({
-    save, persist, meta, MATS: M.MATS, missing, share, REDUCED, newsOf, hardOpen, heroOpen, face, level, start, extraBall, endPhase, quit, ballPic, applyCam,
+    save, persist, meta, MATS: M.MATS, missing, share, REDUCED, newsOf, hardOpen, heroOpen, face, level, start, extraBall, endPhase, quit, ballPic, demo, applyCam,
     toMenu() { mode = 'menu'; S = null; place({}); showReady(); }, resume() { mode = 'play'; ui.hide(); }, wipe() { localStorage.removeItem(SAVE); location.reload(); }
   });
 
@@ -1262,7 +1282,7 @@
   function pace(ms) { if (lite || mode !== 'play' || ms > 250) return; avg += (ms - avg) * 0.02; if (++seen > 150 && avg > 25) { lite = true; resize(); } }
   function loop(t) { const ms = t - prev || 0, dt = Math.min(0.034, ms / 1000); prev = t; pace(ms); step(dt); draw(); requestAnimationFrame(loop); }
   new ResizeObserver(resize).observe($('stage'));
-  face(save.hero); resize(); const go = new URLSearchParams(location.search); if (go.has('casa')) ui.casa(); else if (go.has('mecanicas')) ui.mecs(); else ui.home(); document.fonts?.ready.then(() => { delete pics[4]; });
+  face(save.hero); resize(); const go = new URLSearchParams(location.search); if (go.has('fortuna')) ui.fortuna(); else if (go.has('mecanicas')) ui.mecs(); else ui.home(); document.fonts?.ready.then(() => { delete pics[4]; });
   const test = new URLSearchParams(location.search).has('teste');
   if (test) window.__pj = { TUNE, M, TAB, FIN, MEC, starsOf, land, takeLoose, setFree, missing, share, hit, got: gotCard, collect, vault: () => VAULT, round(r) { S.act = r; round(); S.glide = null; VAULT.x = S.v[0]; VAULT.y = S.v[1]; }, power: usePower, save, finish, targets, releaseBall, ui, meta, tap, start, step, press, draw, flips, get S() { return S; }, get mode() { return mode; }, get lite() { return lite; }, pace };
   if (!test) requestAnimationFrame(loop);

@@ -1,7 +1,7 @@
-// Telas fora da mesa: seis abas (Jogar, Casa, Desafios, Cartas, Loja, Teste) e as telas de fim de fase.
+// Telas fora da mesa: seis abas (Jogar, Fortuna, Desafios, Cartas, Loja, Teste) e as telas de fim de fase.
 // Nada abre sozinho por cima do jogo: ofertas e prêmios ficam na aba ou no fim da fase.
 window.Screens = (C) => {
-  const { save, persist, meta, MATS, REDUCED } = C, { THEMES, LIST, RARITY, DECK, HEROES } = Cards, { m, RULES, SKINS } = meta;
+  const { save, persist, meta, MATS, REDUCED } = C, { THEMES, LIST, RARITY, DECK, HEROES } = Cards, { m, RULES, SKINS } = meta, FO = Fortuna;
   const $ = (id) => document.getElementById(id), box = $('modal');
   const fmt = (n) => Math.round(n).toLocaleString('pt-BR'), mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const COIN = '<img class="ic" src="./assets/icon-coin.png" alt="" aria-hidden="true" />';
@@ -10,12 +10,11 @@ window.Screens = (C) => {
   const LOCK = '<img class="lk" src="./assets/icon-lock.png" alt="" aria-hidden="true" />';
   const PIG = '<div class="pig-frame"><img src="./assets/cofrinho.jpg" alt="Cofrinho" /></div>';
   const PIG_BIG = '<div class="pig-frame big"><img src="./assets/cofrinho.jpg" alt="Cofrinho" /></div>';
-  const VAULT_ART = '<div class="vault-hero"><img src="./assets/cofre.jpg" alt="Cofre Secreto" /></div>';
-  const NAV = [['jogar', 'Jogar', 'nav-play.png'], ['casa', 'Casa', 'nav-casa.svg'], ['desafios', 'Desafios', 'nav-trophy.png'], ['cartas', 'Cartas', 'nav-cards.png'], ['loja', 'Loja', 'nav-shop.png'], ['teste', 'Teste', 'nav-lab.png']];
+  const NAV = [['jogar', 'Jogar', 'nav-play.png'], ['fortuna', 'Fortuna', 'badge-city.png'], ['desafios', 'Desafios', 'nav-trophy.png'], ['cartas', 'Cartas', 'nav-cards.png'], ['loja', 'Loja', 'nav-shop.png'], ['teste', 'Teste', 'nav-lab.png']];
 
   function screen(html, on = {}, tabs = '') {
     const [tab, extra = ''] = tabs.split(' '); box.onscroll = null;
-    const dot = { desafios: m.vaults > 0, loja: m.pig >= RULES.pigCap, casa: Casa.canBuy() };
+    const dot = { loja: m.pig >= RULES.pigCap, fortuna: FO.canBuy() }; Mesa.look = null;
     box.hidden = false; box.className = tab ? `modal tabbed ${extra}` : 'modal'; box.scrollTop = 0;
     box.innerHTML = html + (tab ? `<nav style="--n:${NAV.length}">${NAV.map(([id, n, ic]) => `<button data-go="${id}" class="${id === tab ? 'sel' : ''}"${id === tab ? ' aria-current="page"' : ''}><img class="ic" src="./assets/${ic}" alt="" aria-hidden="true" />${n}${dot[id] ? '<i class="dot" aria-label="novidade"></i>' : ''}</button>`).join('')}</nav>` : '');
     const all = { '[data-go]': (e) => { Sfx.tap(); GO[e.dataset.go](); }, ...on };
@@ -23,7 +22,7 @@ window.Screens = (C) => {
   }
   // ---------- Peças ----------
   const chip = (icon, txt, label, go = '', k = '') => `<button class="chip ${k}"${go ? ` data-go="${go}"` : ' disabled'} aria-label="${label}">${icon}<b>${txt}</b></button>`;
-  const top = () => `<div class="top">${chip(COIN, fmt(m.coins), `${fmt(m.coins)} moedas`, 'loja', 'coins')}${chip(FIRE, m.streak, `Sequência de ${m.streak} vitórias`, 'desafios', m.streak ? '' : 'off')}${chip(SAFE, m.vaults, `${m.vaults} Cofres Secretos`, 'desafios', m.vaults ? 'hot' : 'off')}</div>`;
+  const top = () => `<div class="top">${chip(COIN, fmt(m.coins), `${fmt(m.coins)} moedas`, 'loja', 'coins')}${chip(FIRE, m.streak, `Sequência de ${m.streak} vitórias`, 'desafios', m.streak ? '' : 'off')}${chip(SAFE, fmt(FO.worth()), `Patrimônio: ${fmt(FO.worth())}`, 'fortuna', FO.worth() ? 'worth' : 'worth off')}</div>`;
   const bar = (q) => `<div class="bar"><span>${q.name}</span><em>${q.txt}</em><div><i style="--a:${q.a};--b:${q.b}"></i></div></div>`;
   // Contadores sobem de forma contínua, com som.
   function roll(e, a, b, ms = 800, plus = '') {
@@ -49,7 +48,7 @@ window.Screens = (C) => {
   const stageOpen = (i) => save.all || !i || (save.done[i - 1] || 0) >= PER, phaseOpen = (i, p) => stageOpen(i) && (save.all || p <= (save.done[i] || 0));
   const comboName = (k) => k.startsWith('x:') ? `Mecânica ${Mecs.find(k.slice(2))?.name || k}` : k.split(' ').map((q) => MATS[q].name).join(', ');
   const roundsOf = (st, p) => phase(st, p).plan.length, nameOf = (p) => `${THEMES[save.stage].name} ${p + 1}`;
-  // O mapa: uma trilha que sobe, estágio por estágio. O cenário ao lado fica pronto conforme as fases são vencidas.
+  // O mapa: uma trilha que sobe, estágio por estágio. Os cenários ao lado são os da Fortuna: ficam prontos quando o jogador os constrói.
   const STEP = 84, FOOT = 132, HIGH = FOOT + PER * STEP + 26, xOf = (p) => 50 + 27 * Math.sin(p * 0.9), yOf = (p) => FOOT + p * STEP + 24;
   function trail() {
     const pts = Array.from({ length: PER }, (_, p) => [xOf(p), HIGH - yOf(p)]); pts.unshift([50, HIGH]); pts.push([50, 0]);
@@ -63,15 +62,15 @@ window.Screens = (C) => {
   function zone(t, st) {
     const open = stageOpen(st), done = save.done[st] || 0;
     return `<section class="zone${open ? '' : ' shut'}" data-z="${st}" style="--c:${t.color};--d:${t.dark};height:${HIGH}px"><svg viewBox="0 0 100 ${HIGH}" preserveAspectRatio="none" aria-hidden="true"><path class="r1" d="${trail()}"/><path class="r2" d="${trail()}"/><path class="r3" d="${trail()}"/></svg>
-${[2, 5, 9, 12].map((p, lv) => `<figure class="${done > p ? 'up' : ''}" style="left:${xOf(p) > 50 ? 17 : 83}%;bottom:${yOf(p) - 18}px"><img src="${Scene.vignette(st, lv)}" alt="" /><figcaption>${Scene.BUILD[st][lv]}</figcaption></figure>`).join('')}${Array.from({ length: PER }, (_, p) => node(st, p)).join('')}
-<header><h2>${open ? '' : LOCK}Estágio ${st + 1}: ${t.name}</h2>${open ? `<div class="sum">${Scene.STAR}<b>${sum(save.stars, st)}/${PER * 3}</b>${sum(save.hard, st) ? `${Scene.BLAZE}<b>${sum(save.hard, st)}/${PER * 3}</b>` : ''}</div>` : ''}<p>${open ? `${st === 4 ? 'Cofrinhos e tudo misturado' : MATS[Levels.STAGES[st].mat].name}, ${done}/${PER}` : `Vença a fase final: ${THEMES[st - 1].name}`}</p></header></section>`;
+${[2, 5, 9, 12].map((p, lv) => `<figure role="button" tabindex="0" data-f="${st}" aria-label="Fortuna: ${Scene.BUILD[st][lv]}${FO.built(st) > lv ? ', pronto' : ''}" class="${FO.built(st) > lv ? 'up' : ''}" style="left:${xOf(p) > 50 ? 17 : 83}%;bottom:${yOf(p) - 18}px"><img src="${Scene.vignette(st, lv)}" alt="" /><figcaption>${Scene.BUILD[st][lv]}</figcaption></figure>`).join('')}${Array.from({ length: PER }, (_, p) => node(st, p)).join('')}
+<header><h2>${open ? '' : LOCK}Estágio ${st + 1}: ${t.name}</h2>${open ? `<div class="sum">${Scene.STAR}<b>${sum(save.stars, st)}/${PER * 3}</b>${sum(save.hard, st) ? `${Scene.BLAZE}<b>${sum(save.hard, st)}/${PER * 3}</b>` : ''}</div>` : ''}<p>${open ? `${FO.title(st) ? `<b>${FO.title(st)}</b>, ` : ''}${st === 4 ? 'Cofrinhos e tudo misturado' : MATS[Levels.STAGES[st].mat].name}, ${done}/${PER}` : `Vença a fase final: ${THEMES[st - 1].name}`}</p></header></section>`;
   }
   function home(jump) {
     C.toMenu(); if (!phaseOpen(save.stage, save.phase)) { save.stage = stageOpen(save.stage) ? save.stage : 0; save.phase = Math.min(PER - 1, save.done[save.stage] || 0); }
     const st = save.stage;
     screen(`<div class="maptop">${top()}<div class="jump" role="group" aria-label="Ir para o estágio">${THEMES.map((t, i) => `<button class="${i === st ? 'sel' : ''}" style="--c:${t.color}">${stageOpen(i) ? '' : LOCK}${t.name}</button>`).join('')}</div></div>
 <div class="map">${THEMES.map(zone).join('')}</div><div class="mapgo"><button class="primary" id="go">Jogar ${nameOf(save.phase)}</button></div>`, {
-      '.jump button': (_, i) => { Sfx.tap(); see(`${i}:${i === save.stage ? save.phase : Math.min(PER - 1, save.done[i] || 0)}`, true); }, '.node': (e) => { [save.stage, save.phase] = e.dataset.n.split(':').map(Number); persist(); Sfx.tap(); mark(e); sheet(); }, '#go': () => C.start()
+      '.jump button': (_, i) => { Sfx.tap(); see(`${i}:${i === save.stage ? save.phase : Math.min(PER - 1, save.done[i] || 0)}`, true); }, '.node': (e) => { [save.stage, save.phase] = e.dataset.n.split(':').map(Number); persist(); Sfx.tap(); mark(e); sheet(); }, '[data-f]': (e) => { Sfx.tap(); fortuna(+e.dataset.f); }, '#go': () => C.start()
     }, 'jogar map-on');
     see(`${st}:${save.phase}`, false);
     // O botão do estágio acende conforme o trecho visível.
@@ -103,40 +102,13 @@ ${C.hardOpen(st, p) ? `<section class="hardbox"><h2>${FLAME}Modo Difícil</h2>${
   // ---------- Desafios ----------
   function challenges() {
     C.toMenu(); const ev = meta.event(), L = meta.missions(), gift = meta.nextGift(), lv = Math.min(3, m.streak);
-    const prize = (k) => (k.skin ? `<img src="${C.ballPic(ev.skin)}" alt="Bola ${SKINS[ev.skin].name}" />` : k.vault ? SAFE : COIN);
+    const prize = (k) => (k.skin ? `<img src="${C.ballPic(ev.skin)}" alt="Bola ${SKINS[ev.skin].name}" />` : COIN);
     screen(`<div class="card">${top()}<h1>Desafios</h1>
-${m.vaults ? `<button class="primary" id="vault">Abrir Cofre Secreto (${m.vaults})</button>` : ''}
 <section><h2>${ev.name}<small>${leftTxt(ev.left)}</small></h2><p>${ev.how} No Difícil vale o triplo.</p>${bar({ ...evBar(ev), name: ev.next ? 'Próximo prêmio' : 'Todos os prêmios ganhos' })}
-<ol class="marks">${ev.marks.map((k, i) => `<li class="${i < ev.got ? 'done' : ''}">${prize(k)}<span>${k.skin ? 'Bola' : k.vault ? 'Cofre' : k.coins}</span><small>${i < ev.got ? 'Ganho' : k.at}</small></li>`).join('')}</ol></section>
-<section><h2>Missões de hoje<small>as três dão um Cofre</small></h2>${L.map((q) => bar({ name: `${q.t} (+${q.pay})`, txt: q.done ? 'Feito' : q.n > 999 ? `${Math.floor(q.at / 1000)}/${q.n / 1000} mil` : `${q.at}/${q.n}`, a: q.at / q.n, b: q.at / q.n })).join('')}</section>
+<ol class="marks">${ev.marks.map((k, i) => `<li class="${i < ev.got ? 'done' : ''}">${prize(k)}<span>${k.skin ? 'Bola' : k.coins}</span><small>${i < ev.got ? 'Ganho' : k.at}</small></li>`).join('')}</ol></section>
+<section><h2>Missões de hoje<small>as três dão +${RULES.bonus}</small></h2>${L.map((q) => bar({ name: `${q.t} (+${q.pay})`, txt: q.done ? 'Feito' : q.n > 999 ? `${Math.floor(q.at / 1000)}/${q.n / 1000} mil` : `${q.at}/${q.n}`, a: q.at / q.n, b: q.at / q.n })).join('')}</section>
 <section><h2>Sequência: ${m.streak}<small>recorde ${m.best}</small></h2><div class="steps">${[1, 2, 3].map((i) => `<div class="${lv >= i ? 'on' : ''}">${FIRE}<b>${i === 3 ? '3 ou mais' : i}</b><small>Jackpot ${Math.round(RULES.streakFill[i] * 100)}% cheio</small></div>`).join('')}</div>
-<p>Cada vitória seguida melhora o começo da fase. Perder zera. Próximo Cofre Secreto na ${gift}ª.</p></section></div>`, { '#vault': () => vault(challenges) }, 'desafios');
-  }
-
-  // ---------- Cofre Secreto ----------
-  const FACES = [['#c0763a', '#ffd9b0'], ['#8fa3c8', '#f4f7ff'], ['#e09a00', '#fff3b0']];
-  const SYMS = ['vault-bronze', 'vault-silver', 'vault-gold'];
-  const symbol = (k) => `<img class="vsym" src="./assets/${SYMS[k]}.png" alt="" aria-hidden="true" />`;
-  function vault(back) {
-    const deal = meta.dealVault(); if (!deal) return back(); const seen = [0, 0, 0]; let over = false; const names = ['moeda', 'diamante', 'coroa'];
-    screen(`<div class="card vault">${top()}${VAULT_ART}<h1>Cofre Secreto</h1><p id="msg" aria-live="polite">Abra as portas. Três símbolos iguais levam o prêmio.</p>
-<div class="odds">${RULES.vault.map((v, i) => `<div style="--c:${FACES[i][0]};--l:${FACES[i][1]}">${symbol(i)}<b>${v.coins}</b><small id="n${i}">0/3</small></div>`).join('')}</div>
-<div class="doors">${deal.map((_, i) => `<button aria-label="Porta ${i + 1}"><span>${LOCK}</span></button>`).join('')}</div>
-<p class="tip">Três portas de cada símbolo, embaralhadas. A chance é igual para os três.</p><button class="primary" id="ok" hidden>Continuar</button></div>`, {
-      '.doors button': (e, i) => {
-        if (over || e.classList.contains('open')) return; const k = deal[i]; seen[k]++;
-        e.classList.add('open'); e.style.setProperty('--c', FACES[k][0]); e.style.setProperty('--l', FACES[k][1]); e.innerHTML = `<span>${symbol(k)}</span>`; e.setAttribute('aria-label', names[k]); $(`n${k}`).textContent = `${seen[k]}/3`;
-        if (seen[k] === 3) {
-          over = true; const from = m.coins, p = meta.payVault(k), doors = box.querySelectorAll('.doors button');
-          deal.forEach((q, j) => { if (q === k) doors[j].classList.add('win'); else if (!doors[j].classList.contains('open')) { doors[j].classList.add('open', 'rest'); doors[j].innerHTML = `<span>${symbol(q)}</span>`; } });
-          box.querySelector('.doors').classList.remove('tense'); $('msg').innerHTML = `<b class="big">${p.name}: +${p.coins} moedas</b>`; box.querySelector('.tip').hidden = true; $('ok').hidden = false;
-          if (k === 2) Sfx.jackpot(); else Sfx.upgrade(); fly(doors[i], box.querySelector('.coins'), 6 + k * 5); roll(box.querySelector('.coins b'), from, m.coins, 1200); return;
-        }
-        const near = seen.map((n, j) => (n === 2 ? j : -1)).filter((j) => j >= 0);
-        if (near.length) { box.querySelector('.doors').classList.add('tense'); $('msg').textContent = near.length === 3 ? 'A próxima porta decide!' : `Falta uma ${near.map((j) => names[j]).join(' ou ')}!`.replace('uma diamante', 'um diamante'); Sfx.tension(near.length + seen.reduce((a, b) => a + b)); } else Sfx.gem(k * 3);
-      },
-      '#ok': () => { Sfx.tap(); back(); }
-    });
+<p>Cada vitória seguida melhora o começo da fase. Perder zera. Próximo bônus de ${RULES.bonus} moedas na ${gift}ª.</p></section></div>`, {}, 'desafios');
   }
 
   // ---------- Cartas ----------
@@ -173,18 +145,61 @@ ${theme ? '' : `<div class="deck">${DECK.map((k) => { const n = save.deck[k.i] |
     tilt();
   }
 
+  // ---------- Fortuna ----------
+  // Um estágio por vez: a planta do cenário, um botão com o preço e a obra pintada na hora. `view` é um cenário pronto que o jogador quis rever.
+  let fst = 0;
+  function fortuna(st, view) {
+    C.toMenu(); fst = st ?? FO.goal()?.st ?? save.stage; const n = FO.count(fst), open = FO.open(fst), q = FO.next(fst), lv = view ?? (q ? q.lv : FO.SETS - 1), old = view != null && (!q || view !== q.lv), have = Math.min(FO.PIECES, n - lv * FO.PIECES), names = Scene.BUILD[fst], lack = q ? q.price - m.coins : 0;
+    const gift = Mesa.giftOf(fst), prize = gift && `${gift.cat.name}: ${gift.q.name}`;
+    const act = !open ? '<button class="ghost" id="map">Ver o mapa</button>' : old ? q ? '<button class="ghost" id="now">Voltar para a obra atual</button>' : '<button class="primary" id="wear">Usar o prêmio na mesa</button>' : !q ? '<button class="primary" id="wear">Usar o prêmio na mesa</button>' : lack > 0 ? `<button class="primary" id="map">Faltam ${fmt(lack)} moedas<small>${q.name}: ${fmt(q.price)}. Ganhe jogando as fases</small></button>` : `<button class="primary" id="build">Construir: ${q.name}<small>${COIN}${fmt(q.price)}</small></button>`;
+    screen(`<div class="card fort">${top()}<div class="jump" role="group" aria-label="Escolher o estágio">${THEMES.map((t, i) => `<button data-s="${i}" class="${i === fst ? 'sel' : ''}" style="--c:${t.color}">${FO.open(i) ? '' : LOCK}${t.name}</button>`).join('')}</div>
+<h2 class="fname"><span>${FO.title(fst) || THEMES[fst].name}</span><small>Nível ${n} de ${FO.LEVELS}</small></h2><div class="flevel" aria-hidden="true">${Array.from({ length: FO.LEVELS }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>
+<div class="fview${open ? '' : ' shut'}"><canvas width="520" height="520" role="img" aria-label="${names[lv]}, ${Math.max(0, have)} de ${FO.PIECES} obras prontas"></canvas><b>${names[lv]}</b>${open ? '' : LOCK}</div>
+<div class="fsets">${names.map((t, i) => { const ok = FO.built(fst) > i; return `<button data-v="${i}" class="${ok ? 'ok' : ''}${i === lv ? ' sel' : ''}" ${ok || (q && i === q.lv && open) ? '' : 'disabled'}><img src="${Scene.vignette(fst, i)}" alt="" /><small>${t}</small></button>`; }).join('')}</div>
+<p class="tip" role="status">${!open ? `Vença a fase final do estágio ${THEMES[fst - 1].name} para abrir.` : !q ? `Estágio completo. Prêmio: ${prize}.${fst < THEMES.length - 1 && !FO.open(fst + 1) ? ` O próximo abre na fase final.` : ''}` : `Completar ${names[q.lv]} dá o título ${FO.STAGES[fst].titles[q.lv]}.${q.lv === FO.SETS - 1 ? ` E o prêmio ${prize}.` : ''}`}</p>${act}</div>`, {
+      '[data-s]': (e) => { Sfx.tap(); fortuna(+e.dataset.s); }, '[data-v]': (e) => { Sfx.tap(); fortuna(fst, +e.dataset.v); }, '#now': () => { Sfx.tap(); fortuna(fst); }, '#map': () => { Sfx.tap(); home(); },
+      '#wear': () => { Mesa.get(gift.cat.id, gift.i); Sfx.upgrade(); shop(gift.cat.id); }, '#build': () => build(fst)
+    }, 'fortuna');
+    const cv = box.querySelector('.fview canvas'), show = () => cv.isConnected && !FO.paint(cv, fst, lv, open ? Math.max(0, have) : 0) && setTimeout(show, 120); show();
+  }
+  function build(st) {
+    const from = m.coins, r = FO.buy(st); if (!r) return; const view = box.querySelector('.fview'), cv = view.querySelector('canvas'), [x, y] = FO.spot(st, r.lv, r.k), b = view.getBoundingClientRect(), wait = $('build');
+    wait.disabled = true; fly(box.querySelector('.coins'), { getBoundingClientRect: () => ({ left: b.left + x * b.width - 16, top: b.top + y * b.height, height: 0 }) }, 7); roll(box.querySelector('.coins b'), from, m.coins, 600); Sfx.tap();
+    const done = () => { if (!cv.isConnected) return; if (r.set) return complete(r); fortuna(st); const e = document.createElement('em'); e.textContent = r.name; e.style.cssText = `left:${Math.min(76, Math.max(24, x * 100))}%;top:${Math.min(86, y * 100)}%`; box.querySelector('.fview').append(e); setTimeout(() => e.remove(), 1500); };
+    if (REDUCED) { Sfx.upgrade(); done(); return; }
+    let t0 = 0; const f = (t) => { if (!cv.isConnected) return; t0 = t0 || t; const k = Math.min(1, (t - t0) / 750); FO.paint(cv, st, r.lv, r.k + 1, k); if (k < 1) requestAnimationFrame(f); else done(); };
+    setTimeout(() => { Sfx.upgrade(); requestAnimationFrame(f); }, 520);
+  }
+  // Cenário completo: título novo do estágio. No último, o prêmio visual da mesa.
+  function complete(r) {
+    const names = Scene.BUILD[r.st], g = r.all && Mesa.giftOf(r.st); Sfx.jackpot();
+    screen(`<div class="card end fdone">${top()}<h1>${r.all ? 'Estágio completo!' : `${names[r.lv]}: pronto!`}</h1><div class="fview won"><canvas width="520" height="520" role="img" aria-label="${names[r.lv]}"></canvas></div><p>Novo título em ${THEMES[r.st].name}<b>${FO.STAGES[r.st].titles[r.lv]}</b></p>
+${g ? `<div class="fgift"><img src="${Mesa.pic(g.cat.id, g.i, C.ballPic)}" alt="" /><span>Prêmio para a sua mesa<b>${g.cat.name}: ${g.q.name}</b></span></div><button class="primary" id="wear">Usar na mesa</button><button class="ghost" id="ok">Agora não</button>` : `<button class="primary" id="ok">Próxima obra: ${names[r.lv + 1]}</button><button class="ghost" id="map">Jogar fases</button>`}</div>`, {
+      '#ok': () => { Sfx.tap(); fortuna(r.all ? undefined : r.st); }, '#map': () => { Sfx.tap(); home(); }, '#wear': () => { Mesa.get(g.cat.id, g.i); Sfx.upgrade(); shop(g.cat.id); }
+    }, 'fortuna'); FO.paint(box.querySelector('.fview canvas'), r.st, r.lv, FO.PIECES);
+  }
+  // Fim de fase: quanto falta para a próxima obra, ou que ela já pode ser feita.
+  function nudge() {
+    const g = FO.goal(); if (!g) return ''; const lack = g.price - m.coins;
+    return `<button class="nudge" id="nudge"><img src="${Scene.vignette(g.st, g.lv)}" alt="" /><span><b>${lack > 0 ? `Faltam ${fmt(lack)} moedas` : `Já dá para construir: ${g.name}`}</b>${lack > 0 ? `para construir: ${g.name}` : `${Scene.BUILD[g.st][g.lv]}, ${fmt(g.price)} moedas`}<i style="--b:${Math.min(1, m.coins / g.price)}"></i></span></button>`;
+  }
+
   // ---------- Loja ----------
-  function shop(sel = m.skin) {
-    C.toMenu(); const q = SKINS[sel], has = m.skins.includes(sel), full = m.pig >= RULES.pigCap;
-    screen(`<div class="card">${top()}<h1>Loja</h1>
+  // Mesa personalizada: escolhe, vê na vitrine e compra pelo preço que está escrito.
+  let tab = 'ball';
+  function shop(id = tab, i) {
+    C.toMenu(); tab = id; const K = Mesa.cat(id), use = Mesa.used(id), sel = i ?? use, q = K.L[sel], has = Mesa.has(id, sel), full = m.pig >= RULES.pigCap, lock = q.st != null ? `Prêmio da Fortuna: ${THEMES[q.st].name}` : q.ev != null ? `Prêmio final: ${meta.EVENTS[q.ev].name}` : '';
+    const keep = (k, v) => { const y = box.scrollTop; shop(k, v); box.scrollTop = y; };
+    screen(`<div class="card">${top()}<h1>Sua mesa</h1><div class="show"><canvas aria-label="Como fica na mesa" role="img"></canvas></div>
+<button class="primary" id="buy" ${sel === use || (!has && (lock || m.coins < q.price)) ? 'disabled' : ''}>${sel === use ? 'Em uso' : has ? `Usar ${q.name}` : lock || (m.coins < q.price ? `Faltam ${fmt(q.price - m.coins)} moedas` : `Comprar ${q.name}<small>${COIN}${fmt(q.price)}</small>`)}</button>
+<div class="cats" role="group" aria-label="Parte da mesa">${Mesa.CATS.map((c) => `<button data-c="${c.id}" class="${c.id === id ? 'sel' : ''}">${c.name}</button>`).join('')}</div>
+<div class="items">${K.L.map((k, j) => `<button data-i="${j}" class="${j === sel ? 'sel' : ''}${Mesa.has(id, j) ? '' : ' off'}"><img src="${Mesa.pic(id, j, C.ballPic)}" alt="" /><span>${k.name}<small>${j === use ? 'Em uso' : Mesa.has(id, j) ? 'Seu' : k.st != null ? 'Fortuna' : k.ev != null ? 'Evento' : `${COIN}${fmt(k.price)}`}</small></span></button>`).join('')}</div><p class="tip">Só aparência: a mesa joga igual.</p>
 <section class="pigbox"><div class="${full ? 'full' : ''}">${PIG}</div><div><h2>Cofrinho</h2><p>${m.pig < RULES.pigMin ? `Guarda parte do que você ganha. Abre com ${RULES.pigMin}.` : full ? 'Cheio. Não cabe mais nada até abrir.' : 'Continua enchendo a cada fase.'}</p>${bar({ name: 'Guardadas', txt: `${fmt(m.pig)}/${fmt(RULES.pigCap)}`, a: m.pig / RULES.pigCap, b: m.pig / RULES.pigCap })}
-<button class="ghost sel" id="pig" ${m.pig < RULES.pigMin ? 'disabled' : ''}>Abrir por ${RULES.pigPrice}</button></div></section>
-<section><h2>Bolas<small>só aparência</small></h2><div class="balls-grid">${SKINS.map((k, i) => `<button class="${i === sel ? 'sel' : ''}${m.skins.includes(i) ? '' : ' off'}"><img src="${C.ballPic(i)}" alt="" />${k.name}<small>${i === m.skin ? 'Em uso' : m.skins.includes(i) ? 'Sua' : k.ev != null ? 'Evento' : `${COIN}${fmt(k.price)}`}</small></button>`).join('')}</div>
-<button class="primary" id="buy" ${sel === m.skin || (!has && (q.ev != null || m.coins < q.price)) ? 'disabled' : ''}>${sel === m.skin ? 'Em uso' : has ? `Usar ${q.name}` : q.ev != null ? `Prêmio final: ${meta.EVENTS[q.ev].name}` : m.coins < q.price ? `Faltam ${fmt(q.price - m.coins)} moedas` : `Comprar ${q.name} por ${fmt(q.price)}`}</button></section></div>`, {
-      '.balls-grid button': (_, i) => { const y = box.scrollTop; Sfx.gem(i); shop(i); box.scrollTop = y; },
-      '#buy': () => { const from = m.coins; if (!meta.buySkin(sel)) return; Sfx.upgrade(); const y = box.scrollTop; shop(sel); box.scrollTop = y; roll(box.querySelector('.coins b'), from, m.coins); },
+<button class="ghost sel" id="pig" ${m.pig < RULES.pigMin ? 'disabled' : ''}>Abrir por ${RULES.pigPrice}</button></div></section></div>`, {
+      '[data-c]': (e) => { Sfx.tap(); keep(e.dataset.c); }, '[data-i]': (e, j) => { Sfx.gem(j); keep(id, j); },
+      '#buy': () => { const from = m.coins; if (!Mesa.get(id, sel)) return; Sfx.upgrade(); keep(id, sel); roll(box.querySelector('.coins b'), from, m.coins); },
       '#pig': () => { meta.log('viu_cofrinho'); persist(); pay(); }
-    }, 'loja');
+    }, 'loja'); Mesa.look = { [id]: sel }; C.demo(box.querySelector('.show canvas'), id);
   }
   function pay() {
     screen(`<div class="card vault"><div class="full">${PIG_BIG}</div><h1>${fmt(m.pig)} moedas</h1><p><b>Compra simulada</b>Nada será cobrado. Este botão só registra se você abriria o cofrinho por ${RULES.pigPrice}.</p><button class="primary" id="yes">Simular compra</button><button class="ghost" id="no">Agora não</button></div>`, {
@@ -211,7 +226,6 @@ ${n >= 2 ? `<button class="ghost" id="guard" ${m.coins < guard ? 'disabled' : ''
     setTimeout(done, 2500);
   }
   function result(S) {
-    if (S.x && S.x.q.casa) return casa.result(S);
     const won = S.won, v = save.votes, key = S.key, c = S.card, d = S.suit, city = !S.x && !S.lab && !S.stage, who = S.newHero && HEROES[S.newHero], k = c && LIST[c.i], isLab = S.lab, last = S.stage === 4 && S.boss, full = S.stars > 2, need = S.marks[2] - S.score, left = C.missing(), q = S.sum;
     const title = d ? d.foil ? 'Carta foil!' : DECK[d.i].joker ? 'Você tirou o Coringa!' : 'Nova carta!' : c && c.newFoil ? 'Carta foil!' : c ? (!c.was ? 'Nova carta!' : c.now > c.was ? `Subiu para o nível ${c.now}!` : k.name) : isLab && S.caught ? 'Carta conquistada!' : won ? full && !city ? 'A carta escapou' : S.hard ? 'Difícil vencido!' : 'Fase vencida!' : left < 3 && S.act === S.rounds - 1 ? 'Quase lá!' : 'Não foi desta vez', x = S.x, xi = x ? Mecs.L.indexOf(x.q) : -1, xn = x && Mecs.L[xi + 1];
     const text = c ? (c.n > 1 ? 'Dois Mega Jackpots: valeu por duas cópias.' : c.now < 3 ? `${save.own[c.i]} cópia${save.own[c.i] > 1 ? 's' : ''}. Próximo nível com ${c.now === 1 ? 2 : 4}.` : 'Nível máximo.')
@@ -220,11 +234,11 @@ ${n >= 2 ? `<button class="ghost" id="guard" ${m.coins < guard ? 'disabled' : ''
     const step = () => { if (boss) { save.stage++; save.phase = 0; } else save.phase++; persist(); };
     const streak = q && (q.streak.kept ? `Sequência de ${m.streak} guardada` : won ? `Sequência: ${m.streak}` : q.streak.was > 1 ? `A sequência de ${q.streak.was} acabou` : '');
     screen(`<div class="card end">${q ? top() : ''}<h1>${x ? (won ? 'Conseguiu!' : 'Não foi desta vez') : title}</h1>${won ? Scene.stars(S.stars, 'big', S.hard ? S.stars : 0) : ''}${c ? `<div class="cc zoom won g${RARITY[k.rarity].id}">${Cards.face(c.i, c.now, c.foil)}</div>` : ''}${d ? `<div class="big2 won">${Cards.deckCard(d.i, true, d.foil)}</div>` : ''}${who ? `<button class="nudge" id="hero"><img class="face" src="${Cards.portrait(who.i)}" alt="" /><span><b>${who.name} ${who.i === 2 ? 'liberada' : 'liberado'}!</b>Toque para usar na mesa</span></button>` : ''}${S.first ? `<p class="unlocked">${FLAME}Modo Difícil liberado!</p>` : ''}<p>${boss ? `<b>Estágio ${S.stage + 1} completo!</b>` : ''}${text ? `${text}\n` : ''}${fmt(S.score)} pontos${q && q.record ? ', novo recorde' : ''}</p>
-${q ? `<div class="earn">${COIN}<b>+${fmt(q.coins)}</b><small>${[q.x > 1 ? `${S.lv.name} ×${q.x}` : '', q.bonus ? `bônus de ${Math.round(q.bonus * 100)}%` : ''].filter(Boolean).join(', ')}${streak ? `<br />${streak}` : ''}</small></div>${casa.nudge()}${q.bars.slice(0, 3).map(bar).join('')}${q.notes.length ? `<ul class="notes">${q.notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}` : ''}
-<div class="cta">${q && m.vaults ? `<button class="ghost gold" id="vault">Abrir Cofre Secreto (${m.vaults})</button>` : ''}<button class="primary" id="go">${next ? (boss ? 'Próximo estágio' : 'Próxima fase') : 'Jogar de novo'}</button></div>
+${q ? `<div class="earn">${COIN}<b>+${fmt(q.coins)}</b><small>${[q.x > 1 ? `${S.lv.name} ×${q.x}` : '', q.bonus ? `bônus de ${Math.round(q.bonus * 100)}%` : ''].filter(Boolean).join(', ')}${streak ? `<br />${streak}` : ''}</small></div>${nudge()}${q.bars.slice(0, 3).map(bar).join('')}${q.notes.length ? `<ul class="notes">${q.notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}` : ''}
+<div class="cta"><button class="primary" id="go">${next ? (boss ? 'Próximo estágio' : 'Próxima fase') : 'Jogar de novo'}</button></div>
 ${hot ? '<button class="primary hotbtn" id="hard">Jogar no Difícil</button>' : ''}<div class="row">${next ? `<button class="ghost" id="re">${c || d || (city && full) ? 'Repetir a fase' : full ? 'Tentar a carta de novo' : 'Buscar 3 estrelas'}</button>` : ''}${xn ? '<button class="ghost" id="xn">Próxima mecânica</button>' : ''}<button class="ghost" id="hm">${x ? 'Lista' : isLab ? 'Laboratório' : 'Mapa'}</button></div>
 <div class="row vote" role="group" aria-label="O que achou desta combinação?"><button class="ghost">Chata</button><button class="ghost">Mais ou menos</button><button class="ghost">Divertida</button></div></div>`, {
-      '#go': () => { if (next) { step(); if (boss) return home(); } C.start(isLab, !next && S.hard); }, '#re': () => C.start(false, S.hard), '#hard': () => C.start(false, true), '#xn': () => C.start(xn.id), '#nudge': () => { if (next && !S.hard) step(); casa.home(); }, '#hero': (e) => { use(S.newHero); e.disabled = true; e.querySelector('span').innerHTML = `<b>${who.name}</b>Já está na mesa`; }, '#hm': () => { if (x) return mecs(); if (isLab) return lab(); if (next && !S.hard) step(); home(); }, '#vault': () => vault(() => { S.sum = { ...q, bars: q.bars.map((z) => ({ ...z, a: z.b })), seen: true }; result(S); }),
+      '#go': () => { if (next) { step(); if (boss) return home(); } C.start(isLab, !next && S.hard); }, '#re': () => C.start(false, S.hard), '#hard': () => C.start(false, true), '#xn': () => C.start(xn.id), '#nudge': () => { if (next && !S.hard) step(); fortuna(); }, '#hero': (e) => { use(S.newHero); e.disabled = true; e.querySelector('span').innerHTML = `<b>${who.name}</b>Já está na mesa`; }, '#hm': () => { if (x) return mecs(); if (isLab) return lab(); if (next && !S.hard) step(); home(); },
       '.vote button': (e, i) => { if (box.querySelector('.vote .sel')) return; e.classList.add('sel'); (v[key] = v[key] || [0, 0, 0])[i]++; persist(); Sfx.tap(); }
     });
     if (won && !(q && q.seen)) for (let i = 1; i <= S.stars; i++) setTimeout(() => { if (box.querySelector('.trio.big')) Sfx.star(i); }, 150 + i * 260);
@@ -240,22 +254,23 @@ ${hot ? '<button class="primary hotbtn" id="hard">Jogar no Difícil</button>' : 
     flip('mus', () => Sfx.toggleMusic()); flip('fxs', () => !Sfx.toggleMute());
     for (const [k, id] of [['mv', 'musv'], ['fv', 'fxsv']]) { const e = $(id); if (!e) continue; e.oninput = () => { e.style.setProperty('--v', `${e.value}%`); Sfx.volume(k, e.value / 100); }; e.onchange = () => { if (k === 'fv') Sfx.gem(4); }; }
   }
-  const LOGS = { Normal: 'Fases no Normal', 'Difícil': 'Fases no Difícil', viu_oferta: 'Viu a oferta de bola extra', bola_moedas: 'Pagou com moedas', bola_anuncio: 'Viu o anúncio', guardou: 'Guardou a sequência', viu_cofrinho: 'Tocou no cofrinho', cofrinho: 'Simulou a compra', bolas: 'Bolas compradas' };
+  const LOGS = { Normal: 'Fases no Normal', 'Difícil': 'Fases no Difícil', viu_oferta: 'Viu a oferta de bola extra', bola_moedas: 'Pagou com moedas', bola_anuncio: 'Viu o anúncio', guardou: 'Guardou a sequência', viu_cofrinho: 'Tocou no cofrinho', cofrinho: 'Simulou a compra', obras: 'Obras da Fortuna', mesa: 'Itens da mesa comprados' };
   const stats = () => [...new Set(save.runs.map((x) => x.k))].map((k) => {
     const q = save.runs.filter((x) => x.k === k), t = q.map((x) => x.s).sort((a, b) => a - b), v = save.votes[k] || [0, 0, 0];
     return `${comboName(k)}: ${q.length}x, ${mmss(t[t.length >> 1])}, ${Math.round(q.filter((x) => x.v).length / q.length * 100)}% vitórias. Votos: ${v[2]} divertida, ${v[1]} mais ou menos, ${v[0]} chata`;
   }).concat(Object.entries(LOGS).filter(([k]) => m.log[k]).map(([k, t]) => `${t}: ${m.log[k]}`)).join('\n') || 'Jogue uma fase para ver os números.';
   function testing(msg = '') {
-    C.toMenu(); const TOOLS = [['Avançar 1 dia', () => { m.shift++; meta.refresh(); }], ['+500 moedas', () => { m.coins += 500; }], ['Encher o cofrinho', () => { m.pig = RULES.pigCap; }], ['+1 Cofre Secreto', () => { m.vaults++; }], ['+1 na sequência', () => { m.streak++; m.best = Math.max(m.best, m.streak); }], [save.all ? 'Bloquear fases' : 'Liberar fases e Difícil', () => { save.all = !save.all; }], [save.heroes ? 'Bloquear personagens' : 'Liberar personagens', () => { save.heroes = !save.heroes; C.face(save.hero || 0); }], ['Ganhar as cartas da Cidade', () => { for (const k of DECK) save.deck[k.i] = Math.max(save.deck[k.i] || 0, 1 + k.i % 2); }]];
-    screen(`<div class="card">${top()}<h1>Teste</h1>${casa.tools()}<section><h2>Mecânicas novas</h2><p>Objetivos, peças, flippers extras e andares, fora do mapa.</p><button class="primary" id="mecs">Testar mecânicas</button></section><section><h2>Atalhos</h2><p>Para ver em minutos o que levaria dias.</p><div class="opts" id="tools">${TOOLS.map(([t]) => `<button class="ghost">${t}</button>`).join('')}</div>${msg ? `<p role="status">${msg}</p>` : ''}</section>
+    C.toMenu(); const TOOLS = [['Avançar 1 dia', () => { m.shift++; meta.refresh(); }], ['+500 moedas', () => { m.coins += 500; }], ['Encher o cofrinho', () => { m.pig = RULES.pigCap; }], ['+1 na sequência', () => { m.streak++; m.best = Math.max(m.best, m.streak); }], [save.all ? 'Bloquear fases' : 'Liberar fases e Difícil', () => { save.all = !save.all; }], [save.heroes ? 'Bloquear personagens' : 'Liberar personagens', () => { save.heroes = !save.heroes; C.face(save.hero || 0); }], ['Ganhar as cartas da Cidade', () => { for (const k of DECK) save.deck[k.i] = Math.max(save.deck[k.i] || 0, 1 + k.i % 2); }]];
+    const FT = [['+3.000 moedas', () => { m.coins += 3000; }], ['Completar um cenário', () => { const g = FO.goal(); if (g) FO.fill(g.st, (g.lv + 1) * FO.PIECES); }], ['Completar um estágio', () => { const g = FO.goal(); if (g) FO.fill(g.st, FO.LEVELS); }], ['Liberar itens da mesa', () => Mesa.all()], ['Zerar Fortuna e mesa', () => { FO.reset(); Mesa.reset(); }]];
+    screen(`<div class="card">${top()}<h1>Teste</h1><section><h2>Fortuna e mesa</h2><p>Para ver tudo sem juntar moedas.</p><div class="opts" id="ftools">${FT.map(([t]) => `<button class="ghost">${t}</button>`).join('')}</div></section><section><h2>Mecânicas novas</h2><p>Objetivos, peças, flippers extras e andares, fora do mapa.</p><button class="primary" id="mecs">Testar mecânicas</button></section><section><h2>Atalhos</h2><p>Para ver em minutos o que levaria dias.</p><div class="opts" id="tools">${TOOLS.map(([t]) => `<button class="ghost">${t}</button>`).join('')}</div>${msg ? `<p role="status">${msg}</p>` : ''}</section>
 <section><h2>Som</h2>${sound()}</section><section><h2>Jogo</h2><div class="opts"><button class="ghost" id="lab">Laboratório</button><button class="ghost" id="cam">Câmera: ${save.cam3d === false ? 'de cima' : '3D inclinada'}</button><button class="ghost" id="mv">Movimento: ${save.still ? 'mínimo' : 'suave'}</button><button class="ghost" id="hits">Ver colisão: ${save.hits ? 'sim' : 'não'}</button>${install ? '<button class="ghost" id="inst">Instalar no celular</button>' : ''}</div></section>
 <section><h2>Seus dados</h2><p>${stats()}</p><div class="row"><button class="ghost" id="cp">Copiar dados</button><button class="ghost" id="zero">Zerar progresso</button></div></section></div>`, {
       '#tools button': (_, i) => { TOOLS[i][1](); persist(); Sfx.gem(i); const e = meta.event(); testing(i ? 'Feito.' : `Dia avançado. ${e.name}, ${leftTxt(e.left)}. Missões trocadas.`); },
       '#cam': () => { save.cam3d = save.cam3d === false; persist(); C.applyCam(); Sfx.tap(); testing(); },
       '#mv': () => { save.still = !save.still; persist(); location.reload(); }, '#hits': () => { save.hits = !save.hits; persist(); Sfx.tap(); testing(); }, '#lab': () => lab(), '#mecs': () => mecs(), '#inst': () => { install.prompt(); install = null; testing(); },
       '#cp': async (e) => { const t = JSON.stringify({ runs: save.runs, votes: save.votes, meta: { ...m.log, moedas: m.coins, melhor: m.best } }); try { await navigator.clipboard.writeText(t); e.textContent = 'Copiado'; } catch (_) { e.closest('section').querySelector('p').textContent = t; } },
-      '#zero': (e) => { if (e.dataset.ok) C.wipe(); else { e.dataset.ok = 1; e.textContent = 'Toque de novo para apagar tudo'; } }
-      , ...casa.toolsOn((t) => { Sfx.gem(4); const y = box.scrollTop; testing(); box.scrollTop = y; const p = document.createElement('p'); p.setAttribute('role', 'status'); p.textContent = t; $('htools').after(p); })
+      '#zero': (e) => { if (e.dataset.ok) C.wipe(); else { e.dataset.ok = 1; e.textContent = 'Toque de novo para apagar tudo'; } },
+      '#ftools button': (_, i) => { FT[i][1](); persist(); Sfx.gem(i); const y = box.scrollTop; testing('Feito.'); box.scrollTop = y; }
     }, 'teste'); soundOn();
   }
   // Mecânicas em teste: cada fase é uma ideia. O voto do fim da fase aparece aqui e vai junto em "Copiar dados".
@@ -274,20 +289,18 @@ ${hot ? '<button class="primary hotbtn" id="hard">Jogar no Difícil</button>' : 
   }
   function pause(S, hint) {
     const lose = !S.lab && S.launched && m.streak > 0;
-    screen(`<div class="card"><h1>Pausado</h1><p>${hint}</p>${sound()}<button class="primary" id="go">Continuar</button>${S.x?.q.casa && Casa.planOf(S.x.q.house) ? '<button class="ghost" id="dec">Decorar a casa<small>muda só a aparência</small></button>' : ''}<div class="row"><button class="ghost" id="hm">Sair da fase</button></div>${lose ? `<p class="tip">Sair conta como derrota e zera a sequência de ${m.streak}.</p>` : ''}</div>`, {
-      '#go': () => C.resume(), '#hm': () => C.quit(), '#dec': () => { Sfx.tap(); casa.live(S, () => pause(S, hint)); }
+    screen(`<div class="card"><h1>Pausado</h1><p>${hint}</p>${sound()}<button class="primary" id="go">Continuar</button><div class="row"><button class="ghost" id="hm">Sair da fase</button></div>${lose ? `<p class="tip">Sair conta como derrota e zera a sequência de ${m.streak}.</p>` : ''}</div>`, {
+      '#go': () => C.resume(), '#hm': () => C.quit()
     }); soundOn();
   }
   // Voltar do Android: fecha a camada atual. Só sai do jogo a partir da aba Jogar.
   function back(mode) {
-    if (mode === 'play' || box.querySelector('.vault .doors') || mode === 'offer') return true;
+    if (mode === 'play' || mode === 'offer') return true;
     if (mode === 'pause') { C.resume(); return true; }
     const s = box.querySelector('.sheet'); if (s) { s.remove(); return true; }
-    if (casa.back()) return true;
     if (box.querySelector('nav [data-go=jogar].sel')) return false;
     home(); return true;
   }
-  const GO = { jogar: home, casa: () => casa.home(), desafios: challenges, cartas: () => album(), loja: () => shop(), teste: () => testing() };
-  const casa = CasaTelas(C, { screen, box, fmt, roll, fly, top, hero, COIN, LOCK, map: () => home(), testing: () => testing() });
-  return { casa: (h) => casa.home(h), leave: (q) => casa.leave(q), home, challenges, album, detail, shop, testing, lab, mecs, pause, offer, result, vault, back, fmt, hide() { box.hidden = true; } };
+  const GO = { jogar: home, fortuna: () => fortuna(), desafios: challenges, cartas: () => album(), loja: () => shop(), teste: () => testing() };
+  return { fortuna, home, challenges, album, detail, shop, testing, lab, mecs, pause, offer, result, back, fmt, hide() { box.hidden = true; } };
 };

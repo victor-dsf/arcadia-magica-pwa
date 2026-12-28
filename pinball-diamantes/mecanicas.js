@@ -83,7 +83,7 @@ window.Mecs = (() => {
     { g: 'Diamante solto', id: 'solto', name: 'Normal, 15 segundos', t: ["bloco/avenida' #g4"], st: 0, how: 'Como nas fases do mapa, mas o último diamante demora 15 segundos para se soltar.', loose: 15 },
     { g: 'Diamante solto', id: 'alvo', name: 'Difícil, alvo aceso', t: ['pedra/garimpo #y3'], st: 2, how: 'Uma bola só. Após 15 segundos sem diamante, um alvo acende na lateral. Só ele solta o próximo.', loose: 'alvo', balls: 1 }
   ];
-  const find = (id) => L.find((q) => q.id === id) || window.Mecs?.more?.(id);   // more: mesas das casas (casa.js)
+  const find = (id) => L.find((q) => q.id === id);
   const plan = (q) => q.t.map((c, i) => { const p = Levels.parse(c, 'bloco'); return { ...p, st: (q.sts || [])[i] ?? q.st, seed: 7000 + L.indexOf(q) * 10 + i, deep: 0.35 }; });
 
   // ---------- Motor ----------
@@ -281,8 +281,7 @@ window.Mecs = (() => {
         hud: (S, x) => chip(Gems.svg(3), x.need - x.got)
       }
     };
-    if (window.Casa) Object.assign(OBJ, Casa.rules(G, H, { tick }));
-    const obj = (x) => OBJ[x.q.obj], cleared = (S, i) => { const x = S.x, o = obj(x); return o?.clear ? o.clear(S, x, i) : x.seen ? !!x.seen[i] : !wanted(S, i); };
+    const obj = (x) => OBJ[x.q.obj], cleared = (S, i) => (S.x.seen ? !!S.x.seen[i] : !wanted(S, i));
 
     // ---------- Fim ----------
     function win(S) { if (S.endT || S.won) return; S.won = true; S.endT = 1.6; H.win(); }
@@ -416,7 +415,7 @@ window.Mecs = (() => {
     }
     // Chão: por baixo dos blocos.
     function under(S, g, time) {
-      const x = S.x, q = x.q; obj(x)?.under?.(S, x, g, time);
+      const x = S.x, q = x.q;
       if (upper(x)) hatch(S, g, time); for (const d of [-1, 1]) if (door(x, d)) gate(S, g, time, d);
       const h = trap(S); if (h) { const k = 1 + Math.sin(time * 6) * 0.06; g.globalAlpha = 0.35; G.disc(g, h.x, h.y, 42 * k, '#ffb02e'); g.globalAlpha = 1; put(g, 'table-vortex', h.x, h.y, 60, 60, k); for (const [lw, c] of [[11, INK], [6, '#ffe98a']]) { g.lineCap = g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = c; g.beginPath(); g.moveTo(h.x - 14, h.y - 6); g.lineTo(h.x, h.y + 8); g.lineTo(h.x + 14, h.y - 6); g.stroke(); } text(g, 'DESCER', h.x, h.y + 48, 17, '#ffe98a'); }
       if (q.obj === 'goal') {
@@ -438,7 +437,7 @@ window.Mecs = (() => {
     }
     // Por cima dos blocos.
     function over(S, g, time) {
-      const x = S.x, q = x.q; obj(x)?.over?.(S, x, g, time);
+      const x = S.x, q = x.q;
       for (const p of S.blocks) {
         if (p.out || p.t < 0) continue; const y = p.y - 2.4;
         if (p.tint != null) { g.globalAlpha = 0.5; g.fillStyle = C[p.tint][0]; g.beginPath(); g.roundRect(p.x - 13, y - 11.5, 26, 23, 5); g.fill(); g.globalAlpha = 1; g.lineWidth = 2.4; g.strokeStyle = C[p.tint][1]; g.stroke(); if (p.gem >= 0) G.gemAt(p.gem, p.x, y, 0.8); }
@@ -460,7 +459,6 @@ window.Mecs = (() => {
     }
     // Sobre a bola: cor, chave e seta do ímã.
     function onBall(S, g, time) {
-      obj(S.x)?.top?.(S, S.x, g, time);
       for (const b of S.balls) {
         if (b.tint != null) { g.lineWidth = 3.4; g.strokeStyle = C[b.tint][0]; g.beginPath(); g.arc(b.x, b.y - 1, 10.5, 0, TAU); g.stroke(); g.globalAlpha = 0.45; G.disc(g, b.x, b.y - 1, 8, C[b.tint][0]); g.globalAlpha = 1; }
         if (b.key) put(g, 'power-key', b.x, b.y - 19 + Math.sin(time * 6) * 2, 24);
@@ -491,9 +489,8 @@ window.Mecs = (() => {
       g.fillStyle = INK; g.fillRect(-240, y - 27, 880, 54); g.fillStyle = '#f2b22c'; g.fillRect(-240, y - 23, 880, 5); g.fillRect(-240, y + 18, 880, 5); g.fillStyle = '#4a1690'; g.fillRect(-240, y - 18, 880, 36); text(g, nameOf(S.x, S.x.floor).toUpperCase(), 200, y + 9, 26, '#ffe98a'); }
     // Corpos dos objetivos, para o visor de colisão.
     const objects = (x) => [...(x.b ? [['c', x.b.x, x.b.y, x.b.r], ...OBJ.boss.walls(x).map((s) => ['l', ...s, 9])] : []), ...(x.orbs || []).map((o) => ['c', o.x, o.y, o.r]), ...(x.spots ? [['c', ...x.spots[x.at], 24]] : []), ...(x.car ? [['r', x.car.x, x.car.y, 60, 34]] : []), ...(x.pins || []).filter((p) => !p.d).map((p) => ['c', p.x, p.y, 11]), ...(x.foes || []).map((o) => ['c', o.x, o.y, o.big ? 20 : 15])];
-    const shapes = (S) => here(S.x).flatMap((o) => (o.k === 'bar' ? ((o.door ? !o.open : S.x.gate === o.on) ? [['l', ...o.s, 9]] : []) : [['c', o.x, o.y, { sw: 19 }[o.k] || 3]])).concat(objects(S.x), obj(S.x)?.shapes?.(S.x) || []);
-    const back = (S, g) => obj(S.x)?.back?.(S, g, S.x);
-    return { shapes, slab, back, below, setup, step, vfx, drain, carry, ball, vault, targets, press, lost, win, under, over, onBall, hud };
+    const shapes = (S) => here(S.x).flatMap((o) => (o.k === 'bar' ? ((o.door ? !o.open : S.x.gate === o.on) ? [['l', ...o.s, 9]] : []) : [['c', o.x, o.y, { sw: 19 }[o.k] || 3]])).concat(objects(S.x));
+    return { shapes, slab, below, setup, step, vfx, drain, carry, ball, vault, targets, press, lost, win, under, over, onBall, hud };
   }
   return { L, find, plan, run };
 })();

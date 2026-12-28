@@ -4,7 +4,6 @@ window.Sprites = (() => {
     'gem-blue', 'gem-gold', 'gem-green', 'gem-pink',
     'star-off', 'star-on', 'star-blaze', 'ball-chrome', 'ball-fire',
     'icon-coin', 'icon-fire', 'icon-safe', 'icon-lock', 'icon-pause',
-    'vault-bronze', 'vault-silver', 'vault-gold',
     'nav-play', 'nav-trophy', 'nav-cards', 'nav-shop', 'nav-lab',
     'block-wood', 'block-bubble', 'block-stone', 'block-glass', 'block-piggy', 'block-steel',
     'power-bomb', 'power-bolt', 'power-key', 'power-respawn',
