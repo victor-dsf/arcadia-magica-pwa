@@ -66,21 +66,22 @@
   const hardOpen = (st, ph) => save.all || (save.stars[`${st}:${ph}`] || 0) > 2;
   function start(lab = false, hard = false) {
     hard = hard && !lab && hardOpen(save.stage, save.phase); meta.refresh(); const lv = meta.RULES.levels[+hard], boost = lab ? 0 : Math.min(3, meta.m.streak);
-    const st = save.stage, ph = lab ? 4 : save.phase, P = lab ? { plan: [Levels.any(save.lab)], card: st * 6 + Math.floor(Math.random() * 6), boss: false } : Levels.phase(st, ph), list = P.plan;
+    const exp = typeof lab === 'string' ? Mecs.find(lab) : null;   // fase de teste de mecânica
+    const st = exp ? exp.st : save.stage, ph = lab ? 4 : save.phase, P = exp ? { plan: Mecs.plan(exp), card: -1, boss: false } : lab ? { plan: [Levels.any(save.lab)], card: st * 6 + Math.floor(Math.random() * 6), boss: false } : Levels.phase(st, ph), list = P.plan;
     S = {
-      lab, stage: st, theme: st, phase: ph, boss: P.boss, plan: list, rounds: list.length, key: [...new Set(list.map((q) => q.t))].join(' '), prize: P.card, act: 0, score: 0, combo: 0, comboT: 0, mult: 1,
+      lab, stage: st, theme: st, phase: ph, boss: P.boss, plan: list, rounds: exp ? 1 : list.length, x: exp && { q: exp }, key: exp ? `x:${exp.id}` : [...new Set(list.map((q) => q.t))].join(' '), prize: P.card, act: 0, score: 0, combo: 0, comboT: 0, mult: 1,
       ballsLeft: lv.balls - 1, balls: [], launchT: 0.7, saveT: 0, time: 0, roundT: 0,
        goals: [], pot: 0, jacks: 0, meter: 0, need: TUNE.meter[0], extra: 0, over: 0, show: 0, fin: null, loose: null, party: false, rain: 0, win: 0, kick: [0, 0], comet: 0, gun: 0, gunT: 0, stars: 0, starT: 0, starFx: null, marks: Levels.marks(st, ph, hard), hard, gems: 0, broken: 0, fill: 0, open: false, endJack: false, waitVaultTap: false, waitVaultT: 0, slow: 0, hold: 0, ease: 0, mark: 0, ready: '', readyT: 0, intro: null, tapT: 0, taps: 0, turboT: 0, freeze: 0, endT: 0, won: false,
       caught: false, mega: 0, gem: 0, lv, boost, top: 1, shown: 0, launched: false, cont: hard, first: false, sum: null
     };
     parts = []; floats = []; flying = []; rings = []; bolts = []; words = []; glows = []; zoom = 1; shake = flash = punchT = 0;
-    round(); sky = null; scenery(S.theme, 0);
+    round(); sky = null; skies = {}; if (exp) (exp.sts || []).forEach((t) => scenery(t, 0)); scenery(S.theme, 0); document.documentElement.classList.toggle('mec', !!exp);
     // Vitórias seguidas: o jackpot já começa com pontos.
     S.meter = S.need * meta.RULES.streakFill[boost]; S.fill = S.meter / S.need; if (S.prize >= 0) loadPet(S.prize);
     flips.forEach((f) => { f.on = false; f.a = REST; });
     mode = 'play';
     ui.hide();
-    banner(lab ? 'Laboratório' : hard ? 'Modo Difícil!' : S.boss ? 'Fase final!' : `${THEMES[st].name} ${ph + 1}`);
+    banner(exp ? exp.name : lab ? 'Laboratório' : hard ? 'Modo Difícil!' : S.boss ? 'Fase final!' : `${THEMES[st].name} ${ph + 1}`);
     hud();
   }
   const total = () => S.goals.reduce((a, q) => a + q.n, 0), share = () => S.goals.reduce((a, q) => a + q.got, 0) / total(), missing = () => S.goals.reduce((a, q) => a + q.n - q.got, 0);
@@ -89,6 +90,7 @@
     const more = S.act < S.rounds - 1, where = (q) => Levels.place(q, spec), goal = more ? 'Pegue os diamantes para abrir a próxima mesa.' : S.hard ? 'Uma bola só. Com 3 estrelas, você tenta a carta foil no final.' : 'Pegue todos os diamantes. Com 3 estrelas, você tenta a carta no final.';
     S.intro = S.act ? { title: spec.name, small: `Mesa ${S.act + 1} de ${S.rounds}`, need: S.goals, where, goal }
       : { title: spec.name, small: S.lab ? M.MATS[spec.t].name : `${THEMES[S.stage].name} ${S.phase + 1}${S.hard ? ', Difícil' : ''}`, need: S.goals, where, news: S.lab ? '' : newsOf(S.stage, S.phase), goal };
+    if (S.x) { MEC.setup(S); const n = Mecs.L.indexOf(S.x.q) + 1; S.intro = { title: S.x.q.name, small: `Teste ${n} de ${Mecs.L.length}: ${S.x.q.g}`, need: S.goals.length ? S.goals : null, how: S.x.q.how }; }
   }
   const newsOf = (st, ph) => Levels.news(st, ph, M.MATS);
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -101,6 +103,7 @@
     if (!S.ready || S.readyT < (S.ready === 'vault' ? 0.35 : 0.12)) return;
     const back = S.ready === 'vault', b = (back && (S.held || S.balls[0])) || newBall(); S.ready = ''; S.intro = null; S.held = null; S.hold = 0; showReady();
     if (!S.launched) { S.launched = true; if (S.boost) banner(`Sequência ${meta.m.streak}: bônus!`); if (S.boost === 3) fire(4); }
+    S.lastSide = i; if (S.x) { S.x.paired = false; b.tint = null; }
     if (!back) { S.balls.push(b); S.saveT = S.saved ? 0 : TUNE.ballSave; } else { S.balls = [b]; S.saveT = Math.max(S.saveT, 9); if (S.party) S.turboT = TUNE.turbo; }
     S.saved = false; S.party = false; cannon(i, b);
   }
@@ -139,7 +142,7 @@
     S.stars++; S.starT = 1.2; S.starFx = { n: S.stars, t: 0 }; Sfx.star(S.stars); punch(3.0, 0.03); blink(0.28);
     rings.push({ x: 200, y: 150, t: 0, r: 120, color: '#ffe066' }); glow(200, 150, 130, '#ffe47a');
     sparks(200, 150, '#ffe98a', 18, 280, true);
-    if (S.stars === 3) banner('3 estrelas: carta liberada!');
+    if (S.stars === 3) banner(S.x ? '3 estrelas!' : '3 estrelas: carta liberada!');
     for (let k = 0; k < 16 && room(); k++) { const a = k * TAU / 16; parts.push({ x: 200, y: 150, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210 - 60, t: 0, life: 0.65, color: k % 2 ? '#ffe98a' : '#fff', r: 4, star: true }); }
   }
   let lastSound = 0, lastPop = 0;
@@ -170,7 +173,7 @@
   }
   // Todo ponto enche o jackpot. Cheio, o cofre do Coelho abre. É um bônus: não depende dos diamantes nem termina a fase.
   function charge(n) {
-    if (S.open || S.fin || S.over || S.tapT > 0 || S.hold > 0) return; S.meter += n; S.fill = Math.min(1, S.meter / S.need); if (S.fill < 1) return;
+    if (S.x || S.open || S.fin || S.over || S.tapT > 0 || S.hold > 0) return; S.meter += n; S.fill = Math.min(1, S.meter / S.need); if (S.fill < 1) return;
     S.open = true; S.slow = 0.55; S.freeze = 0.09; blink(0.55); punch(3.5); coinsOut(28, 290);
     rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 115, color: '#ffe47a' }, { x: VAULT.x, y: VAULT.y, t: 0.16, r: 72, color: '#fff' });
     glow(VAULT.x, VAULT.y, 130, '#ffd854'); sparks(VAULT.x, VAULT.y, '#ffe98a', 18, 300, true);
@@ -199,6 +202,7 @@
   // Todos pegos: abre a próxima mesa, resgata Jackpot ativo no Coelho (se houver) ou começa o final da fase.
   function done() {
     if (S.act < S.rounds - 1) { S.act++; S.held = S.balls[0] || newBall(); S.held.rail = S.held.hole = S.held.chute = null; S.balls = [S.held]; S.held.vx = S.held.vy = 0; S.hold = TUNE.hold; round(); banner('Mesa completa!'); word(`Mesa ${S.act + 1} de ${S.rounds}`, 200, 470, 40, '#ffe98a'); blink(0.45); punch(3.2); Sfx.jackpot(); notes(60); return; }
+    if (S.x) { MEC.win(S); return; }
     if (S.endJack) {
       S.waitVaultTap = true; S.waitVaultT = 0; S.open = true; S.slow = 0; S.balls = [];
       S.held = newBall(); S.held.x = VAULT.x; S.held.y = VAULT.y;
@@ -296,7 +300,7 @@
   // Fim da fase com 3 estrelas: a carta está na mesa e os flippers voltam a valer.
   const inCard = () => !!(S && S.fin && S.fin.k === 'card');
   const size = () => R;
-  const targets = () => (inCard() ? [S.fin.card] : S.loose ? [S.loose] : TAB.targets(S, S.tab, M.targets(S)));
+  const targets = () => (inCard() ? [S.fin.card] : S.loose ? [S.loose] : S.x ? MEC.targets(S, TAB.targets(S, S.tab, M.targets(S))) : TAB.targets(S, S.tab, M.targets(S)));
   const aimed = (q) => (q === S.loose ? takeLoose() : q.part ? TAB.strike(S, S.tab, q) : M.strike(S, q)), all = () => (S && S.fin && !inCard() ? [] : S && S.tab ? [...flips, ...S.tab.flips] : flips);
   const takeLoose = () => { const q = S.loose; S.loose = null; collect(q.c, q.x, q.y); };
   // Colisão com retângulo de centro (x, y).
@@ -323,7 +327,7 @@
   // Ajuda de mira: o tiro que já ia perto de um diamante pedido vira um pouco na direção dele.
   // Depois de alguns segundos sem achar nenhum, a ajuda cresce e o tiro sai mais forte: ninguém fica preso no último diamante.
   function assist(b) {
-    const lost = S.dry > 7, v = Math.max(Math.hypot(b.vx, b.vy), lost ? 850 : 600); if (b.vy > -160 || !TUNE.assist) return;
+    const lost = S.dry > 7 && !(S.x && S.x.q.loose === 'alvo'), v = Math.max(Math.hypot(b.vx, b.vy), lost ? 850 : 600); if (b.vy > -160 || !TUNE.assist) return;
     const now = Math.atan2(b.vx, -b.vy), L = targets().filter((q) => TAB.sees(S.tab, b.x, b.y, q.x, q.y)).map((q) => Math.atan2(q.x - b.x, b.y - q.y) - now).filter((a) => Math.abs(a) < (lost ? 0.8 : 0.3)).sort((a, c) => Math.abs(a) - Math.abs(c));
     const a = now + (L.length ? L[0] * (lost ? 0.9 : TUNE.assist) : 0); b.vx = Math.sin(a) * v; b.vy = -Math.cos(a) * v;
   }
@@ -334,7 +338,7 @@
       f.w = (f.a - old) / dt;
     }
     for (const b of S.balls) {
-      if (b === S.held || TAB.carry(S, b, dt)) continue;
+      if (b === S.held || TAB.carry(S, b, dt) || (S.x && MEC.carry(S, b, dt))) continue;
       if (b.chute) {
         b.chute.t += dt * 2.15;
         const [cx, cy] = chuteAt(b.chute.i, Math.min(1, b.chute.t));
@@ -375,10 +379,12 @@
       }
       if (S.fin) { TAB.ball(S, S.tab, b, dt); if (FIN.ball(S, b)) return; if (circle(b, VAULT, 0.6, 260)) { hit(100, VAULT.x, VAULT.y - 40); rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 58, color: '#ffe47a' }); glow(VAULT.x, VAULT.y, 72, '#ffd854'); sparks(b.x, b.y, '#ffe98a', 9, 250); } if (b.y < 570) b.x = Math.max(10 + R, Math.min(W - 10 - R, b.x)); continue; }
       if (!S.endT) TAB.ball(S, S.tab, b, dt); if (b.rail || b.hole) continue;
+      if (S.x && MEC.ball(S, b)) continue;
       if (S.loose && Math.hypot(S.loose.x - b.x, S.loose.y - b.y) < 30) takeLoose();
       if (!S.endT && !b.ghost) M.ball(S, b, S.turboT > 0);
       if (circle(b, VAULT, 0.6, 330)) {
         if (S.open) { enterVault(b); return; }
+        if (S.x) MEC.vault(S);
         hit(100, VAULT.x, VAULT.y - 44); burst(b.x, b.y, '#ffd54a', 8);
         rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 62, color: '#ffe47a' }); glow(VAULT.x, VAULT.y, 78, '#ffd854');
         sparks(b.x, b.y, '#fff2a8', 9, 250); punch(1.6);
@@ -415,9 +421,9 @@
     if (S.over > 0) { S.over -= dt; if (S.over <= 0) { S.over = 0; done(); hud(); return; } }
     S.mark = Math.max(0, S.mark - dt); S.ease = Math.max(0, S.ease - dt);
     S.slow = Math.max(0, S.slow - dt);
-    if (S.balls.length && !S.over && !S.endT) { S.dry += g; if (S.loose) drift(g); else if (S.dry > TUNE.loose + (missing() > 1 ? 12 : 0)) setFree(); }
+    if (S.balls.length && !S.over && !S.endT) { S.dry += g; if (S.loose) drift(g); else if (S.x ? S.x.q.loose > 0 && S.goals.length && S.dry > S.x.q.loose + (missing() > 1 ? 12 : 0) : S.dry > TUNE.loose + (missing() > 1 ? 12 : 0)) setFree(); if (S.x && !S.goals.length) S.dry = 0; }
     for (const b of S.balls) b.aided = Math.max(0, (b.aided || 0) - g);
-    TAB.step(S, S.tab, g); M.step(S, g); S.comet = Math.max(0, S.comet - g);
+    TAB.step(S, S.tab, g); M.step(S, g); if (S.x) MEC.step(S, g); S.comet = Math.max(0, S.comet - g);
     S.turboT = Math.max(0, S.turboT - g);
     if (S.launchT > 0) { S.launchT -= dt; if (S.launchT <= 0) wait('launch'); }
     S.saveT = Math.max(0, S.saveT - g);
@@ -444,9 +450,11 @@
       if (b.pen > 8) { const a = Math.atan2(200 - b.x, 480 - b.y); b.vx = Math.sin(a) * 420; b.vy = Math.cos(a) * 420; b.ghost = 0.5; b.pen = 0; }
       if (b.still > (free ? 0.5 : 1.2)) { b.vy = free ? -160 : -380; b.vx = (Math.random() - 0.5) * 260; b.still = 0; }
     }
+    if (S.x) MEC.drain(S);
     S.balls = S.balls.filter((b) => b.y < H + 30);
   }
   function lostBall() {
+    if (S.x && MEC.lost(S)) return;
     if (S.saveT > 0) {
       S.saved = true; S.saveT = 0; S.launchT = 0.5; banner('Bola salva!');
       rings.push({ x: 200, y: H - 16, t: 0, r: 95, color: '#88f2ff' }); glow(200, H - 16, 100, '#88f2ff');
@@ -483,11 +491,11 @@
   function endPhase(guard) { settle(guard); ui.result(S); }
   // Sair antes de lançar não custa nada; depois, conta como derrota (ou vitória, se os cofres já foram abertos).
   function quit() {
-    if (S.lab) { ui.lab(); return; }
+    if (S.x) { ui.mecs(); return; } if (S.lab) { ui.lab(); return; }
     if (!S.launched) { ui.home(); return; } if (S.fin) S.balls = [];
     settle(false); ui.home();
   }
-  const hintNow = () => [...S.goals.filter((q) => q.got < q.n).map((q) => (q.src === '#' ? M.MATS[S.mat].hint : Levels.TELL[q.src])), ...(S.stars < 3 ? [`Com ${ui.fmt(S.marks[2])} pontos você ganha a terceira estrela, que libera a carta${S.hard ? ' foil' : ''}.`] : [])].slice(0, 3).join(' ');
+  const hintNow = () => S.x ? S.x.q.how : [...S.goals.filter((q) => q.got < q.n).map((q) => (q.src === '#' ? M.MATS[S.mat].hint : Levels.TELL[q.src])), ...(S.stars < 3 ? [`Com ${ui.fmt(S.marks[2])} pontos você ganha a terceira estrela, que libera a carta${S.hard ? ' foil' : ''}.`] : [])].slice(0, 3).join(' ');
   function pause() {
     if (mode !== 'play') return;
     mode = 'pause'; flips.forEach((_, i) => press(i, false)); ui.pause(S, hintNow());
@@ -517,7 +525,7 @@
       $('meter').classList.toggle('full', full); $('meter').classList.toggle('near', near);
       $('meter').setAttribute('aria-label', full ? 'Jackpot liberado' : `Jackpot em ${Math.round(bar * 100)}%`);
     }
-    const acts = `${S.act}:${S.goals.map((q) => q.got)}`;
+    const acts = S.x ? MEC.hud(S) : `${S.act}:${S.goals.map((q) => q.got)}`;
     const fill = Math.round(Math.min(1, S.shown / S.marks[2]) * 200) / 200, mk = S.marks.join(); if (last.marks !== mk) { last.marks = mk; [...$('stars').querySelectorAll('i')].forEach((e, k) => { e.style.left = `${spotOf(k) * 100}%`; }); }
     if (last.stars !== `${fill}${S.stars}${S.hard}`) {
       last.stars = `${fill}${S.stars}${S.hard}`; $('sfill').style.transform = `scaleX(${fill * TOPS})`;
@@ -529,7 +537,7 @@
     }
     if (last.acts !== acts) {
       last.acts = acts; $('goal').setAttribute('aria-label', S.goals.map((q) => (q.got < q.n ? `Faltam ${Gems.say(q.c, q.n - q.got)}` : '')).filter(Boolean).join(', ') || 'Todos os diamantes');
-      $('acts').innerHTML = S.goals.map((q) => `<span class="need${q.got >= q.n ? ' ok' : ''}${q.pop ? ' pop' : ''}">${Gems.svg(q.c)}<b>${q.got >= q.n ? '✓' : q.n - q.got}</b></span>`).join('');
+      $('acts').innerHTML = S.x ? acts : S.goals.map((q) => `<span class="need${q.got >= q.n ? ' ok' : ''}${q.pop ? ' pop' : ''}">${Gems.svg(q.c)}<b>${q.got >= q.n ? '✓' : q.n - q.got}</b></span>`).join('');
       for (const q of S.goals) q.pop = false;
     }
     if (last.hard !== S.hard) { last.hard = S.hard; $('stars').classList.toggle('hot', S.hard); }
@@ -546,6 +554,7 @@
     if (on && S.waitVaultTap) { if (S.waitVaultT > 0.15) enterVault(S.held || newBall()); return; }
     if (on && S.ready) { releaseBall(i); return; }
     if (S && S.fin && !inCard()) { if (on) FIN.tap(S); return; }
+    if (on && S.x && !flips[i].on && !S.endT && MEC.press(S, i)) return;
     if (on && !flips[i].on) Sfx.tick();
     if (on && S.tab && !flips[i].on) TAB.shift(S.tab, i);
     for (const f of all()) if ((f.side ?? (f.dir > 0 ? 0 : 1)) === i) f.on = on;
@@ -621,6 +630,7 @@
     }
   }
   function vfx(dt) {
+    if (S.x) MEC.vfx(S, dt);
     S.shown += (S.score - S.shown) * Math.min(1, dt * 10); if (S.score - S.shown < 1) S.shown = S.score;
     for (const p of parts) {
       p.t += dt;
@@ -735,13 +745,14 @@
   Sprites.onLoad(() => { if (bg) { delete pics[0]; resize(); } });
   // ---------- Cenário: uma tela pronta por estágio e nível; a nova sobe por cima da antiga depois de cada jackpot ----------
   const levelNow = () => (S ? S.won ? 3 : Math.min(3, S.jacks) : 3);
-  let sky = null, old = null, grow = 1, paged = -1;
+  let sky = null, old = null, grow = 1, paged = -1, skies = {};   // skies: cenários prontos dos andares, para a troca não engasgar
   function scenery(t, lv, build) {
     const key = `${t}:${lv}:${cv.width}`; if (!bg || (sky && sky.key === key)) return;
+    if (S && S.x && skies[key]) { sky = skies[key]; old = null; grow = 1; if (paged !== t) Scene.page(paged = t); return; }
     const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'); g.scale(scale, scale);
     Scene.board(g, t, lv, THEMES[t], WALLS.slice(-2)); for (const [x, y] of BULBS) { g.save(); g.translate(x, y); Scene.bulb(g, t, false); g.restore(); } c.key = key;
     c.corners = [0, 1].map((m) => { const q = document.createElement('canvas'); q.width = Math.ceil(118 * scale); q.height = Math.ceil(140 * scale); const z = q.getContext('2d'); z.scale(scale, scale); z.translate(m ? -282 : 0, -580); Scene.corner(z, t, lv, m); return q; });
-    old = build && !REDUCED ? sky : null; grow = old ? 0 : 1; sky = c; if (paged !== t) Scene.page(paged = t);
+    old = build && !REDUCED ? sky : null; grow = old ? 0 : 1; sky = c; if (S && S.x) skies[key] = c; if (paged !== t) Scene.page(paged = t);
   }
   const BULBS = [];
   for (let x = 30; x <= 370; x += 34) BULBS.push([x, 5.5]);
@@ -807,9 +818,10 @@
     BULBS.forEach(([x, y], i) => { if ((i + tick) % 3 === 0) spr(lamps[place], x, y, 22); });
     if (!S) { drawVault(0, false); drawChuteGlass(); return; }
 
+    if (S.x && S.x.slide > 0) { const e = (1 - S.x.slide) ** 2 * (1 + 2 * S.x.slide), d = S.x.dir; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); if (!REDUCED) ctx.drawImage(S.x.snap, 0, d * e * cv.height); ctx.restore(); if (!REDUCED) ctx.translate(0, -d * (1 - e) * H); }
     if (fever && !REDUCED) drawFever();
     drawGlows();
-    TAB.under(S, S.tab, ctx, cv.width, cv.height, REDUCED ? 0 : clock); M.draw(S, ctx); drawVault(S.fill, open); if (S.loose) drawLoose();
+    TAB.under(S, S.tab, ctx, cv.width, cv.height, REDUCED ? 0 : clock); if (S.x) MEC.under(S, ctx, REDUCED ? 0 : clock); M.draw(S, ctx); if (S.x) MEC.over(S, ctx, REDUCED ? 0 : clock); drawVault(S.fill, open); if (S.loose) drawLoose();
     if (S.party && S.hold > 0) drawRays(); drawRings();
     for (const q of bolts) {
       if (q.t < 0) continue;
@@ -832,7 +844,7 @@
     for (const f of flying) if (f.t > 0) { const e = f.t * f.t; ctx.save(); ctx.translate(f.x + (f.to[0] - f.x) * e, f.y + (f.to[1] - f.y) * e); Gems.draw(ctx, f.c, 1.15 - e * 0.32); ctx.restore(); }
     drawFloats();
     if (S.fin) FIN.draw(S, ctx, REDUCED ? 0 : clock, cardImg.back, glowOf());
-    drawBalls(false); TAB.over(S, S.tab, ctx, REDUCED ? 0 : clock); drawBalls(true);
+    drawBalls(false); TAB.over(S, S.tab, ctx, REDUCED ? 0 : clock); drawBalls(true); if (S.x) MEC.onBall(S, ctx, REDUCED ? 0 : clock);
     drawChuteGlass();
     if (S.waitVaultTap) {
       ctx.fillStyle = 'rgba(28, 6, 52, .52)'; ctx.fillRect(-PAD - 20, -20, W + PAD * 2 + 40, H + 40);
@@ -1192,6 +1204,11 @@
     coinPop: (x, y, n = 1) => { const cap = lite ? 80 : 240; for (let i = 0; i < Math.max(1, Math.ceil(n * 0.45)) && parts.length < cap; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.8, v = 110 + Math.random() * 140; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.45 + Math.random() * 0.35, coin: true, r: 6.5 + Math.random() * 3 }); } }
   };
   const TAB = Table(API), M = Blocks(API);
+  const MEC = Mecs.run(API, {
+    M, TAB, newBall, cannon, setFree, pop: () => pop('goal'), hurt: () => Sfx.hurt(), scenery: (t) => scenery(t, 0), calm: () => { parts = []; floats = []; rings = []; glows = []; },
+    snapshot() { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); return c; },
+    win() { S.stars = Math.max(1, starsOf()); banner('Mesa completa!'); word('Conseguiu!', 200, 330, 52, '#ffe98a', 0.6); blink(0.4); punch(3.5); Sfx.jackpot(); notes(60, 200, 300); }, over: () => Sfx.gameover()
+  });
   const FIN = Final({
     holo, big: (t) => { words = []; word(t, 200, 330, 44, '#ffe98a'); words[0].hold = 0.9; }, pop: (p) => { if (!p.out) M.crash(S, p); hit(100, p.x, p.y, true); API.coinPop(p.x, p.y, 6); }, roll, circle, rarity: () => LIST[S.prize].rarity, miss: () => (S.lab ? 0 : save.miss[S.prize] || 0), stars: starsOf, fmt: (n) => ui.fmt(n), wait, got: gotCard, far: API.far, sees: API.sees, hit, word, ring: API.ring, burst, coinPop: API.coinPop, disc, bad: () => Sfx.bad(), gem: (n) => Sfx.gem(n), show: () => { Sfx.card(); }, say: banner,
     drop: () => Sfx.place(), hold: (x, y) => drawBall(ctx, x, y, R + 2, skinOf(), false),
@@ -1220,9 +1237,9 @@
   function pace(ms) { if (lite || mode !== 'play' || ms > 250) return; avg += (ms - avg) * 0.02; if (++seen > 150 && avg > 25) { lite = true; resize(); } }
   function loop(t) { const ms = t - prev || 0, dt = Math.min(0.034, ms / 1000); prev = t; pace(ms); step(dt); draw(); requestAnimationFrame(loop); }
   new ResizeObserver(resize).observe($('stage'));
-  resize(); ui.home(); document.fonts?.ready.then(() => { delete pics[4]; });
+  resize(); if (new URLSearchParams(location.search).has('mecanicas')) ui.mecs(); else ui.home(); document.fonts?.ready.then(() => { delete pics[4]; });
   const test = new URLSearchParams(location.search).has('teste');
-  if (test) window.__pj = { TUNE, M, TAB, FIN, starsOf, land, takeLoose, setFree, missing, share, hit, got: gotCard, collect, vault: () => VAULT, round(r) { S.act = r; round(); S.glide = null; VAULT.x = S.v[0]; VAULT.y = S.v[1]; }, power: usePower, save, finish, targets, releaseBall, ui, meta, tap, start, step, press, draw, flips, get S() { return S; }, get mode() { return mode; }, get lite() { return lite; }, pace };
+  if (test) window.__pj = { TUNE, M, TAB, FIN, MEC, starsOf, land, takeLoose, setFree, missing, share, hit, got: gotCard, collect, vault: () => VAULT, round(r) { S.act = r; round(); S.glide = null; VAULT.x = S.v[0]; VAULT.y = S.v[1]; }, power: usePower, save, finish, targets, releaseBall, ui, meta, tap, start, step, press, draw, flips, get S() { return S; }, get mode() { return mode; }, get lite() { return lite; }, pace };
   if (!test) requestAnimationFrame(loop);
   history.pushState(1, ''); addEventListener('popstate', () => {
     if (mode === 'play') pause(); else if (!ui.back(mode)) { history.back(); return; }

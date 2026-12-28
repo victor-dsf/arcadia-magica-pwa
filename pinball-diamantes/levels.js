@@ -167,5 +167,5 @@ window.Levels = (() => {
     if (P.boss) out.unshift('Fase final: duas mesas seguidas.');
     return out.slice(0, 2).join(' ');
   }
-  return { PER, CARDS, marks, STAGES, TABLES, GRID, TELL, phase, any, build, news, layout, place };
+  return { PER, CARDS, parse, marks, STAGES, TABLES, GRID, TELL, phase, any, build, news, layout, place };
 })();

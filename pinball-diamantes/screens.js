@@ -45,7 +45,7 @@ window.Screens = (C) => {
   // ---------- Jogar ----------
   const { PER, CARDS, phase } = Levels;
   const stageOpen = (i) => save.all || !i || (save.done[i - 1] || 0) >= PER, phaseOpen = (i, p) => stageOpen(i) && (save.all || p <= (save.done[i] || 0));
-  const comboName = (k) => k.split(' ').map((q) => MATS[q].name).join(', ');
+  const comboName = (k) => k.startsWith('x:') ? `Mecânica ${Mecs.find(k.slice(2))?.name || k}` : k.split(' ').map((q) => MATS[q].name).join(', ');
   const roundsOf = (st, p) => phase(st, p).plan.length, nameOf = (p) => `${THEMES[save.stage].name} ${p + 1}`;
   // O mapa: uma trilha que sobe, estágio por estágio. O cenário ao lado fica pronto conforme as fases são vencidas.
   const STEP = 84, FOOT = 132, HIGH = FOOT + PER * STEP + 26, xOf = (p) => 50 + 27 * Math.sin(p * 0.9), yOf = (p) => FOOT + p * STEP + 24;
@@ -196,18 +196,18 @@ ${n >= 2 ? `<button class="ghost" id="guard" ${m.coins < guard ? 'disabled' : ''
   }
   function result(S) {
     const won = S.won, v = save.votes, key = S.key, c = S.card, k = c && LIST[c.i], isLab = S.lab, last = S.stage === 4 && S.boss, full = S.stars > 2, need = S.marks[2] - S.score, left = C.missing(), q = S.sum;
-    const title = c && c.newFoil ? 'Carta foil!' : c ? (!c.was ? 'Nova carta!' : c.now > c.was ? `Subiu para o nível ${c.now}!` : k.name) : isLab && S.caught ? 'Carta conquistada!' : won ? full ? 'A carta escapou' : S.hard ? 'Difícil vencido!' : 'Fase vencida!' : left < 3 && S.act === S.rounds - 1 ? 'Quase lá!' : 'Não foi desta vez';
+    const title = c && c.newFoil ? 'Carta foil!' : c ? (!c.was ? 'Nova carta!' : c.now > c.was ? `Subiu para o nível ${c.now}!` : k.name) : isLab && S.caught ? 'Carta conquistada!' : won ? full ? 'A carta escapou' : S.hard ? 'Difícil vencido!' : 'Fase vencida!' : left < 3 && S.act === S.rounds - 1 ? 'Quase lá!' : 'Não foi desta vez', x = S.x, xi = x ? Mecs.L.indexOf(x.q) : -1, xn = Mecs.L[xi + 1];
     const text = c ? (c.n > 1 ? 'Dois Mega Jackpots: valeu por duas cópias.' : c.now < 3 ? `${save.own[c.i]} cópia${save.own[c.i] > 1 ? 's' : ''}. Próximo nível com ${c.now === 1 ? 2 : 4}.` : 'Nível máximo.')
-      : isLab ? comboName(key) : won ? full ? 'Fase vencida com 3 estrelas. Na próxima, haverá mais tempo para pegá-la.' : `Falt${need === 1 ? 'ou' : 'aram'} ${fmt(need)} pontos para a terceira estrela, que libera a carta${S.hard ? ' foil' : ''}.` : `${left > 1 ? `Faltaram ${left} diamantes` : 'Faltou 1 diamante'} para ${S.act < S.rounds - 1 ? 'a segunda mesa' : 'vencer'}.`;
+      : x ? (won ? `${x.q.name} em ${mmss(S.time)}. Vale a pena no jogo?` : `${x.why} Vale a pena no jogo?`) : isLab ? comboName(key) : won ? full ? 'Fase vencida com 3 estrelas. Na próxima, haverá mais tempo para pegá-la.' : `Falt${need === 1 ? 'ou' : 'aram'} ${fmt(need)} pontos para a terceira estrela, que libera a carta${S.hard ? ' foil' : ''}.` : `${left > 1 ? `Faltaram ${left} diamantes` : 'Faltou 1 diamante'} para ${S.act < S.rounds - 1 ? 'a segunda mesa' : 'vencer'}.`;
     const next = won && !isLab && !last, boss = won && S.boss, hot = won && !isLab && !S.hard && full;
     const step = () => { if (boss) { save.stage++; save.phase = 0; } else save.phase++; persist(); };
     const streak = q && (q.streak.kept ? `Sequência de ${m.streak} guardada` : won ? `Sequência: ${m.streak}` : q.streak.was > 1 ? `A sequência de ${q.streak.was} acabou` : '');
-    screen(`<div class="card end">${q ? top() : ''}<h1>${title}</h1>${won ? Scene.stars(S.stars, 'big', S.hard ? S.stars : 0) : ''}${c ? `<div class="cc zoom won g${RARITY[k.rarity].id}">${Cards.face(c.i, c.now, c.foil)}</div>` : ''}${S.first ? `<p class="unlocked">${FLAME}Modo Difícil liberado!</p>` : ''}<p>${boss ? `<b>Estágio ${S.stage + 1} completo!</b>` : ''}${text}\n${fmt(S.score)} pontos${q && q.record ? ', novo recorde' : ''}</p>
+    screen(`<div class="card end">${q ? top() : ''}<h1>${x ? (won ? 'Conseguiu!' : 'Não foi desta vez') : title}</h1>${won ? Scene.stars(S.stars, 'big', S.hard ? S.stars : 0) : ''}${c ? `<div class="cc zoom won g${RARITY[k.rarity].id}">${Cards.face(c.i, c.now, c.foil)}</div>` : ''}${S.first ? `<p class="unlocked">${FLAME}Modo Difícil liberado!</p>` : ''}<p>${boss ? `<b>Estágio ${S.stage + 1} completo!</b>` : ''}${text}\n${fmt(S.score)} pontos${q && q.record ? ', novo recorde' : ''}</p>
 ${q ? `<div class="earn">${COIN}<b>+${fmt(q.coins)}</b><small>${[q.x > 1 ? `${S.lv.name} ×${q.x}` : '', q.bonus ? `bônus de ${Math.round(q.bonus * 100)}%` : ''].filter(Boolean).join(', ')}${streak ? `<br />${streak}` : ''}</small></div>${q.bars.slice(0, 3).map(bar).join('')}${q.notes.length ? `<ul class="notes">${q.notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}` : ''}
 <div class="cta">${q && m.vaults ? `<button class="ghost gold" id="vault">Abrir Cofre Secreto (${m.vaults})</button>` : ''}<button class="primary" id="go">${next ? (boss ? 'Próximo estágio' : 'Próxima fase') : 'Jogar de novo'}</button></div>
-${hot ? '<button class="primary hotbtn" id="hard">Jogar no Difícil</button>' : ''}<div class="row">${next ? `<button class="ghost" id="re">${c ? 'Repetir a fase' : full ? 'Tentar a carta de novo' : 'Buscar 3 estrelas'}</button>` : ''}<button class="ghost" id="hm">${isLab ? 'Laboratório' : 'Mapa'}</button></div>
+${hot ? '<button class="primary hotbtn" id="hard">Jogar no Difícil</button>' : ''}<div class="row">${next ? `<button class="ghost" id="re">${c ? 'Repetir a fase' : full ? 'Tentar a carta de novo' : 'Buscar 3 estrelas'}</button>` : ''}${xn ? '<button class="ghost" id="xn">Próxima mecânica</button>' : ''}<button class="ghost" id="hm">${x ? 'Lista' : isLab ? 'Laboratório' : 'Mapa'}</button></div>
 <div class="row vote" role="group" aria-label="O que achou desta combinação?"><button class="ghost">Chata</button><button class="ghost">Mais ou menos</button><button class="ghost">Divertida</button></div></div>`, {
-      '#go': () => { if (next) { step(); if (boss) return home(); } C.start(isLab, !next && S.hard); }, '#re': () => C.start(false, S.hard), '#hard': () => C.start(false, true), '#hm': () => { if (isLab) return lab(); if (next && !S.hard) step(); home(); }, '#vault': () => vault(() => { S.sum = { ...q, bars: q.bars.map((z) => ({ ...z, a: z.b })), seen: true }; result(S); }),
+      '#go': () => { if (next) { step(); if (boss) return home(); } C.start(isLab, !next && S.hard); }, '#re': () => C.start(false, S.hard), '#hard': () => C.start(false, true), '#xn': () => C.start(xn.id), '#hm': () => { if (x) return mecs(); if (isLab) return lab(); if (next && !S.hard) step(); home(); }, '#vault': () => vault(() => { S.sum = { ...q, bars: q.bars.map((z) => ({ ...z, a: z.b })), seen: true }; result(S); }),
       '.vote button': (e, i) => { if (box.querySelector('.vote .sel')) return; e.classList.add('sel'); (v[key] = v[key] || [0, 0, 0])[i]++; persist(); Sfx.tap(); }
     });
     if (won && !(q && q.seen)) for (let i = 1; i <= S.stars; i++) setTimeout(() => { if (box.querySelector('.trio.big')) Sfx.star(i); }, 150 + i * 260);
@@ -230,15 +230,20 @@ ${hot ? '<button class="primary hotbtn" id="hard">Jogar no Difícil</button>' : 
   }).concat(Object.entries(LOGS).filter(([k]) => m.log[k]).map(([k, t]) => `${t}: ${m.log[k]}`)).join('\n') || 'Jogue uma fase para ver os números.';
   function testing(msg = '') {
     C.toMenu(); const TOOLS = [['Avançar 1 dia', () => { m.shift++; meta.refresh(); }], ['+500 moedas', () => { m.coins += 500; }], ['Encher o cofrinho', () => { m.pig = RULES.pigCap; }], ['+1 Cofre Secreto', () => { m.vaults++; }], ['+1 na sequência', () => { m.streak++; m.best = Math.max(m.best, m.streak); }], [save.all ? 'Bloquear fases' : 'Liberar fases e Difícil', () => { save.all = !save.all; }]];
-    screen(`<div class="card">${top()}<h1>Teste</h1><section><h2>Atalhos</h2><p>Para ver em minutos o que levaria dias.</p><div class="opts" id="tools">${TOOLS.map(([t]) => `<button class="ghost">${t}</button>`).join('')}</div>${msg ? `<p role="status">${msg}</p>` : ''}</section>
+    screen(`<div class="card">${top()}<h1>Teste</h1><section><h2>Mecânicas novas</h2><p>Objetivos, peças, flippers extras e andares, fora do mapa.</p><button class="primary" id="mecs">Testar mecânicas</button></section><section><h2>Atalhos</h2><p>Para ver em minutos o que levaria dias.</p><div class="opts" id="tools">${TOOLS.map(([t]) => `<button class="ghost">${t}</button>`).join('')}</div>${msg ? `<p role="status">${msg}</p>` : ''}</section>
 <section><h2>Som</h2>${sound()}</section><section><h2>Jogo</h2><div class="opts"><button class="ghost" id="lab">Laboratório</button><button class="ghost" id="cam">Câmera: ${save.cam3d === false ? 'de cima' : '3D inclinada'}</button><button class="ghost" id="mv">Movimento: ${save.still ? 'mínimo' : 'suave'}</button>${install ? '<button class="ghost" id="inst">Instalar no celular</button>' : ''}</div></section>
 <section><h2>Seus dados</h2><p>${stats()}</p><div class="row"><button class="ghost" id="cp">Copiar dados</button><button class="ghost" id="zero">Zerar progresso</button></div></section></div>`, {
       '#tools button': (_, i) => { TOOLS[i][1](); persist(); Sfx.gem(i); const e = meta.event(); testing(i ? 'Feito.' : `Dia avançado. ${e.name}, ${leftTxt(e.left)}. Missões trocadas.`); },
       '#cam': () => { save.cam3d = save.cam3d === false; persist(); C.applyCam(); Sfx.tap(); testing(); },
-      '#mv': () => { save.still = !save.still; persist(); location.reload(); }, '#lab': () => lab(), '#inst': () => { install.prompt(); install = null; testing(); },
+      '#mv': () => { save.still = !save.still; persist(); location.reload(); }, '#lab': () => lab(), '#mecs': () => mecs(), '#inst': () => { install.prompt(); install = null; testing(); },
       '#cp': async (e) => { const t = JSON.stringify({ runs: save.runs, votes: save.votes, meta: { ...m.log, moedas: m.coins, melhor: m.best } }); try { await navigator.clipboard.writeText(t); e.textContent = 'Copiado'; } catch (_) { e.closest('section').querySelector('p').textContent = t; } },
       '#zero': (e) => { if (e.dataset.ok) C.wipe(); else { e.dataset.ok = 1; e.textContent = 'Toque de novo para apagar tudo'; } }
     }, 'teste'); soundOn();
+  }
+  // Mecânicas em teste: cada fase é uma ideia. O voto do fim da fase aparece aqui e vai junto em "Copiar dados".
+  function mecs() {
+    C.toMenu(); const said = (id) => { const v = save.votes[`x:${id}`]; if (!v) return ''; const k = v.indexOf(Math.max(...v)); return `<em class="v${k}">${['Chata', 'Mais ou menos', 'Divertida'][k]}</em>`; }, seen = new Set(save.runs.map((r) => r.k)), G = [...new Set(Mecs.L.map((q) => q.g))], n = Mecs.L.filter((q) => save.votes[`x:${q.id}`]).length;
+    screen(`<div class="card mecs"><h1>Mecânicas em teste</h1><p>${Mecs.L.length} fases curtas, uma ideia por fase. Vote no fim de cada uma: ${n} de ${Mecs.L.length} avaliadas.</p>${G.map((g) => `<section><h2>${g}</h2><div class="mlist">${Mecs.L.filter((q) => q.g === g).map((q) => `<button data-x="${q.id}"${seen.has(`x:${q.id}`) ? ' class="seen"' : ''}><i>${Mecs.L.indexOf(q) + 1}</i><span><b>${q.name}</b>${q.how}</span>${said(q.id)}</button>`).join('')}</div></section>`).join('')}</div>`, { '[data-x]': (e) => { Sfx.tap(); C.start(e.dataset.x); } }, 'teste');
   }
   // Um material de cada vez, com desenho e peças sorteados, para descobrir qual diverte mais.
   function lab() {
@@ -264,5 +269,5 @@ ${hot ? '<button class="primary hotbtn" id="hard">Jogar no Difícil</button>' : 
     home(); return true;
   }
   const GO = { jogar: home, desafios: challenges, cartas: () => album(), loja: () => shop(), teste: () => testing() };
-  return { home, challenges, album, detail, shop, testing, lab, pause, offer, result, vault, back, fmt, hide() { box.hidden = true; } };
+  return { home, challenges, album, detail, shop, testing, lab, mecs, pause, offer, result, vault, back, fmt, hide() { box.hidden = true; } };
 };
