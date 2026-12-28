@@ -255,24 +255,33 @@ button:focus-visible, summary:focus-visible { outline: 3px solid var(--gold-hi);
 .built { justify-self: center; padding: 4px 14px; border-radius: 12px; background: var(--metal); border: 2px solid var(--gold-rim); font-weight: 700; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75); }
 .aim { font-weight: 700; color: #0c7838; }
 
-/* ---------- Palco 3D (Gabinete Inclinado) e Banner ---------- */
+/* ---------- Palco 3D (Gabinete Inclinado de Fliperama) e Banner ---------- */
 #stage {
   position: relative; flex: 1; min-height: 0; touch-action: none;
-  display: grid; place-items: center;
+  display: grid; place-items: center; overflow: hidden;
 }
 html.cam3d #stage {
-  perspective: 920px;
-  perspective-origin: 50% 40%;
+  perspective: 720px;
+  perspective-origin: 50% 10%;
+}
+html.cam3d #stage::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(ellipse 75% 42% at 50% 0%, rgba(255, 224, 130, .20), transparent 68%),
+    radial-gradient(ellipse 55% 60% at 8% 30%, rgba(168, 72, 255, .14), transparent 65%),
+    radial-gradient(ellipse 55% 60% at 92% 30%, rgba(168, 72, 255, .14), transparent 65%),
+    linear-gradient(180deg, rgba(10, 2, 26, .28) 0%, rgba(10, 2, 26, 0) 26%, rgba(8, 2, 22, .42) 100%);
 }
 .cabinet {
-  position: relative;
+  position: relative; z-index: 1;
   border-radius: 26px;
   transform-style: preserve-3d;
   transition: transform .35s cubic-bezier(.2, .9, .3, 1);
 }
 html.cam3d .cabinet {
-  transform: translateY(-14px) rotateX(13.5deg) scale(0.95);
-  transform-origin: 50% 78%;
+  position: absolute; left: 50%; bottom: 22px;
+  transform-origin: 50% 100%;
+  transform: translateX(-50%) rotateX(19deg) scaleY(var(--sy, 1.12));
 }
 #cv {
   position: relative; z-index: 1; touch-action: none; display: block;
@@ -281,40 +290,41 @@ html.cam3d .cabinet {
 }
 html.cam3d #cv {
   filter: none;
-  box-shadow: 0 0 0 2px var(--ink), inset 0 1px 0 rgba(255, 250, 210, .4);
+  box-shadow: 0 0 0 2.5px var(--ink), inset 0 1.5px 0 rgba(255, 250, 210, .48);
 }
 .cab-lip, .cab-glass { display: none; pointer-events: none; }
 html.cam3d .cab-lip {
   display: block;
   position: absolute; inset: 0; z-index: 0;
   border-radius: 26px;
-  background: linear-gradient(180deg, #4b1584 0%, #320a5e 56%, #1c0438 100%);
+  background: linear-gradient(180deg, #541894 0%, #360b66 42%, #220542 78%, #15032b 100%);
   border: 3px solid var(--gold-deep);
-  border-bottom: 4px solid var(--gold);
-  transform: translateY(15px) scaleX(0.994);
+  border-bottom: 4.5px solid var(--gold);
+  transform: translateY(20px) scaleX(0.996);
   box-shadow:
-    inset 0 -3px 0 rgba(255, 232, 140, .45),
+    inset 0 -3px 0 rgba(255, 238, 155, .55),
+    inset 0 4px 10px rgba(10, 2, 24, .6),
     0 3px 0 var(--ink),
-    0 24px 36px rgba(5, 1, 16, .84),
-    0 10px 16px rgba(10, 2, 24, .62);
+    0 18px 28px rgba(4, 1, 14, .88),
+    0 8px 14px rgba(8, 2, 22, .7);
 }
 html.cam3d .cab-lip::after {
   content: '';
-  position: absolute; left: 26px; right: 26px; bottom: 4px; height: 2px; border-radius: 2px;
-  background: linear-gradient(90deg, transparent, rgba(255, 240, 175, .75) 20%, rgba(255, 240, 175, .75) 80%, transparent);
+  position: absolute; left: 24px; right: 24px; bottom: 5px; height: 2.5px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 244, 185, .85) 18%, rgba(255, 244, 185, .85) 82%, transparent);
 }
 html.cam3d .cab-glass {
   display: block;
   position: absolute; inset: 3px; z-index: 2;
   border-radius: 24px;
-  background: linear-gradient(126deg,
-    rgba(255, 255, 255, .10) 0%,
-    rgba(255, 255, 255, .03) 20%,
-    transparent 38%,
+  background: linear-gradient(124deg,
+    rgba(255, 255, 255, .12) 0%,
+    rgba(255, 255, 255, .035) 19%,
+    transparent 36%,
     transparent 74%,
-    rgba(255, 238, 180, .05) 90%,
-    rgba(255, 255, 255, .09) 100%);
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .26), inset 0 -2px 6px rgba(12, 2, 26, .28);
+    rgba(255, 238, 180, .06) 90%,
+    rgba(255, 255, 255, .11) 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3), inset 0 -3px 8px rgba(12, 2, 26, .34);
 }
 #banner {
   position: absolute; left: 0; right: 0; top: 5.5%; z-index: 4; text-align: center;

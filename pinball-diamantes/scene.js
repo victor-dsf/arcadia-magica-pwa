@@ -245,21 +245,37 @@ window.Scene = (() => {
     g.lineWidth = 2.4; g.strokeStyle = GOLD; g.beginPath(); g.roundRect(1.5, 1.5, W - 3, H - 3, 25); g.stroke();
 
     const arch = [[18, 126], [18, 84], [38, 45], [84, 19], [316, 19], [362, 45], [382, 84], [382, 126]];
-    g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
-    g.strokeStyle = ARCH_NEON[t]; g.globalAlpha = 0.24; g.lineWidth = 9;
+    // Parede traseira interna 3D visível (dá profundidade real de caixa ao gabinete inclinado)
+    g.save();
+    const backWall = [[10, 80], [30, 38], [80, 10], [320, 10], [370, 38], [390, 80], [390, 95], [364, 52], [316, 25], [84, 25], [36, 52], [10, 95]];
+    const bwGrad = fall(g, 10, 80, ['#4d1786', '#2b0850', '#180330']);
+    poly(g, backWall, bwGrad);
+    g.strokeStyle = 'rgba(255, 214, 78, .35)'; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(36, 52); g.lineTo(84, 25); g.lineTo(316, 25); g.lineTo(364, 52); g.stroke();
+    // Sombra projetada da parede interna traseira sobre o feltro
+    const bwSh = fall(g, 24, 74, ['rgba(6, 1, 18, .54)', 'rgba(6, 1, 18, 0)']);
+    g.fillStyle = bwSh; g.fillRect(10, 24, W - 20, 50);
+    // Paredes internas laterais 3D (espelhando profundidade nas bordas esquerda e direita)
+    for (const [x0, x1] of [[10, 18], [W - 18, W - 10]]) {
+      g.fillStyle = x0 < 200 ? 'rgba(42, 10, 78, .55)' : 'rgba(20, 4, 42, .6)';
+      g.fillRect(x0, 80, 8, 490);
+    }
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    g.strokeStyle = ARCH_NEON[t]; g.globalAlpha = 0.26; g.lineWidth = 9;
     g.beginPath(); arch.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.stroke();
-    g.globalAlpha = 0.72; g.lineWidth = 2.4; g.stroke();
-    g.strokeStyle = '#fff'; g.globalAlpha = 0.5; g.lineWidth = 1; g.stroke();
+    g.globalAlpha = 0.78; g.lineWidth = 2.4; g.stroke();
+    g.strokeStyle = '#fff'; g.globalAlpha = 0.55; g.lineWidth = 1; g.stroke();
     g.restore();
 
     const edge = [[10, 567], [10, 80], [30, 38], [80, 10], [320, 10], [370, 38], [390, 80], [390, 567]];
     g.lineJoin = 'round'; g.lineCap = 'round';
-    for (const [w, k] of [[10, INK], [7.5, GOLD_D], [5, GOLD], [1.6, GOLD_L]]) {
+    for (const [w, k] of [[11, INK], [8, GOLD_D], [5.4, GOLD], [1.8, GOLD_L]]) {
       g.lineWidth = w; g.strokeStyle = k; g.beginPath(); edge.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.stroke();
     }
 
+    // Trilhos inferiores dos flippers com extrusão vertical 3D em bronze e ouro
     for (const [a, b, c, d] of rails) {
-      for (const [w, k, y] of [[15, 'rgba(14,2,28,.45)', 8], [14, INK, 5], [10.5, GOLD_D, 5], [7, GOLD, 4], [2.4, GOLD_L, 2.8]]) {
+      for (const [w, k, y] of [[16, 'rgba(8,2,20,.52)', 11], [15, INK, 7], [12, '#5a2604', 6.5], [10.5, GOLD_D, 4.5], [7.5, GOLD, 2.2], [2.6, GOLD_L, 0.8]]) {
         g.lineWidth = w; g.strokeStyle = k; g.beginPath(); g.moveTo(a, b + y); g.lineTo(c, d + y); g.stroke();
       }
     }

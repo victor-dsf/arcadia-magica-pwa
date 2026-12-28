@@ -161,18 +161,20 @@ window.Table = (G) => {
   const box = (g, x, y, w, h, r, f) => { g.fillStyle = f; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
   const lines = (g, L, w, c, dy = 0) => { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); for (const [a, b, x, y] of L) { g.moveTo(a, b + dy); g.lineTo(x, y + dy); } g.stroke(); };
   const trace = (g, P, w, c, dash) => { g.lineWidth = w; g.strokeStyle = c; g.setLineDash(dash || []); g.beginPath(); for (const p of P) g.lineTo(p[0], p[1]); g.stroke(); g.setLineDash([]); };
-  // Domo metálico 3D reutilizado em bumpers, pinos e rebatedores (estilo referência 2).
+  // Domo metálico 3D com pedestal cilíndrico extrudado (volume real no eixo Y).
   function dome(g, x, y, r, c0, c1, c2, hit) {
-    G.disc(g, x, y + 4.8, r + 2.2, 'rgba(10, 2, 22, .46)');
-    if (Sprites.draw(g, 'bumper-gold', x, y, r * 2.45, r * 2.45)) {
-      if (hit) { g.globalAlpha = 0.55; G.disc(g, x, y, r * 0.9, '#fff6c4'); g.globalAlpha = 1; }
+    G.disc(g, x, y + 8.5, r + 2.4, 'rgba(6, 1, 18, .48)');
+    const sk = g.createLinearGradient(x - r, y, x + r, y);
+    sk.addColorStop(0, '#5a2404'); sk.addColorStop(0.5, '#d68214'); sk.addColorStop(1, '#4c1d04');
+    G.disc(g, x, y + 4.4, r + 1.4, INK);
+    G.disc(g, x, y + 3.6, r + 0.4, sk);
+    if (Sprites.draw(g, 'bumper-gold', x, y - 2.6, r * 2.45, r * 2.45)) {
+      if (hit) { g.globalAlpha = 0.55; G.disc(g, x, y - 2.6, r * 0.9, '#fff6c4'); g.globalAlpha = 1; }
       return;
     }
-    G.disc(g, x, y, r + 1.5, INK);
-    const rim = g.createLinearGradient(x, y - r, x, y + r);
-    rim.addColorStop(0, '#fff6c4'); rim.addColorStop(0.5, '#f2a61c'); rim.addColorStop(1, '#8a4406');
-    G.disc(g, x, y, r, rim);
-    G.disc(g, x, y, r * 0.78, hit ? '#fff' : c1);
+    G.disc(g, x, y - 2.6, r + 1.5, INK);
+    G.disc(g, x, y - 2.6, r, '#f2a61c');
+    G.disc(g, x, y - 2.6, r * 0.78, hit ? '#fff' : c1);
   }
   // Chão temático, sempre de baixo contraste: rua, água, galeria, pista de dança, tapete do banco.
   function floor(g, st, [x, y, w, h]) {
@@ -197,7 +199,7 @@ window.Table = (G) => {
     for (const o of T.parts) {
       if (o.k === 'W') { box(g, o.x, o.y, o.w, o.h, 10, T.st === 4 ? 'rgba(10,14,40,.48)' : 'rgba(150,226,255,.18)'); if (T.st === 4) { g.strokeStyle = 'rgba(255,220,120,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(o.x + 6, o.y + 1); g.lineTo(o.x + o.w - 6, o.y + 1); g.moveTo(o.x + 6, o.y + o.h - 1); g.lineTo(o.x + o.w - 6, o.y + o.h - 1); g.stroke(); } }
       if (o.k === 'H') {
-        G.disc(g, o.x, o.y + 2.5, 20, 'rgba(12, 3, 24, .4)');
+        G.disc(g, o.x, o.y + 3, 20.5, 'rgba(12, 3, 24, .45)');
         if (!Sprites.draw(g, 'table-vortex', o.x, o.y, 44, 44)) {
           G.disc(g, o.x, o.y, 19.5, INK); G.disc(g, o.x, o.y, 17.5, '#f0a61c'); G.disc(g, o.x, o.y, 13.8, '#12041f');
         }
@@ -205,17 +207,27 @@ window.Table = (G) => {
         G.disc(g, ...o.out, 10.5, 'rgba(18,4,31,.65)'); g.lineWidth = 2.2; g.strokeStyle = 'rgba(255,230,140,.45)'; g.beginPath(); g.arc(...o.out, 10.5, 0, TAU); g.stroke();
       }
       if (o.k === 'I') {
-        G.disc(g, o.x, o.y + 3, o.r + 2, 'rgba(10,20,60,.38)');
-        if (!Sprites.draw(g, 'table-island', o.x, o.y, o.r * 2.25, o.r * 2.25)) {
-          G.disc(g, o.x, o.y, o.r, '#bff0ff'); G.disc(g, o.x, o.y, o.r - 3, '#d8a850');
+        G.disc(g, o.x, o.y + 7.5, o.r + 2.5, 'rgba(6,10,36,.48)');
+        G.disc(g, o.x, o.y + 3.5, o.r + 1, INK);
+        G.disc(g, o.x, o.y + 2.5, o.r, '#5e2c08');
+        if (!Sprites.draw(g, 'table-island', o.x, o.y - 2.5, o.r * 2.25, o.r * 2.25)) {
+          G.disc(g, o.x, o.y - 2.5, o.r, '#bff0ff'); G.disc(g, o.x, o.y - 2.5, o.r - 3, '#d8a850');
         }
       }
     }
-    lines(g, T.segs, 14, 'rgba(12,3,24,.38)', 4.5);
-    lines(g, T.segs, 12, INK);
-    lines(g, T.segs, 8.5, Q.wall[0]);
-    lines(g, T.segs, 6.2, Q.wall[1]);
-    lines(g, T.segs, 2.2, Q.wall[2], -1.4);
+    // Barreiras metálicas com extrusão vertical 3D (9px de altura aparente)
+    lines(g, T.segs, 15, 'rgba(6,1,18,.50)', 9);
+    lines(g, T.segs, 13.5, INK, 5.5);
+    lines(g, T.segs, 10, '#3a1204', 5);
+    lines(g, T.segs, 9, Q.wall[0], 3.2);
+    lines(g, T.segs, 12, INK, -1.5);
+    lines(g, T.segs, 8.6, Q.wall[0], -1.5);
+    lines(g, T.segs, 6.4, Q.wall[1], -1.8);
+    lines(g, T.segs, 2.4, Q.wall[2], -3.0);
+    // Rebites/postes dourados nas pontas das barreiras
+    for (const [a, b, x, y] of T.segs) for (const [px, py] of [[a, b], [x, y]]) {
+      G.disc(g, px, py - 1.5, 5.2, INK); G.disc(g, px, py - 1.8, 3.6, Q.wall[1]); G.disc(g, px - 0.8, py - 2.6, 1.4, Q.wall[2]);
+    }
     return (still = c);
   }
   Sprites.onLoad(() => { still = null; });
@@ -241,7 +253,10 @@ window.Table = (G) => {
         const xs = o.p.map((p) => p[0]), ys = o.p.map((p) => p[1]);
         const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
         const sw = Math.max(...xs) - Math.min(...xs) + 18, sh = Math.max(...ys) - Math.min(...ys) + 16;
-        g.save(); g.translate(cx, cy); g.scale((o.side ? -1 : 1) * z, z);
+        // Sombra e parede frontal 3D sob o slingshot
+        g.save(); g.translate(0, 9); g.fillStyle = 'rgba(6,1,18,.48)'; g.beginPath(); for (const p of o.p) g.lineTo(...p); g.closePath(); g.fill(); g.restore();
+        g.save(); g.translate(0, 4.5); g.lineWidth = 10; g.strokeStyle = '#5a2404'; g.fillStyle = '#32095e'; g.beginPath(); for (const p of o.p) g.lineTo(...p); g.closePath(); g.stroke(); g.fill(); g.restore();
+        g.save(); g.translate(cx, cy - 3); g.scale((o.side ? -1 : 1) * z, z);
         if (Sprites.draw(g, 'table-slingshot', 0, 0, sw, sh)) {
           if (o.hit > 0.2) { g.globalAlpha = 0.45; G.disc(g, 0, 4, 22, '#fff6c4'); g.globalAlpha = 1; }
         } else {
@@ -266,21 +281,30 @@ window.Table = (G) => {
       }
       if ('RBTHGL'.includes(k)) arrow(g, S, o, time);
       if (k === 'B') {
+        // Bumper grande com tambor cilíndrico 3D alto e sombra profunda
         g.save(); g.translate(o.x, o.y); g.scale(z, z);
-        G.disc(g, 0, 3.5, 21.5, 'rgba(12,3,24,.4)');
-        if (Sprites.draw(g, 'bumper-big', 0, 0, 48, 48)) {
-          if (o.hit > 0.3) { g.globalAlpha = 0.55; G.disc(g, 0, 0, 17, '#fff6c4'); g.globalAlpha = 1; }
+        G.disc(g, 0, 10.5, 22.5, 'rgba(6,1,18,.50)');
+        const cyl = g.createLinearGradient(-22, 0, 22, 0);
+        cyl.addColorStop(0, '#3a0d68'); cyl.addColorStop(0.28, '#9c520a'); cyl.addColorStop(0.5, '#f2b22c'); cyl.addColorStop(0.75, '#8a4406'); cyl.addColorStop(1, '#260748');
+        G.disc(g, 0, 5.5, 22.2, INK);
+        G.disc(g, 0, 4.6, 20.4, cyl);
+        if (Sprites.draw(g, 'bumper-big', 0, -3.2, 48, 48)) {
+          if (o.hit > 0.3) { g.globalAlpha = 0.55; G.disc(g, 0, -3.2, 17, '#fff6c4'); g.globalAlpha = 1; }
         } else {
-          G.disc(g, 0, 0, 21, INK); G.disc(g, 0, 0, 19, '#f2a81c'); G.disc(g, 0, 0, 14, '#320d58');
+          G.disc(g, 0, -3.2, 21, INK); G.disc(g, 0, -3.2, 19, '#f2a81c'); G.disc(g, 0, -3.2, 14, '#320d58');
         }
         g.restore();
-        if (gemAt(g, S, o, o.x, o.y, 0.84 * z)) { for (let i = 0; i < HITS; i++) { const a = -Math.PI / 2 + (i - (HITS - 1) / 2) * 0.62; G.disc(g, o.x + Math.cos(a) * 17, o.y + Math.sin(a) * 17, 3.4, INK); G.disc(g, o.x + Math.cos(a) * 17, o.y + Math.sin(a) * 17, 2.2, i < o.n ? '#58ff7c' : '#fff6d8'); } } else if (!Sprites.get('bumper-big')) G.badge(g, T.st, o.x, o.y, 0.96);
+        if (gemAt(g, S, o, o.x, o.y - 3.2, 0.84 * z)) { for (let i = 0; i < HITS; i++) { const a = -Math.PI / 2 + (i - (HITS - 1) / 2) * 0.62; G.disc(g, o.x + Math.cos(a) * 17, o.y - 3.2 + Math.sin(a) * 17, 3.4, INK); G.disc(g, o.x + Math.cos(a) * 17, o.y - 3.2 + Math.sin(a) * 17, 2.2, i < o.n ? '#58ff7c' : '#fff6d8'); } } else if (!Sprites.get('bumper-big')) G.badge(g, T.st, o.x, o.y - 3.2, 0.96);
       }
       if (k === 'T') {
         const vert = o.h > o.w;
         for (const q of o.list) {
           if (q.down) { box(g, q.x - o.w / 2, q.y - o.h / 2, o.w, o.h, 3, 'rgba(14,3,30,.42)'); continue; }
-          g.save(); g.translate(q.x, q.y); if (vert) g.rotate(Math.PI / 2);
+          // Base 3D elevada sob cada alvo rebatível
+          box(g, q.x - o.w / 2 - 1, q.y - o.h / 2 + 5, o.w + 2, o.h + 2, 4, 'rgba(6,1,18,.48)');
+          box(g, q.x - o.w / 2 - 2, q.y - o.h / 2 + 1.5, o.w + 4, o.h + 3, 4.5, INK);
+          box(g, q.x - o.w / 2 - 1, q.y - o.h / 2 + 1.5, o.w + 2, o.h + 1.5, 3.5, '#7a3c06');
+          g.save(); g.translate(q.x, q.y - 2.6); if (vert) g.rotate(Math.PI / 2);
           const tw = (vert ? o.h : o.w) + 6, th = (vert ? o.w : o.h) + 6;
           if (!Sprites.draw(g, 'table-target', 0, 0, tw, th)) {
             box(g, -tw / 2, -th / 2, tw, th, 4, '#f2a61c'); box(g, -tw / 2 + 2, -th / 2 + 2, tw - 4, th - 4, 2, c);
@@ -298,13 +322,13 @@ window.Table = (G) => {
       }
       if (k === 'G') {
         const h = Math.abs(Math.cos(o.a * Math.PI)) * 12 + 2;
-        for (const s of [-1, 1]) { G.disc(g, o.x + s * o.w / 2, o.y, 6.4, INK); G.disc(g, o.x + s * o.w / 2, o.y, 4.4, '#ffd44d'); }
-        g.lineWidth = 3; g.strokeStyle = INK; g.beginPath(); g.moveTo(o.x - o.w / 2, o.y); g.lineTo(o.x + o.w / 2, o.y); g.stroke();
+        for (const s of [-1, 1]) { G.disc(g, o.x + s * o.w / 2, o.y + 5, 6.4, 'rgba(6,1,18,.45)'); G.disc(g, o.x + s * o.w / 2, o.y + 2, 6.2, '#6b3404'); G.disc(g, o.x + s * o.w / 2, o.y - 2, 6.4, INK); G.disc(g, o.x + s * o.w / 2, o.y - 2, 4.4, '#ffd44d'); }
+        g.lineWidth = 3; g.strokeStyle = INK; g.beginPath(); g.moveTo(o.x - o.w / 2, o.y - 2); g.lineTo(o.x + o.w / 2, o.y - 2); g.stroke();
         const p = Math.min(34, o.w - 4);
-        if (!Sprites.draw(g, 'table-gate', o.x, o.y, p, h * 2.2)) {
-          box(g, o.x - p / 2 - 2, o.y - h - 2, p + 4, h * 2 + 4, 4, INK); box(g, o.x - p / 2, o.y - h, p, h * 2, 3, '#ffd854');
+        if (!Sprites.draw(g, 'table-gate', o.x, o.y - 2, p, h * 2.2)) {
+          box(g, o.x - p / 2 - 2, o.y - h - 4, p + 4, h * 2 + 4, 4, INK); box(g, o.x - p / 2, o.y - h - 2, p, h * 2, 3, '#ffd854');
         }
-        if (h > 7) gemAt(g, S, o, o.x, o.y, 0.68);
+        if (h > 7) gemAt(g, S, o, o.x, o.y - 2, 0.68);
         if (goal(S, 'G')) { box(g, o.x - 15, o.y + 17, 30, 6.5, 3, INK); box(g, o.x - 13.5, o.y + 18.5, 27 * Math.max(0.08, o.n / SPIN), 3.5, 1.5, '#58ff7c'); }
       }
       if (k === 'L') {
@@ -319,28 +343,28 @@ window.Table = (G) => {
       if (k === 'D' && !o.open) {
         const [a, b, x, y] = o.s, m = Math.atan2(y - b, x - a), n = Math.hypot(x - a, y - b);
         g.save(); g.translate(o.x + (o.hit > 0.2 ? 2 : 0), o.y); g.rotate(m);
-        if (!Sprites.draw(g, 'table-door', 0, 0, n + 4, 22)) {
-          box(g, -n / 2 + 3, -7.5, n - 6, 15, 4.5, INK); box(g, -n / 2 + 5, -5.5, n - 10, 11, 3, '#7b8bb2');
+        box(g, -n / 2 + 2, -2, n - 4, 15, 5, 'rgba(6,1,18,.48)');
+        box(g, -n / 2 + 2, -4, n - 4, 14, 4, '#363d58');
+        if (!Sprites.draw(g, 'table-door', 0, -3.5, n + 4, 22)) {
+          box(g, -n / 2 + 3, -11, n - 6, 15, 4.5, INK); box(g, -n / 2 + 5, -9, n - 10, 11, 3, '#7b8bb2');
         }
-        g.restore(); lock(g, o.x, o.y);
+        g.restore(); lock(g, o.x, o.y - 3.5);
       }
-      if (k === 'R') { const P = o.path; trace(g, P, 34, 'rgba(14,3,30,.28)'); }
+      if (k === 'R') { const P = o.path; trace(g, P, 34, 'rgba(14,3,30,.24)'); }
       if (k === 'p') {
         g.save(); g.translate(o.x, o.y); g.scale(z, z);
         dome(g, 0, 0, 10.5, '#c4460e', '#ff8c28', '#fff4b8', o.hit > 0.2);
         g.restore();
       }
       if (k === 'c') {
-        g.save(); g.translate(o.x, o.y); g.rotate(o.a);
+        // Barra giratória elevada sobre eixo cilíndrico 3D
+        G.disc(g, o.x, o.y + 8, 12.5, 'rgba(6,1,18,.46)');
+        G.disc(g, o.x, o.y + 4, 11, INK); G.disc(g, o.x, o.y + 3, 9.2, '#8a4406');
+        g.save(); g.translate(o.x, o.y - 3); g.rotate(o.a);
         const w = (o.l + 10) * 2, h = w * (80 / 220);
-        g.save(); g.translate(0, 3.5); g.lineWidth = 12; g.strokeStyle = 'rgba(12,3,24,.34)'; g.beginPath(); g.moveTo(-o.l, 0); g.lineTo(o.l, 0); g.stroke(); g.restore();
+        g.save(); g.translate(0, 7); g.lineWidth = 12; g.strokeStyle = 'rgba(6,1,18,.38)'; g.beginPath(); g.moveTo(-o.l, 0); g.lineTo(o.l, 0); g.stroke(); g.restore();
         if (!Sprites.draw(g, 'spinner-bar', 0, 0, w, h)) {
           for (const [w0, f] of [[15, INK], [11, '#8c3c08'], [7.5, '#f28c22'], [2.5, '#fff0a4']]) { g.lineWidth = w0; g.strokeStyle = f; g.beginPath(); g.moveTo(-o.l, 0); g.lineTo(o.l, 0); g.stroke(); }
-          for (const s of [-1, 1]) {
-            G.disc(g, s * o.l, 0, 7, INK); G.disc(g, s * o.l, 0, 5.2, '#ff9c2a'); G.disc(g, s * o.l, 0, 2.8, '#fff4b8');
-            G.disc(g, s * o.l * 0.52, 0, 2.2, '#fff0a4');
-          }
-          G.disc(g, 0, 0, 12, INK); G.disc(g, 0, 0, 9.6, '#d97a16'); G.disc(g, 0, 0, 6.4, '#e6eefc'); G.disc(g, -1.4, -1.4, 2.4, '#fff');
         }
         g.restore();
       }
@@ -359,20 +383,29 @@ window.Table = (G) => {
   function mover(g, o, st, c) {
     const [spr, mw, mh] = MOVERS[st] || MOVERS[0];
     g.save(); g.translate(o.x, o.y); g.scale(o.v < 0 ? -1 : 1, 1);
-    box(g, -30, -4, 60, 18, 8, 'rgba(18,4,36,.32)');
-    if (!Sprites.draw(g, spr, 0, -2, mw, mh)) {
-      box(g, -33.5, -12.5, 67, 24, 7, INK); box(g, -31, -10, 62, 19, 5, '#ff8c28');
+    box(g, -32, 2, 64, 16, 8, 'rgba(6,1,18,.44)');
+    if (st === 4) { box(g, -33, -4, 66, 20, 6, INK); box(g, -31, -3, 62, 17, 5, '#7a3c06'); }
+    if (!Sprites.draw(g, spr, 0, -5, mw, mh)) {
+      box(g, -33.5, -15, 67, 24, 7, INK); box(g, -31, -13, 62, 19, 5, '#ff8c28');
     }
     g.restore();
   }
-  // Rampas passam por cima da bola e dos blocos: translúcidas com trilhos dourados e setas luminosas.
+  // Rampas elevadas em 3D: sombra projetada 15px abaixo e pilares de latão até o feltro.
   function over(S, T, g, time) {
     if (!T) return; const Q = LOOK[T.st]; g.lineCap = g.lineJoin = 'round';
     for (const o of T.parts) if (o.k === 'R') {
       const P = o.path, on = goal(S, 'R'), side = (d) => P.map(([x, y], i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [x - (b[1] - a[1]) / L * d, y + (b[0] - a[0]) / L * d]; }), A = side(13), B = side(-13);
-      g.globalAlpha = 0.58; g.lineCap = 'butt'; trace(g, P, 24, Q.ramp[0]); g.globalAlpha = 1;
+      // Sombra projetada da rampa elevada sobre o feltro (+15px em Y)
+      g.save(); g.translate(0, 15); trace(g, P, 28, 'rgba(6,1,18,.30)'); g.restore();
+      // Pilares verticais de sustentação em bronze dourado
+      for (let s = 48; s < o.len - 24; s += 84) {
+        const [x, y] = along(P, s);
+        g.lineWidth = 5; g.strokeStyle = INK; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 14); g.stroke();
+        g.lineWidth = 2.6; g.strokeStyle = '#c97810'; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 13); g.stroke();
+      }
+      g.globalAlpha = 0.62; g.lineCap = 'butt'; trace(g, P, 24, Q.ramp[0]); g.globalAlpha = 1;
       if (T.st === 2) { g.globalAlpha = 0.6; trace(g, P, 18, '#3a2214', [4, 9]); g.globalAlpha = 1; }
-      g.lineCap = 'round'; for (const L of [A, B]) { trace(g, L, 7, INK); trace(g, L, 4, '#f2a81c'); trace(g, L, 1.8, '#fff6c4'); }
+      g.lineCap = 'round'; for (const L of [A, B]) { trace(g, L, 7.5, INK); trace(g, L, 4.4, '#f2a81c'); trace(g, L, 1.8, '#fff6c4'); }
       g.strokeStyle = on ? '#fff' : Q.ramp[2]; g.lineWidth = 3; for (let s = (time * 60) % 46; s < o.len - 8; s += 46) { const [x, y, dx, dy] = along(P, s); g.globalAlpha = on ? 0.94 : 0.5; g.beginPath(); g.moveTo(x - dx * 4 - dy * 6, y - dy * 4 + dx * 6); g.lineTo(x + dx * 3, y + dy * 3); g.lineTo(x - dx * 4 + dy * 6, y - dy * 4 - dx * 6); g.stroke(); } g.globalAlpha = 1;
       const [x, y] = P[0]; g.save(); g.translate(x, y); g.globalAlpha = on ? 1 : 0.78; g.strokeStyle = INK; g.lineWidth = 7.5; g.beginPath(); g.arc(0, 0, 17, 0, TAU); g.stroke(); g.strokeStyle = on ? '#fff6c4' : '#ffd44d'; g.lineWidth = 3.5; g.stroke(); g.restore(); if (on) gemAt(g, S, o, x, y, 0.84);
     }
