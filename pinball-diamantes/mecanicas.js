@@ -166,7 +166,7 @@ window.Mecs = (() => {
 
     // ---------- Objetivos ----------
     const count = (S, x) => (S.lab ? `${x.got}/${x.need}` : x.need - x.got);   // nas fases, o painel mostra sempre quanto falta
-    const tick = (S, x, X, y, pts = 500) => { if (S.over || S.endT || S.won) return; x.got++; S.dry = 0; G.hit(pts, X, y, true); G.ring(X, y, 70, '#ffe98a'); G.glow(X, y, 80, '#ffe98a'); G.sparks(X, y, '#ffe98a', 14, 280, true); G.gem(Math.min(10, x.got)); H.pop(); if (!H.missing()) { S.over = 0.7; S.slow = 0.7; S.loose = null; if (S.act < S.rounds - 1) S.open = false; else S.endJack = S.open; } };   // o jackpot aberto ainda é pago antes do fim, como no mapa
+    const tick = (S, x, X, y, pts = 500) => { if (S.over || S.endT || S.won) return; x.got++; S.dry = 0; G.hit(pts, X, y, true); G.ring(X, y, 70, '#ffe98a'); G.glow(X, y, 80, '#ffe98a'); G.sparks(X, y, '#ffe98a', 14, 280, true); G.gem(Math.min(10, x.got)); H.pop(); if (!H.missing()) { S.over = 0.7; S.slow = 0.7; S.loose = null; if (S.act < S.rounds - 1) S.open = false; else S.endJack = S.open; } else H.lastCall(); };   // o jackpot aberto ainda é pago antes do fim, como no mapa
     const OBJ = {
       pets: {
         setup(S, x) {
@@ -176,7 +176,12 @@ window.Mecs = (() => {
             if (p.gem >= 0) { const z = S.blocks.find((o) => o !== p && o.gem < 0 && o.kind === 'n' && o.r > 0); if (z) z.gem = p.gem; p.gem = -1; } Object.assign(p, { pet: i, kind: 'n', lock: false, hp: 1, max: 1 }); petPic(i);
           });
         },
-        step(S, x) { for (const p of S.blocks) if (p.pet != null && !p.out && !p.fall && !S.blocks.some((z) => !z.out && z.c === p.c && z.r > p.r)) { p.out = true; x.fly = { pet: p.pet, x: p.x, y: p.y, t: 0 }; G.word('Salvo!', 200, 500, 40, '#7dffb0'); tick(S, x, p.x, p.y, 1000); } },
+        step(S, x, g) {
+          // Ninguém fica preso num bicho: depois de alguns segundos parado, o mais perto de sair desce sozinho, um degrau por vez.
+          const rest = S.blocks.filter((z) => !z.out && z.pet == null && S.blocks.some((p) => p.pet != null && !p.out && p.c === z.c && z.r > p.r)).length; if (rest < x.rest) { if (!x.helped) S.dry = 0; x.helped = false; } x.rest = rest;   // tirar um degrau também é progresso
+          x.shy = (x.shy || 0) - g; if (S.dry > (S.lab ? 1e9 : H.missing() > 1 ? 12 : 6) && x.shy <= 0) { x.shy = 1.1; const L = S.blocks.filter((p) => p.pet != null && !p.out && H.M.under(S, p)).sort((a, b) => S.blocks.filter((z) => !z.out && z.c === a.c).length - S.blocks.filter((z) => !z.out && z.c === b.c).length); if (L[0]) { x.helped = true; H.M.hop(S, L[0]); } }
+          for (const p of S.blocks) if (p.pet != null && !p.out && !p.fall && !S.blocks.some((z) => !z.out && z.c === p.c && z.r > p.r)) { p.out = true; x.fly = { pet: p.pet, x: p.x, y: p.y, t: 0 }; G.word('Salvo!', 200, 500, 40, '#7dffb0'); G.coinPop(p.x, p.y, 16); G.punch(2.6, 0.03); tick(S, x, p.x, p.y, 1000); }
+        },
         targets: (S) => S.blocks.filter((p) => p.pet != null && !p.out).map((p) => S.blocks.filter((z) => !z.out && z.c === p.c && z.pet == null).sort((a, b) => b.r - a.r)[0]).filter(Boolean)
       },
       slime: {
@@ -268,9 +273,13 @@ window.Mecs = (() => {
       },
       goal: {
         setup(S, x) { x.need = x.q.n || 3; x.net = 0; x.cd2 = 0; x.walk = 0; },
-        step(S, x, g) { x.net = Math.max(0, x.net - g * 1.6); x.cd2 -= g; x.walk += g * (1.1 + x.got * 0.35) * (x.q.pace || 1); VAULT.x = 200 + Math.sin(x.walk) * 70; },
+        step(S, x, g) { x.net = Math.max(0, x.net - g * 1.6); x.cd2 -= g; x.dizzy = Math.max(0, (x.dizzy || 0) - g);
+          // Bolada no goleiro o deixa tonto: ele corre para o canto e o gol fica aberto. Seis segundos sem gol fazem o mesmo.
+          const edge = Math.abs(Math.sin(x.walk)) > 0.96; if (!(edge && (x.dizzy > 0 || (!S.lab && S.dry > 6)))) x.walk += g * (1.1 + x.got * 0.35) * (x.q.pace || 1) * (x.dizzy > 0 ? 5 : 1);
+          VAULT.x = 200 + Math.sin(x.walk) * (S.lab ? 70 : 88); },
+        vault(S, x) { x.dizzy = 3; G.word('Tonto! Gol aberto!', 200, 500, 32, '#7dffb0'); },
         ball(S, x, b) { if (b.y < 36 && Math.abs(b.x - 200) < 94 && b.vy < 0 && !b.up && x.cd2 <= 0) { x.cd2 = 1.2; x.net = 1; b.vy = 160; b.vx *= 0.3; G.coinPop(b.x, b.y, 18); G.punch(3.5, 0.05); G.fx('key'); G.word('GOL!', 200, 330, 70, '#ffe98a'); tick(S, x, b.x, b.y, 1000); } },
-        targets: () => [{ x: VAULT.x > 200 ? 125 : 275, y: 30 }],
+        targets: () => [{ x: VAULT.x > 200 ? 145 : 255, y: 30 }],
         hud: (S, x) => chip(pic('x-goal.svg'), count(S, x))
       },
       pins: {

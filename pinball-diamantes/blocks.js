@@ -55,7 +55,7 @@ window.Blocks = (G) => {
   function damage(S, p, n) {
     if (p.out || S.endT || S.fin) return false;
     p.hit = 1;
-    if (p.pet != null) { G.sfx('door'); return false; }   // mecânicas em teste: bicho não quebra
+    if (p.pet != null) return hop(S, p);
     if (p.kind === 'steel') { G.fx('steel'); G.sparks?.(p.x, p.y, '#cfe4ff', 5, 180); return false; }
     if (p.lock) { G.fx('steel'); G.sparks?.(p.x, p.y, '#ffe48a', 5, 160); return false; }
     p.hp -= n; G.hit(p.hp > 0 ? 20 : 50, p.x, p.y, true);
@@ -68,6 +68,12 @@ window.Blocks = (G) => {
     }
     shatter(S, p); return true;
   }
+  // Bicho não quebra: qualquer batida nele, de qualquer lado, quebra o bloco de baixo e ele desce um degrau.
+  function hop(S, p) {
+    const z = under(S, p); if (!z) return false;
+    G.ring(p.x, p.y, 40, '#7dffb0'); G.sparks?.(p.x, p.y, '#b8ffd6', 8, 240); z.lock = false; if (z.kind === 'steel') z.kind = 'n'; return damage(S, z, 9);
+  }
+  const under = (S, p) => S.blocks.filter((z) => !z.out && z.c === p.c && z.r > p.r && z.pet == null).sort((a, b) => a.r - b.r)[0];
   function shatter(S, p) {
     p.out = true; S.broken++; S.chain++; S.chainT = 0.75; G.fx(p.mat, true, S.chain);
     G.burst(p.x, p.y, MATS[p.mat].bits, 10);
@@ -108,7 +114,7 @@ window.Blocks = (G) => {
     if (!solid && (strong || inside)) { damage(S, p, 9); return; }
     if (p.mat === 'bolha' && !solid && p.hp === 1) { damage(S, p, 1); b.vx *= 0.95; b.vy *= 0.95; return; }
     if (p.mat === 'bolha') G.circle(b, { x: p.x, y: p.y, r: 12.5 }, 0.7, 170); else G.rect(b, { x: p.x, y: p.y, w: W, h: H }, 0.7, 170);
-    const force = Math.hypot(b.vx - vx, b.vy - vy) / 1.7; if (p.cd > 0) return; p.cd = 0.06; if (wrong) { p.hit = 0.6; G.fx('steel'); return; }
+    const force = Math.hypot(b.vx - vx, b.vy - vy) / 1.7; if (p.cd > 0) return; p.cd = p.pet != null ? 0.22 : 0.06; if (wrong) { p.hit = 0.6; G.fx('steel'); return; }
     const n = force > STRONG ? 2 : 1; if (n === 2 && p.max > 1) { G.ring(b.x, b.y, 32, '#ffe98a'); G.sparks?.(b.x, b.y, '#fff6c4', 8, 250); }
     damage(S, p, n);
   }
@@ -161,8 +167,14 @@ window.Blocks = (G) => {
     if (!Sprites.draw(g, M.spr, 0, lift, szW, szH)) {
       box(g, -W / 2, -H / 2 + lift, W, H, 4, M.tone[p.tone][0]);
     }
+    // Dinamite: bloco listrado de amarelo e preto, para se destacar de longe
+    if (p.kind === 'bomb') {
+      g.save(); g.beginPath(); g.roundRect(-W / 2, -H / 2 + lift, W, H, 4.5); g.clip(); g.fillStyle = '#ffc928'; g.fillRect(-W / 2, -H / 2 + lift, W, H);
+      g.fillStyle = INK; for (let x = -W; x < W; x += 11) { g.beginPath(); g.moveTo(x, H / 2 + lift); g.lineTo(x + 5.5, H / 2 + lift); g.lineTo(x + 5.5 + H, -H / 2 + lift); g.lineTo(x + H, -H / 2 + lift); g.fill(); }
+      g.restore(); g.strokeStyle = '#fff3b0'; g.lineWidth = 1.4; g.beginPath(); g.roundRect(-W / 2 + 0.7, -H / 2 + 0.7 + lift, W - 1.4, H - 1.4, 4); g.stroke(); G.disc(g, 0, lift, 11, '#fff6d8'); G.disc(g, 0, lift, 9.8, '#ffd9a0');
+    }
     // Sutil alternância de tom no xadrez para manter ritmo visual
-    if (p.tone && !round) {
+    if (p.tone && !round && p.kind !== 'bomb') {
       g.fillStyle = 'rgba(28, 6, 48, .12)';
       g.beginPath(); g.roundRect(-W / 2 + 1, -H / 2 + 1 + lift, W - 2, H - 2, 4); g.fill();
     }
@@ -183,7 +195,7 @@ window.Blocks = (G) => {
     for (const p of S.blocks) {
       if (p.out) { if (p.wait > 0 && !S.fin) { ctx.globalAlpha = p.wait < 1.2 ? 0.45 : 0.16; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(p.x - 10, p.y - 9, 20, 18, 4); ctx.stroke(); } continue; }
       if (p.t < 0) continue;
-      const k = Math.min(1, p.t * 6) * (1 + (p.kind === 'steel' ? 0.05 : 0.14) * p.hit), id = `${p.mat}${p.tone}${p.kind}${p.gem >= 0 ? 'g' : ''}${Math.min(p.hp, p.base)}${p.hp > p.base ? 'h' : ''}`;
+      const k = Math.min(1, p.t * 6) * (p.kind === 'bomb' ? 1.03 + Math.sin(p.t * 5) * 0.05 : 1) * (1 + (p.kind === 'steel' ? 0.05 : 0.14) * p.hit), id = `${p.mat}${p.tone}${p.kind}${p.gem >= 0 ? 'g' : ''}${Math.min(p.hp, p.base)}${p.hp > p.base ? 'h' : ''}`;
       ctx.globalAlpha = 1; G.put(sprite(id, 44, (g) => paint(g, p, p.gem >= 0 ? 'gem' : '')), p.x, p.y, 44, k);
       if (p.hit > 0.35 && p.kind !== 'steel') {
         ctx.globalAlpha = p.hit * 0.42; G.disc(ctx, p.x, p.y - 2.4 * k, 13 * k, '#fff6d0'); ctx.globalAlpha = 1;
@@ -196,5 +208,5 @@ window.Blocks = (G) => {
     }
     ctx.globalAlpha = 1;
   }
-  return { MATS, init, step, ball, targets, strike, crash, blast, draw, live };
+  return { hop, under, MATS, init, step, ball, targets, strike, crash, blast, draw, live };
 };

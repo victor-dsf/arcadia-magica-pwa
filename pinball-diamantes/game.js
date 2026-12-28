@@ -113,7 +113,7 @@
     const back = S.ready === 'vault', b = (back && (S.held || S.balls[0])) || newBall(); S.ready = ''; S.intro = null; S.held = null; S.hold = 0; showReady();
     if (!S.launched) { S.launched = true; if (S.boost) banner(`Sequência ${meta.m.streak}: bônus!`); if (S.boost === 3) fire(4); }
     S.lastSide = i; if (S.x) { S.x.back = 0.5; b.tint = null; }
-    if (!back) { S.balls.push(b); S.saveT = S.saved ? 0 : TUNE.ballSave; } else { S.balls = [b]; S.saveT = Math.max(S.saveT, 9); if (S.party) S.turboT = TUNE.turbo; }
+    if (!back) { S.balls.push(b); S.saveT = S.saved ? 0 : S.lv.safe || TUNE.ballSave; } else { S.balls = [b]; S.saveT = Math.max(S.saveT, 9); if (S.party) S.turboT = TUNE.turbo; }
     S.saved = false; S.party = false; cannon(i, b);
   }
   // Trilhos externos laterais de lançamento: a bola sobe pelo tubo de vidro na lateral do gabinete e entra pelo arco superior sem atravessar o mapa.
@@ -171,6 +171,7 @@
       word(m === 5 ? 'FEBRE x5!' : `COMBO x${m}!`, 200, 486, m === 5 ? 42 : 34, cols[m - 1]);
       rings.push({ x, y, t: 0, r: 58 + m * 10, color: cols[m - 1] }); glow(x, y, 76, cols[m - 1]);
       sparks(x, y, cols[m - 1], 10 + m * 2, 280, true); pop('mult'); Sfx.comboUp(m); punch(1.8 + m * 0.3);
+      if (m === 3 && !S.stage && !S.lab) { fire(4); word('BOLA EM CHAMAS!', 200, 486, 34, '#ffb02e'); }   // na Cidade, combo x3 põe fogo na bola: ela atravessa os blocos
     } else if (S.combo % 12 === 0 && !S.fin) {
       word(WORDS[Math.min(WORDS.length - 1, S.combo / 12 - 1)], 200, 520, 32, ['#fff', '#a8f3ff', '#7dffb0', '#ffe98a'][Math.min(3, S.combo / 12 - 1)]);
     }
@@ -206,7 +207,7 @@
       else S.open = false;
       rings.push({ x, y, t: 0, r: 120, color: '#ffe47a' }); glow(x, y, 130, '#ffe98a'); sparks(x, y, '#ffe98a', 22, 340, true); punch(3.5, 0.04); blink(0.35); Sfx.upgrade(); return;
     }
-    if (n === 1 && gems() && total() > 2) banner('Último diamante!');
+    if (n === 1 && !S.stage && !S.lab) lastCall(); else if (n === 1 && gems() && total() > 2) banner('Último diamante!');
   }
   // Todos pegos: abre a próxima mesa, resgata Jackpot ativo no Coelho (se houver) ou começa o final da fase.
   function done() {
@@ -248,6 +249,14 @@
     shuffle(targets().slice()).slice(0, n).forEach((q, i) => { bolts.push({ x, y, x2: q.x, y2: q.y, t: -i * 0.25 }); aimed(q); });
     Sfx.burst();
   }
+  // Raio do Coelho (Cidade): nas fases com `ray`, cada batida nele quebra blocos em volta dos alvos. Quando falta um só, vale em todas: o raio vai direto no último.
+  function ray() {
+    if (S.stage || S.lab || S.open || S.over || S.endT || S.fin || S.rayT > S.time) return; S.rayT = S.time + 0.4;
+    const last = missing() === 1, T = targets().filter((q) => q === S.loose || q.hp != null); let L = last ? T.slice(0, 1) : [];
+    if (!last && S.lv.ray && T.length) { const far = (p) => Math.min(...T.map((q) => Math.hypot(q.x - p.x, q.y - p.y))); L = S.blocks.filter((p) => !p.out && p.gem < 0 && p.pet == null && p.kind !== 'steel' && !p.lock).sort((a, b) => far(a) - far(b)).slice(0, S.lv.ray); }
+    if (!L.length) return; for (const q of L) { bolts.push({ x: VAULT.x, y: VAULT.y, x2: q.x, y2: q.y, t: 0 }); glow(q.x, q.y, 60, '#a8f3ff'); aimed(q); } Sfx.burst(); punch(2.2, 0.025);
+  }
+  const lastCall = () => { if (!S.stage && !S.lab && missing() === 1 && total() > 1 && !S.over && S.x?.q.obj !== 'goal' && S.x?.q.obj !== 'boss') { banner(`Falta um! Acerte ${who().hit}!`); S.gem = 1; } };
   function word(txt, x, y, size, color = '#fff', hold = 0) { words = words.filter((w) => Math.abs(w.y - y) > 60); const big = S.tapT > 0 || S.party; words.push({ txt, x, y, size, color, t: 0, rot: big ? (Math.random() - 0.5) * 0.24 : 0, hold, big }); if (words.length > 3) words.shift(); }
 
   // Bola entrou no cofre: o jogador toca rápido livremente durante todo o tempo; o teto de pontuação é calculado por baixo dos panos.
@@ -283,7 +292,7 @@
   function pour(dt) { S.rain -= dt; for (let i = 0; i < (Math.random() < dt * 90 ? 2 : 1) && room(); i++) parts.push(Math.random() < 0.72 ? { x: 14 + Math.random() * 372, y: -14, vx: (Math.random() - 0.5) * 40, vy: 160 + Math.random() * 200, t: 0, life: 1.7, coin: true, r: 7 + Math.random() * 6 } : { x: 14 + Math.random() * 372, y: -14, vx: 0, vy: 150, t: 0, life: 2, r: 10 + Math.random() * 5, flat: 1 + Math.random() * 9 }); }
   function jackpot() {
     const b = S.held, max = S.taps >= TUNE.tapMax; S.tapT = 0; S.hold = TUNE.party; S.party = true; S.rain = Mesa.on('jack') ? 0 : 1.4; S.win = S.pot;
-    S.score += S.pot; S.freeze = 0.12; blink(0.9); quake(max ? 11 : 8); S.jacks++; S.meter = 0; S.fill = 0; S.need = Math.round(TUNE.meter[0] * (1 + S.jacks * TUNE.meter[1])); S.extra += max ? 8 : 5;
+    S.score += S.pot; S.freeze = 0.12; blink(0.9); quake(max ? 11 : 8); S.jacks++; S.meter = 0; S.fill = 0; S.need = Math.round(TUNE.meter[0] * (1 + S.jacks * TUNE.meter[1] * (S.x?.q.multi ? 2 : 1))); S.extra += max ? 8 : 5;
     words = []; word(max ? 'MEGA JACKPOT!' : 'JACKPOT!', 200, 300, 66, '#ffe98a', 1.1); S.gem = 1; Sfx.jackpot(); Sfx.boom(); pop('meter');
     notes(max ? 110 : 60); coinsOut(max ? 130 : 60, 380); for (const [t, r] of [[0, 330], [0.15, 220], [0.3, 130]]) rings.push({ x: VAULT.x, y: VAULT.y, t, r });
     if (S.x) { const more = S.balls.length - 1; if (!S.x.q.two) S.x.owed = more; else if (more > 0) { S.x.pend = 1; S.x.was = 1; } }   // as outras bolas voltam depois do jackpot, sem custar vida
@@ -392,7 +401,7 @@
       if (circle(b, VAULT, 0.6, 330)) {
         if (S.x) MEC.vault(S);
         if (S.open && !S.over) { enterVault(b); return; }
-        hit(100, VAULT.x, VAULT.y - 44); burst(b.x, b.y, '#ffd54a', 8);
+        ray(); hit(100, VAULT.x, VAULT.y - 44); burst(b.x, b.y, '#ffd54a', 8);
         rings.push({ x: VAULT.x, y: VAULT.y, t: 0, r: 62, color: '#ffe47a' }); glow(VAULT.x, VAULT.y, 78, '#ffd854');
         sparks(b.x, b.y, '#fff2a8', 9, 250); punch(1.6);
       }
@@ -1255,7 +1264,7 @@
     coinPop: (x, y, n = 1) => { const cap = lite ? 80 : 240; for (let i = 0; i < Math.max(1, Math.ceil(n * 0.45)) && parts.length < cap; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.8, v = 110 + Math.random() * 140; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.45 + Math.random() * 0.35, coin: true, r: 6.5 + Math.random() * 3 }); } }
   };
   const TAB = Table(API), M = Blocks(API);
-  const MEC = Mecs.run(API, {
+  const MEC = Mecs.run(API, { lastCall,
     missing, M, TAB, newBall, cannon, setFree, pop: () => pop('goal'), hurt: () => Sfx.hurt(), scenery: (t) => scenery(t, levelNow()), calm: () => { parts = []; floats = []; rings = []; glows = []; },
     snapshot() { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); return c; },
     win() { S.stars = Math.max(1, starsOf()); banner('Mesa completa!'); word('Conseguiu!', 200, 330, 52, '#ffe98a', 0.6); blink(0.4); punch(3.5); Sfx.jackpot(); notes(60, 200, 300); }, over: () => Sfx.gameover()
