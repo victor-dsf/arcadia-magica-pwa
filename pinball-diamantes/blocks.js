@@ -58,6 +58,8 @@ window.Blocks = (G) => {
     if (p.pet != null) return hop(S, p);
     if (p.kind === 'steel') { G.fx('steel'); G.sparks?.(p.x, p.y, '#cfe4ff', 5, 180); return false; }
     if (p.lock) { G.fx('steel'); G.sparks?.(p.x, p.y, '#ffe48a', 5, 160); return false; }
+    // Gelo: cada batida (ou explosão) tira uma camada; sem gelo, a seguinte quebra o bloco. Não congela de novo.
+    if (p.ice) { p.ice--; G.hit(40, p.x, p.y, true); G.fx('vidro', true, 1); G.burst(p.x, p.y, '#dff6ff', 12); G.shards?.(p.x, p.y, ['#a8e4ff', '#f2fcff', '#4aa8dc'], 7, false); G.ring(p.x, p.y, 34, '#bdf0ff'); return false; }
     p.hp -= n; G.hit(p.hp > 0 ? 20 : 50, p.x, p.y, true);
     if (p.hp > 0) {
       G.fx(p.mat, false); G.burst(p.x, p.y, MATS[p.mat].bits, 6);
@@ -71,7 +73,7 @@ window.Blocks = (G) => {
   // Bicho não quebra: qualquer batida nele, de qualquer lado, quebra o bloco de baixo e ele desce um degrau.
   function hop(S, p) {
     const z = under(S, p); if (!z) return false;
-    G.ring(p.x, p.y, 40, '#7dffb0'); G.sparks?.(p.x, p.y, '#b8ffd6', 8, 240); z.lock = false; if (z.kind === 'steel') z.kind = 'n'; return damage(S, z, 9);
+    G.ring(p.x, p.y, 40, '#7dffb0'); G.sparks?.(p.x, p.y, '#b8ffd6', 8, 240); z.lock = false; z.ice = 0; if (z.kind === 'steel') z.kind = 'n'; return damage(S, z, 9);
   }
   const under = (S, p) => S.blocks.filter((z) => !z.out && z.c === p.c && z.r > p.r && z.pet == null).sort((a, b) => a.r - b.r)[0];
   function shatter(S, p) {
@@ -111,7 +113,9 @@ window.Blocks = (G) => {
     }
     if (!p) return;
     const vx = b.vx, vy = b.vy, wrong = (p.tint != null && p.tint !== b.tint) || (p.cold && !strong), solid = (p.kind === 'steel' || p.lock || p.pet != null || wrong), inside = Math.abs(b.x - p.x) < W / 2 && Math.abs(b.y - p.y) < H / 2;
-    if (!solid && (strong || inside)) { damage(S, p, 9); return; }
+    if (strong && p.ice && !solid) { p.ice = 0; G.shards?.(p.x, p.y, ['#a8e4ff', '#f2fcff', '#4aa8dc'], 5, false); }   // a bola em chamas derrete o gelo e atravessa
+      if (!solid && (strong || inside) && !p.ice) {
+      damage(S, p, 9); return; }
     if (p.mat === 'bolha' && !solid && p.hp === 1) { damage(S, p, 1); b.vx *= 0.95; b.vy *= 0.95; return; }
     if (p.mat === 'bolha') G.circle(b, { x: p.x, y: p.y, r: 12.5 }, 0.7, 170); else G.rect(b, { x: p.x, y: p.y, w: W, h: H }, 0.7, 170);
     const force = Math.hypot(b.vx - vx, b.vy - vy) / 1.7; if (p.cd > 0) return; p.cd = p.pet != null ? 0.22 : 0.06; if (wrong) { p.hit = 0.6; G.fx('steel'); return; }
@@ -201,6 +205,12 @@ window.Blocks = (G) => {
         ctx.globalAlpha = p.hit * 0.42; G.disc(ctx, p.x, p.y - 2.4 * k, 13 * k, '#fff6d0'); ctx.globalAlpha = 1;
       }
       if (p.gem >= 0) { if (!wants(S, p.gem)) ctx.globalAlpha = 0.45; G.put(sprite(`G${p.gem}`, 28, (g) => Gems.draw(g, p.gem, 0.78)), p.x, p.y - 2.4 * k, 28, k); ctx.globalAlpha = 1; }
+      if (p.ice) G.put(sprite(`ice${p.ice}`, 34, (g) => {
+        g.beginPath(); g.roundRect(-W / 2 - 1.5, -H / 2 - 1.5, W + 3, H + 3, 6); const f = g.createLinearGradient(-W / 2, -H / 2, W / 2, H / 2); f.addColorStop(0, 'rgba(236, 252, 255, .7)'); f.addColorStop(0.4, 'rgba(150, 222, 255, .3)'); f.addColorStop(1, 'rgba(60, 160, 230, .62)'); g.fillStyle = f; g.fill();
+        g.strokeStyle = '#0b4f86'; g.lineWidth = 3; g.stroke(); g.strokeStyle = '#eafaff'; g.lineWidth = 1.7; g.stroke();
+        g.lineCap = 'round'; g.strokeStyle = 'rgba(255, 255, 255, .95)'; g.lineWidth = 2.4; if (p.ice > 1) { g.fillStyle = 'rgba(214, 244, 255, .5)'; g.fill(); g.lineWidth = 3.6; g.strokeStyle = '#ffffff'; g.beginPath(); g.roundRect(-W / 2 + 1, -H / 2 + 1, W - 2, H - 2, 4); g.stroke(); g.lineWidth = 2.4; }   // duas camadas: moldura branca
+        for (const [a, b, c, d] of [[-10, -3, -5, -8], [6, 8, 10, 4]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
+      }), p.x, p.y - 2.4 * k, 34, k);
       if (p.lock) G.put(sprite('lock', 34, (g) => {
         g.strokeStyle = INK; g.lineWidth = 2.6; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(-12, -9 * s); g.lineTo(12, 9 * s); g.globalAlpha = 0.5; g.stroke(); g.globalAlpha = 1; }
         Sprites.draw(g, 'icon-lock', 5, 3, 20, 20);

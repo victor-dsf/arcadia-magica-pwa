@@ -1,5 +1,5 @@
 // Jogo inteiro offline. Rede primeiro (o protótipo muda muito), cache quando não há internet ou ela demora.
-const CACHE = 'pinball-diamantes-24';
+const CACHE = 'pinball-diamantes-25';
 const FILES = [
   './', './index.html', './style.css', './font/fredoka.woff2',
   './sprites.js', './sfx.js', './cards.js', './scene.js', './levels.js', './mecanicas.js', './quadros.js', './mesa.js',

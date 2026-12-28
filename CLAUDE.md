@@ -19,17 +19,21 @@
 - **O começo tem que ser muito fácil e muito divertido.** Recompensa constante (explosões, várias bolas, bola em chamas) antes de dificuldade. Taxa de vitória não basta: meça também o tempo preso no último alvo e o tempo sem progresso.
 - **Nenhuma batida pode ser em vão.** Acertar um alvo, um bicho ou o Coelho sempre adianta alguma coisa. Bicho desce um degrau a cada batida, de qualquer lado.
 - **Ninguém fica preso no último alvo.** Nas fases 1 a 13 da Cidade, quando falta um, acertar o Coelho resolve: raio no diamante ou bicho, bola para o andar certo, chute no gol.
-- **Bichos (resgate) não servem como primeira mecânica.** A ordem da Cidade: várias bolas, dinamite, segundo andar, gol, bichos, portais, chefe. Chave e rampa ficam para os próximos estágios.
+- **Bichos (resgate) não servem como primeira mecânica.** A ordem da Cidade: várias bolas, dinamite, gelo, segundo andar, gol, bichos, portais, chefe. Chave e rampa ficam para os próximos estágios.
+- **Equilíbrio entre as fases:** nenhuma pode acabar rápido demais nem se arrastar. Nas fases 1 a 13 da Cidade, a mira é de 20 a 45 s de jogo (mediana dos robôs, sem contar a festa do jackpot); o chefe passa disso. Fase com várias bolas pede mais diamantes ou gelo, não dificuldade de mira.
+- **A bola tem que circular pela mesa inteira**, sem ficar presa embaixo. Por isso as mesas da Cidade têm trilhos laterais que jogam a bola para o alto.
+- **Gelo** é bloqueador: cada batida tira uma camada, nunca congela de novo, e a bola em chamas derrete. O reprovado em teste foi o que recongelava.
 - **Ritmo das fases:** uma mecânica nova por fase, de preferência com a seguinte sem novidade; pico seguido de alívio. Na estreia não dá para vencer sem usar a mecânica. Texto de até 8 palavras por fase.
 - Mudança de fases ou progressão passa pelo agente `revisor-game-design` (`.claude/agents/`), que pesquisa na internet.
 - Meta de lançamento: pelo menos 200 fases, com mais em atualizações.
-- Reprovadas em teste: pintura do chão, gelo, bomba-relógio, mezanino na mesma tela, casa com móveis (e a casa que vira mesa).
+- Reprovadas em teste: pintura do chão, gelo que recongela, bomba-relógio, mezanino na mesma tela, casa com móveis (e a casa que vira mesa).
 - Estrutura de fases no estilo Candy Crush, sem evolução roguelike.
 
 ## pinball-diamantes: técnica
 
-- Mecânicas em teste ficam em `mecanicas.js`, fora do mapa (`?mecanicas` ou aba Teste). Só sobem para as fases depois da validação do dono. No mapa hoje: multibola do Coelho, andares, gol, resgate, portais e chefe (só na Cidade).
-- Fases da Cidade: lista `CITY` em `levels.js`. Cada uma tem nome, frase, mesas (`t`; mais de uma são andares) e mecânica (`x`, mesmos campos de `Mecs.L`). Campos próprios da fase: `fill` (jackpot inicial), `ray` (raio do Coelho), `safe` (proteção da bola), `loose` e `more` (ajuda no último); no jogo, leia em `S.P`, não em `S.lv`. `STAR3` são os pontos da terceira estrela, medidos com robôs: refaça ao mudar uma fase. Os outros estágios ainda usam os códigos antigos.
+- **Publicação:** o dono autorizou subir o pinball-diamantes direto na `main` quando a mudança estiver pronta e testada, sem perguntar.
+- Mecânicas em teste ficam em `mecanicas.js`, fora do mapa (`?mecanicas` ou aba Teste). Só sobem para as fases depois da validação do dono. No mapa hoje: multibola do Coelho, gelo, andares, gol, resgate, portais e chefe (só na Cidade).
+- Fases da Cidade: lista `CITY` em `levels.js`. Cada uma tem nome, frase, mesas (`t`; mais de uma são andares) e mecânica (`x`, mesmos campos de `Mecs.L`). Campos próprios da fase: `fill` (jackpot inicial), `ray` (raio do Coelho), `safe` (proteção da bola), `loose` e `more` (ajuda no último); no jogo, leia em `S.P`, não em `S.lv`. Nos códigos de mesa, `i` é gelo e `j` é gelo de duas camadas (só da fase 11 em diante). Toda mesa `c_` ganha o trilho lateral (peça `E`, `lift` em `game.js`). `STAR3` são os pontos da terceira estrela, medidos com robôs: refaça ao mudar uma fase. Os outros estágios ainda usam os códigos antigos.
 - Nas 9 primeiras fases, a primeira derrota vira bola de graça (`GIFT` em `game.js`), sem oferta nem anúncio.
 - A colisão tem que ser igual ao desenho. Ao mudar arte ou medida de uma peça, confira com "Ver colisão" na aba Teste (`Table.shapes`, `MEC.shapes`).
 - Quadros: `quadros.js` (partes, preços, títulos e a pintura; progresso em `save.fort[estágio]`, de 0 a 20). Cada parte é uma elipse sobre a arte `scene-<estágio>-<cenário>.jpg`: estágio novo pede 4 artes e uma linha em `STAGES`. Os cantos da mesa mostram o último quadro pronto. `?quadros` abre a aba.

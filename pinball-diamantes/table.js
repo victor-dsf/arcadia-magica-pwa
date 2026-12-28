@@ -131,6 +131,10 @@ window.Table = (G) => {
         for (const z of o.list) if (!z.on && Math.hypot(b.x - z.x, b.y - z.y) < 17) { z.on = true; z.hit = 1; G.sfx('lane'); G.hit(120, z.x, z.y, true); G.glow?.(z.x, z.y, 32, '#ffe87a'); G.sparks?.(z.x, z.y, '#fff2a8', 6, 170); if (o.list.every((y) => y.on)) { o.wait = 1.4; G.punch?.(2.0); pay(S, o); } }
       }
       else if (k === 'W') { if (Math.abs(b.x - o.x - o.w / 2) < o.w / 2 && Math.abs(b.y - o.y - o.h / 2) < o.h / 2) { b.vx += o.ax * o.f * dt; b.vy += o.ay * o.f * dt; } }
+      else if (k === 'E') {
+        if (S.fin || S.endT || S.over || b.lifted > S.time || Math.abs(b.x - o.x) > o.w / 2 || Math.abs(b.y - o.y) > o.h / 2) continue;
+        b.lifted = S.time + 1.2; o.hit = 1; G.lift(o.i, b); return;
+      }
       else if (k === 'R') {
         if (o.cd > 0 || S.fin || S.endT) continue; const v = Math.hypot(b.vx, b.vy), [, , dx, dy] = along(o.path, 2);
         if (Math.hypot(b.x - o.x, b.y - o.y) < 19 && v > 170 && (b.vx * dx + b.vy * dy) / v > 0.45) { b.rail = { o, s: 0, v: Math.max(430, v) }; o.hit = 1; G.sfx('ramp'); G.ring(o.x, o.y, 36, '#ffe98a'); G.sparks?.(o.x, o.y, '#fff2a8', 8, 220); return; }
@@ -285,6 +289,12 @@ window.Table = (G) => {
         dome(g, 0, 0, o.r, '#c4460e', '#ff8c28', '#fff4b8', o.hit > 0.28);
         g.restore();
       }
+      if (k === 'E') {   // trilho lateral: setas subindo, no mesmo verde das passagens
+        const x0 = o.x - o.w / 2, y0 = o.y - o.h / 2; box(g, x0 - 2, y0 - 2, o.w + 4, o.h + 4, 9, INK);
+        const f = g.createLinearGradient(0, y0, 0, y0 + o.h); f.addColorStop(0, '#2fe08a'); f.addColorStop(1, '#0b5a34'); g.fillStyle = f; g.beginPath(); g.roundRect(x0, y0, o.w, o.h, 7); g.fill();
+        if (o.hit > 0) { g.globalAlpha = o.hit * 0.7; box(g, x0, y0, o.w, o.h, 7, '#eafff2'); g.globalAlpha = 1; }
+        for (let i = 0; i < 3; i++) { const y = y0 + o.h - 6 - ((time * 40 + i * 26) % 78); g.globalAlpha = Math.max(0, Math.min(1, (y - y0 - 4) / 14, (y0 + o.h - 2 - y) / 14)); for (const [w, z] of [[7, INK], [3.6, '#f2fff7']]) { g.lineWidth = w; g.strokeStyle = z; g.beginPath(); g.moveTo(o.x - 7, y + 6); g.lineTo(o.x, y - 1); g.lineTo(o.x + 7, y + 6); g.stroke(); } } g.globalAlpha = 1;
+      }
       if (k === 'U') for (const q of o.list) {
         if (q.on) { g.globalAlpha = 0.42; G.disc(g, q.x, q.y, 14, '#ffe67a'); g.globalAlpha = 1; }
         if (!Sprites.draw(g, q.on ? 'table-lane-on' : 'table-lane-off', q.x, q.y, 18, 18)) {
@@ -428,6 +438,7 @@ window.Table = (G) => {
     for (const o of T.parts) {
       if (o.k === 'D' && !o.open) out.push(['l', o.s[0], o.s[1] + DY, o.s[2], o.s[3] + DY, DR]);
       if (o.k === 'S') { const [a, c, d] = o.p; out.push(['l', ...a, ...c, 5], ['l', ...c, ...d, 5], ['l', ...a, ...d, 5]); }
+      if (o.k === 'E') out.push(['r', o.x, o.y, o.w, o.h]);
       if ('MIB'.includes(o.k)) out.push(['c', o.x, o.y, o.r]);
       if (o.k === 'p') out.push(['c', o.x, o.y, o.r]);
       if (o.k === 'T') for (const z of o.list) if (!z.down) out.push(['r', z.x, z.y, o.w, o.h]);

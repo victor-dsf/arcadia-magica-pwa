@@ -80,7 +80,7 @@
     parts = []; floats = []; flying = []; rings = []; bolts = []; words = []; glows = []; zoom = 1; shake = flash = punchT = 0;
     round(); sky = null; skies = {}; for (const r of list) if (r.x) [r, ...r.floors].forEach((p, i) => { S.tone = r.x.tones ? r.x.tones[i] : p.st; scenery(p.st, levelNow(p.st)); }); S.tone = S.x ? S.tone0 : st; scenery(S.theme, levelNow()); document.documentElement.classList.toggle('mec', !!exp || S.prize < 0); face(exp ? 0 : save.hero);
     // Vitórias seguidas: o jackpot já começa com pontos.
-    S.meter = S.need * Math.max(P.fill || 0, meta.RULES.streakFill[boost]); S.fill = S.meter / S.need; if (S.prize >= 0) loadPet(S.prize);
+    S.need *= crowd(); S.meter = S.need * Math.max(P.fill || 0, meta.RULES.streakFill[boost]); S.fill = S.meter / S.need; if (S.prize >= 0) loadPet(S.prize);
     flips.forEach((f) => { f.on = false; f.a = REST; });
     mode = 'play';
     ui.hide();
@@ -231,6 +231,11 @@
     const q = S.loose; q.t += g; const x = 200 + Math.sin(q.t * 0.55) * 95, y = 340 + Math.sin(q.t * 0.9) * 62, k = Math.min(1, g * 2.4); q.x += (x - q.x) * k; q.y += (y - q.y) * k;
   }
   // Chegou ao topo: a partir daqui a bola bate, quebra e pontua.
+  // Trilho lateral: a bola que cai na canaleta sobe pelo mesmo tubo do lançamento e volta por cima dos blocos.
+  function lift(i, b) {
+    b.vx = b.vy = 0; b.trail = []; b.up = true; b.chute = { i, t: 0.08 }; b.ghost = 0; b.at = b.zone = null; b.loop = b.still = b.pen = 0; const x = i ? 376 : 24;
+    hit(150, x, 480, true); rings.push({ x, y: 508, t: 0, r: 58, color: '#7dffb0' }); glow(x, 508, 60, '#7dffb0'); sparks(x, 500, '#b8ffd6', 12, 300, true); Sfx.table('ramp'); punch(1.4);
+  }
   function land(b) { b.up = false; b.chute = null; S.comet = 0.35; S.mark = 0.7; rings.push({ x: b.x, y: b.y, t: 0, r: 70, color: '#ffe98a' }); glow(b.x, b.y, 60, '#fff2b0'); sparks(b.x, b.y, '#ffe98a', 10, 220); Sfx.table('lane'); }
   const newBall = () => ({ x: 200, y: 520, vx: 0, vy: 0, trail: [], still: 0, ghost: 0 });
   const level = (i) => Cards.levelOf(save.own[i] || 0);
@@ -254,7 +259,7 @@
     if (S.stage || S.lab || S.open || S.over || S.endT || S.fin || S.rayT > S.time) return; S.rayT = S.time + 0.4;
     const last = missing() === 1, T = targets().filter((q) => q === S.loose || q.hp != null); let L = last ? T.slice(0, 1) : [];
     if (!last && S.P.ray && T.length) { const far = (p) => Math.min(...T.map((q) => Math.hypot(q.x - p.x, q.y - p.y))); L = S.blocks.filter((p) => !p.out && p.gem < 0 && p.pet == null && p.kind !== 'steel' && !p.lock).sort((a, b) => far(a) - far(b)).slice(0, S.P.ray); }
-    if (!L.length) return; for (const q of L) { bolts.push({ x: VAULT.x, y: VAULT.y, x2: q.x, y2: q.y, t: 0 }); glow(q.x, q.y, 60, '#a8f3ff'); aimed(q); } Sfx.burst(); punch(2.2, 0.025);
+    if (!L.length) return; for (const q of L) { if (last) q.ice = 0; bolts.push({ x: VAULT.x, y: VAULT.y, x2: q.x, y2: q.y, t: 0 }); glow(q.x, q.y, 60, '#a8f3ff'); aimed(q); } Sfx.burst(); punch(2.2, 0.025);
   }
   const lastCall = () => { if (!S.stage && !S.lab && missing() === 1 && total() > 1 && !S.over && S.x?.q.obj !== 'boss') { banner(`Falta um! Acerte ${who().hit}!`); S.gem = 1; } };
   function word(txt, x, y, size, color = '#fff', hold = 0) { words = words.filter((w) => Math.abs(w.y - y) > 60); const big = S.tapT > 0 || S.party; words.push({ txt, x, y, size, color, t: 0, rot: big ? (Math.random() - 0.5) * 0.24 : 0, hold, big }); if (words.length > 3) words.shift(); }
@@ -290,9 +295,10 @@
   const notes = (n, x = VAULT.x, y = VAULT.y) => { for (let i = 0; i < n * 0.6 && room(); i++) { const a = Math.random() * TAU, v = 120 + Math.random() * 380; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 220, t: 0, life: 1.1 + Math.random() * 0.9, r: 9 + Math.random() * 5, flat: 1 + Math.random() * 9 }); } };
   // Chuva de moedas e notas do alto, durante a festa do jackpot.
   function pour(dt) { S.rain -= dt; for (let i = 0; i < (Math.random() < dt * 90 ? 2 : 1) && room(); i++) parts.push(Math.random() < 0.72 ? { x: 14 + Math.random() * 372, y: -14, vx: (Math.random() - 0.5) * 40, vy: 160 + Math.random() * 200, t: 0, life: 1.7, coin: true, r: 7 + Math.random() * 6 } : { x: 14 + Math.random() * 372, y: -14, vx: 0, vy: 150, t: 0, life: 2, r: 10 + Math.random() * 5, flat: 1 + Math.random() * 9 }); }
+  const crowd = () => (S.x?.q.multi && !S.lab ? 2 : 1);   // com várias bolas os pontos vêm mais rápido: o jackpot pede mais, para não virar rotina
   function jackpot() {
     const b = S.held, max = S.taps >= TUNE.tapMax; S.tapT = 0; S.hold = TUNE.party; S.party = true; S.rain = Mesa.on('jack') ? 0 : 1.4; S.win = S.pot;
-    S.score += S.pot; S.freeze = 0.12; blink(0.9); quake(max ? 11 : 8); S.jacks++; S.meter = 0; S.fill = 0; S.need = Math.round(TUNE.meter[0] * (1 + S.jacks * TUNE.meter[1] * (S.x?.q.multi ? 2 : 1))); S.extra += max ? 8 : 5;
+    S.score += S.pot; S.freeze = 0.12; blink(0.9); quake(max ? 11 : 8); S.jacks++; S.meter = 0; S.fill = 0; S.need = Math.round(TUNE.meter[0] * crowd() * (1 + S.jacks * TUNE.meter[1] * (S.x?.q.multi ? 2 : 1))); S.extra += max ? 8 : 5;
     words = []; word(max ? 'MEGA JACKPOT!' : 'JACKPOT!', 200, 300, 66, '#ffe98a', 1.1); S.gem = 1; Sfx.jackpot(); Sfx.boom(); pop('meter');
     notes(max ? 110 : 60); coinsOut(max ? 130 : 60, 380); for (const [t, r] of [[0, 330], [0.15, 220], [0.3, 130]]) rings.push({ x: VAULT.x, y: VAULT.y, t, r });
     if (S.x) { const more = S.balls.length - 1; if (!S.x.q.two) S.x.owed = more; else if (more > 0) { S.x.pend = 1; S.x.was = 1; } }   // as outras bolas voltam depois do jackpot, sem custar vida
@@ -343,7 +349,7 @@
   // Ajuda de mira: o tiro que já ia perto de um diamante pedido vira um pouco na direção dele.
   // Depois de alguns segundos sem achar nenhum, a ajuda cresce e o tiro sai mais forte: ninguém fica preso no último diamante.
   function assist(b) {
-    const lost = S.dry > 7 && !(S.x && S.x.q.loose === 'alvo'), v = Math.max(Math.hypot(b.vx, b.vy), lost ? 850 : 600); if (b.vy > -160 || !TUNE.assist) return;
+    const lost = S.dry > 7 && !(S.x && S.x.q.loose === 'alvo'), v = Math.max(Math.hypot(b.vx, b.vy), lost ? 900 : S.stage || S.lab ? 600 : 780); if (b.vy > -160 || !TUNE.assist) return;
     const now = Math.atan2(b.vx, -b.vy), L = targets().filter((q) => TAB.sees(S.tab, b.x, b.y, q.x, q.y)).map((q) => Math.atan2(q.x - b.x, b.y - q.y) - now).filter((a) => Math.abs(a) < (lost ? 0.8 : 0.3)).sort((a, c) => Math.abs(a) - Math.abs(c));
     const a = now + (L.length ? L[0] * (lost ? 0.9 : TUNE.assist) : 0); b.vx = Math.sin(a) * v; b.vy = -Math.cos(a) * v;
   }
@@ -1258,7 +1264,7 @@
 
   // O que as mecânicas podem usar do núcleo.
   const API = {
-    W, VAULT, TAU, get S() { return S; }, hit, word, burst, sparks, shards, glow, punch, circle, rect, size, power: usePower, sfx: (k) => Sfx.table(k), badge: (g, t, x, y, k) => { g.save(); g.translate(x, y); g.scale(k, k); Scene.badge(g, t); g.restore(); }, disc, collect, sprite, far: (x, y, [a, b, c, d]) => { const [qx, qy] = nearest(x, y, a, b, c, d); return Math.hypot(x - qx, y - qy); }, sees: (a, b, c, d) => TAB.sees(S.tab, a, b, c, d), say: banner, card: () => Sfx.card(), gem: (n) => Sfx.gem(n), got: gotCard,
+    lift, W, VAULT, TAU, get S() { return S; }, hit, word, burst, sparks, shards, glow, punch, circle, rect, size, power: usePower, sfx: (k) => Sfx.table(k), badge: (g, t, x, y, k) => { g.save(); g.translate(x, y); g.scale(k, k); Scene.badge(g, t); g.restore(); }, disc, collect, sprite, far: (x, y, [a, b, c, d]) => { const [qx, qy] = nearest(x, y, a, b, c, d); return Math.hypot(x - qx, y - qy); }, sees: (a, b, c, d) => TAB.sees(S.tab, a, b, c, d), say: banner, card: () => Sfx.card(), gem: (n) => Sfx.gem(n), got: gotCard,
     put: spr, scale: () => scale,
     ring: (x, y, r, color = '#fff') => rings.push({ x, y, t: 0, r, color }), fx: (k, broke, n) => Sfx.smash(k, broke, n), poly: (pts, f) => poly(ctx, pts, f), gemAt: (c, x, y, k) => { ctx.save(); ctx.translate(x, y); Gems.draw(ctx, c, k); ctx.restore(); },
     coinPop: (x, y, n = 1) => { const cap = lite ? 80 : 240; for (let i = 0; i < Math.max(1, Math.ceil(n * 0.45)) && parts.length < cap; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.8, v = 110 + Math.random() * 140; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.45 + Math.random() * 0.35, coin: true, r: 6.5 + Math.random() * 3 }); } }
