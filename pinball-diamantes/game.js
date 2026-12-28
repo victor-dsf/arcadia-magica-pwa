@@ -1017,8 +1017,8 @@
     for (const p of parts) {
       const k = p.t / p.life;
       if (p.coin) spr(coinSpr, p.x, p.y, 24, p.r / 9);
-      else if (p.flat) { const z = p.flat + p.t * 7; ctx.globalAlpha = Math.min(1, (p.life - p.t) * 4); ctx.save(); ctx.translate(p.x + Math.sin(z) * 5, p.y); ctx.rotate(Math.sin(z * 0.6) * 0.9); ctx.scale(1, 0.25 + 0.75 * Math.abs(Math.cos(z))); note(ctx, p.r, p.r * 0.5); ctx.restore(); ctx.globalAlpha = 1; }
-      else if (p.smoke) { ctx.globalAlpha = (1 - k) * 0.55; disc(ctx, p.x, p.y, p.r * (1 + k * 1.6), '#fff'); ctx.globalAlpha = 1; }
+      else if (p.flat) { const z = p.flat + p.t * 7; ctx.globalAlpha = Math.min(1, (p.life - p.t) * 4); ctx.save(); ctx.translate(p.x + Math.sin(z) * 5, p.y); ctx.rotate(Math.sin(z * 0.6) * 0.9); ctx.scale(1, 0.25 + 0.75 * Math.abs(Math.cos(z))); if (!Sprites.draw(ctx, 'fx-bill', 0, 0, p.r * 2.5, p.r * 1.55)) note(ctx, p.r, p.r * 0.5); ctx.restore(); ctx.globalAlpha = 1; }
+      else if (p.smoke) { const r = p.r * (1 + k * 1.6); ctx.globalAlpha = (1 - k) * 0.65; if (!Sprites.draw(ctx, 'fx-smoke', p.x, p.y, r * 2.3, r * 2.3)) disc(ctx, p.x, p.y, r, '#fff'); ctx.globalAlpha = 1; }
       else if (p.spark) {
         ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = p.color; ctx.lineWidth = Math.max(1.5, p.r * (1 - k * 0.45)); ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.052, p.y - p.vy * 0.052); ctx.stroke();
@@ -1027,8 +1027,11 @@
       }
       else if (p.star) {
         const s = p.r * (1.35 - k * 0.8);
-        ctx.save(); ctx.globalAlpha = 1 - k; ctx.translate(p.x, p.y); ctx.fillStyle = p.color;
-        ctx.beginPath(); ctx.moveTo(0, -s * 1.55); ctx.quadraticCurveTo(0, 0, s * 1.55, 0); ctx.quadraticCurveTo(0, 0, 0, s * 1.55); ctx.quadraticCurveTo(0, 0, -s * 1.55, 0); ctx.quadraticCurveTo(0, 0, 0, -s * 1.55); ctx.fill();
+        ctx.save(); ctx.globalAlpha = 1 - k; ctx.translate(p.x, p.y);
+        if (!Sprites.draw(ctx, 'fx-spark-star', 0, 0, s * 3.4, s * 3.4)) {
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.moveTo(0, -s * 1.55); ctx.quadraticCurveTo(0, 0, s * 1.55, 0); ctx.quadraticCurveTo(0, 0, 0, s * 1.55); ctx.quadraticCurveTo(0, 0, -s * 1.55, 0); ctx.quadraticCurveTo(0, 0, 0, -s * 1.55); ctx.fill();
+        }
         ctx.restore();
       }
       else if (p.shard) {

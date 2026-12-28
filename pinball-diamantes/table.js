@@ -289,9 +289,12 @@ window.Table = (G) => {
         dome(g, 0, 0, o.r, '#c4460e', '#ff8c28', '#fff4b8', o.hit > 0.28);
         g.restore();
       }
-      if (k === 'E') {   // trilho lateral: setas subindo, no mesmo verde das passagens
-        const x0 = o.x - o.w / 2, y0 = o.y - o.h / 2; box(g, x0 - 2, y0 - 2, o.w + 4, o.h + 4, 9, INK);
-        const f = g.createLinearGradient(0, y0, 0, y0 + o.h); f.addColorStop(0, '#2fe08a'); f.addColorStop(1, '#0b5a34'); g.fillStyle = f; g.beginPath(); g.roundRect(x0, y0, o.w, o.h, 7); g.fill();
+      if (k === 'E') {   // trilho lateral: pad 3D Nano Banana + setas luminosas subindo
+        const x0 = o.x - o.w / 2, y0 = o.y - o.h / 2;
+        if (!Sprites.draw(g, 'table-lift', o.x, o.y, o.w + 10, o.h + 10)) {
+          box(g, x0 - 2, y0 - 2, o.w + 4, o.h + 4, 9, INK);
+          const f = g.createLinearGradient(0, y0, 0, y0 + o.h); f.addColorStop(0, '#2fe08a'); f.addColorStop(1, '#0b5a34'); g.fillStyle = f; g.beginPath(); g.roundRect(x0, y0, o.w, o.h, 7); g.fill();
+        }
         if (o.hit > 0) { g.globalAlpha = o.hit * 0.7; box(g, x0, y0, o.w, o.h, 7, '#eafff2'); g.globalAlpha = 1; }
         for (let i = 0; i < 3; i++) { const y = y0 + o.h - 6 - ((time * 40 + i * 26) % 78); g.globalAlpha = Math.max(0, Math.min(1, (y - y0 - 4) / 14, (y0 + o.h - 2 - y) / 14)); for (const [w, z] of [[7, INK], [3.6, '#f2fff7']]) { g.lineWidth = w; g.strokeStyle = z; g.beginPath(); g.moveTo(o.x - 7, y + 6); g.lineTo(o.x, y - 1); g.lineTo(o.x + 7, y + 6); g.stroke(); } } g.globalAlpha = 1;
       }

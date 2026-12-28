@@ -1,5 +1,5 @@
 // Jogo inteiro offline. Rede primeiro (o protótipo muda muito), cache quando não há internet ou ela demora.
-const CACHE = 'pinball-diamantes-26';
+const CACHE = 'pinball-diamantes-27';
 const FILES = [
   './', './index.html', './style.css', './font/fredoka.woff2',
   './sprites.js', './sfx.js', './cards.js', './scene.js', './levels.js', './mecanicas.js', './quadros.js', './mesa.js',
@@ -16,10 +16,11 @@ const FILES = [
   './assets/spinner-bar.png', './assets/cannon-gold.png', './assets/flipper-gold.png', './assets/vault-ring.png', './assets/socket-now.png', './assets/arrow-gold.png',
   './assets/mover-tram.png', './assets/mover-boat.png', './assets/mover-cart.png', './assets/mover-limo.png', './assets/mover-gold.png',
   './assets/table-island.png', './assets/table-vortex.png', './assets/table-slingshot.png', './assets/table-gate.png', './assets/table-target.png',
-  './assets/table-door.png', './assets/table-lane-on.png', './assets/table-lane-off.png',
+  './assets/table-door.png', './assets/table-lane-on.png', './assets/table-lane-off.png', './assets/table-lift.png', './assets/table-peg.png',
   './assets/bucket-purple.png', './assets/bucket-blue.png', './assets/bucket-gold.png',
   './assets/badge-city.png', './assets/badge-yacht.png', './assets/badge-jewels.png', './assets/badge-night.png', './assets/badge-bank.png',
   './assets/bulb-on.png', './assets/bulb-off.png', './assets/prize-q.png',
+  './assets/fx-bill.png', './assets/fx-spark-star.png', './assets/fx-smoke.png', './assets/fx-confetti.png',
   './assets/x-boss.png', './assets/x-heart.png', './assets/x-goal.png', './assets/x-lamp.png', './assets/x-magnet.png', './assets/x-pin.png', './assets/x-plate-on.png', './assets/x-plate.png', './assets/x-portal.png', './assets/x-shot.png', './assets/x-slime.png', './assets/x-switch.png',
   './assets/scene-0-0.jpg', './assets/scene-0-1.jpg', './assets/scene-0-2.jpg', './assets/scene-0-3.jpg',
   './assets/scene-1-0.jpg', './assets/scene-1-1.jpg', './assets/scene-1-2.jpg', './assets/scene-1-3.jpg',
