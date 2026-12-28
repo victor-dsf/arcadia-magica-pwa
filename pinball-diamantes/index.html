@@ -10,7 +10,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="preload" href="./font/fredoka.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="./style.css?v=9" />
+  <link rel="stylesheet" href="./style.css?v=10" />
 </head>
 <body>
   <div class="shell">
@@ -24,20 +24,28 @@
       <div class="stars" id="stars" role="img"><p><u id="sfill"></u></p><i><img class="star-pic" src="./assets/star-off.png" alt="" /></i><i><img class="star-pic" src="./assets/star-off.png" alt="" /></i><i><img class="star-pic" src="./assets/star-off.png" alt="" /></i></div><span id="prize" aria-hidden="true"><img src="./assets/prize-q.png" alt="" /></span>
       <div class="meter" id="meter" role="img"><u id="fill"></u><b>Jackpot</b></div>
     </div>
-    <main id="stage"><canvas id="cv"></canvas><div id="banner" aria-live="polite"></div><div id="ready" aria-live="polite" hidden></div></main>
+    <main id="stage">
+      <div class="cabinet" id="cabinet">
+        <div class="cab-lip" aria-hidden="true"></div>
+        <canvas id="cv"></canvas>
+        <div class="cab-glass" aria-hidden="true"></div>
+      </div>
+      <div id="banner" aria-live="polite"></div>
+      <div id="ready" aria-live="polite" hidden></div>
+    </main>
   </div>
   <div class="modal" id="modal"></div>
   <script src="../shared/audio.js"></script>
-  <script src="./sprites.js?v=9"></script>
-  <script src="./sfx.js?v=9"></script>
-  <script src="./cards.js?v=9"></script>
-  <script src="./scene.js?v=9"></script>
-  <script src="./levels.js?v=9"></script>
-  <script src="./blocks.js?v=9"></script>
-  <script src="./table.js?v=9"></script>
-  <script src="./final.js?v=9"></script>
-  <script src="./meta.js?v=9"></script>
-  <script src="./screens.js?v=9"></script>
-  <script src="./game.js?v=9"></script>
+  <script src="./sprites.js?v=10"></script>
+  <script src="./sfx.js?v=10"></script>
+  <script src="./cards.js?v=10"></script>
+  <script src="./scene.js?v=10"></script>
+  <script src="./levels.js?v=10"></script>
+  <script src="./blocks.js?v=10"></script>
+  <script src="./table.js?v=10"></script>
+  <script src="./final.js?v=10"></script>
+  <script src="./meta.js?v=10"></script>
+  <script src="./screens.js?v=10"></script>
+  <script src="./game.js?v=10"></script>
 </body>
 </html>

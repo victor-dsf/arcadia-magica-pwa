@@ -163,7 +163,7 @@ window.Table = (G) => {
   const trace = (g, P, w, c, dash) => { g.lineWidth = w; g.strokeStyle = c; g.setLineDash(dash || []); g.beginPath(); for (const p of P) g.lineTo(p[0], p[1]); g.stroke(); g.setLineDash([]); };
   // Domo metálico 3D reutilizado em bumpers, pinos e rebatedores (estilo referência 2).
   function dome(g, x, y, r, c0, c1, c2, hit) {
-    G.disc(g, x, y + 3, r + 2, 'rgba(12, 3, 24, .36)');
+    G.disc(g, x, y + 4.8, r + 2.2, 'rgba(10, 2, 22, .46)');
     if (Sprites.draw(g, 'bumper-gold', x, y, r * 2.45, r * 2.45)) {
       if (hit) { g.globalAlpha = 0.55; G.disc(g, x, y, r * 0.9, '#fff6c4'); g.globalAlpha = 1; }
       return;

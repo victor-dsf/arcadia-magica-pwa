@@ -42,8 +42,10 @@
   } catch (_) {}
   const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch (_) {} };
 
-  // Movimento mínimo: pedido pelo aparelho ou ligado em Teste.
+  // Movimento mínimo: pedido pelo aparelho ou ligado em Teste. Câmera 3D inclinada ativa por padrão (alternável em Teste).
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches || !!save.still; document.documentElement.classList.toggle('still', REDUCED);
+  const applyCam = () => { document.documentElement.classList.toggle('cam3d', save.cam3d !== false); if (bg) resize(); };
+  document.documentElement.classList.toggle('cam3d', save.cam3d !== false);
   const meta = Meta(save, persist);
 
   // ---------- Estado ----------
@@ -516,8 +518,11 @@
   }
   function resize() {
     const box = $('stage').getBoundingClientRect(); if (!box.width || !box.height) return;
-    const k = Math.min(box.width / W, box.height / H), dpr = Math.min(lite ? 1.5 : 2.5, devicePixelRatio || 1);
-    cv.style.width = `${W * k}px`; cv.style.height = `${H * k}px`;
+    const is3d = save.cam3d !== false;
+    const k = Math.min(box.width / W, Math.max(100, box.height - (is3d ? 10 : 0)) / H), dpr = Math.min(lite ? 1.5 : 2.5, devicePixelRatio || 1);
+    const cw = `${W * k}px`, ch = `${H * k}px`;
+    cv.style.width = cw; cv.style.height = ch;
+    const cab = $('cabinet'); if (cab) { cab.style.width = cw; cab.style.height = ch; }
     scale = k * dpr; cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
     coinSpr = sprite(24, (g) => { if (!Sprites.draw(g, 'icon-coin', 0, 0, 22, 22)) { disc(g, 0, 0, 10.8, '#7a4408'); disc(g, 0, -0.4, 10, metal(g, 10)); cash(g, 0, 0, 0.62, '#fff6c4'); } });
     ringSpr = [0, 1, 2].map((tier) => sprite(124, (g) => {   // medalhão do Coelho com aro esculpido Nano Banana + aura de progresso
@@ -760,8 +765,8 @@
     for (const b of S.balls) {
       if (b === S.held || !!(b.rail || b.up) !== high) continue; if (b.hole) { ctx.globalAlpha = Math.max(0, b.hole.t * 1.6 - 0.2); drawBall(ctx, b.x, b.y, R * 0.7, skinOf(), false); ctx.globalAlpha = 1; continue; }
       const fire = hot, r = R * (b.up ? 1 + 0.45 * Math.sin(Math.min(1, Math.max(0, (536 - b.y) / 500)) * Math.PI) : 1);
-      // Sombra de contato no feltro (ou sombra projetada no voo)
-      ctx.globalAlpha = b.up ? 0.28 : 0.32; disc(ctx, b.x + (b.up ? 7 : 1.5), b.y + (b.up ? 14 : 3.2), R * 0.96, '#0d021a'); ctx.globalAlpha = 1;
+      // Sombra de contato 2.5D no feltro (ou sombra projetada no voo)
+      ctx.globalAlpha = b.up ? 0.30 : 0.38; disc(ctx, b.x + (b.up ? 7 : 1.8), b.y + (b.up ? 15 : 4.6), R * 0.98, '#0d021a'); ctx.globalAlpha = 1;
       b.trail.forEach(([x, y], i) => { const n = b.trail.length; ctx.globalAlpha = i / n * (fire ? 0.65 : 0.38); disc(ctx, x, y, R * i / n * (fire ? 1.25 : 0.95), fire ? ['#ff3d5f', '#ff9f1a', '#ffe98a'][Math.min(2, Math.floor(i / n * 3))] : skinOf().trail); }); ctx.globalAlpha = 1;
       if (S.mark > 0) { ctx.globalAlpha = Math.min(1, S.mark * 2); ctx.strokeStyle = '#fff6c4'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b.x, b.y, 18 + ((S.mark * 2) % 1) * 22, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
       drawBall(ctx, b.x, b.y, r, skinOf(), fire);
@@ -835,7 +840,7 @@
   });
 
   const ui = Screens({
-    save, persist, meta, MATS: M.MATS, missing, share, REDUCED, newsOf, hardOpen, level, start, extraBall, endPhase, quit, ballPic,
+    save, persist, meta, MATS: M.MATS, missing, share, REDUCED, newsOf, hardOpen, level, start, extraBall, endPhase, quit, ballPic, applyCam,
     toMenu() { mode = 'menu'; S = null; place({}); showReady(); }, resume() { mode = 'play'; ui.hide(); }, wipe() { localStorage.removeItem(SAVE); location.reload(); }
   });
 

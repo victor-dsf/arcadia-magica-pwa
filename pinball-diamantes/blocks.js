@@ -107,13 +107,13 @@ window.Blocks = (G) => {
   function paint(g, p, key) {
     const M = MATS[p.mat], round = p.mat === 'bolha' || p.mat === 'porco';
     if (p.kind === 'steel') {
-      box(g, -W / 2, -H / 2 + 2.2, W, H, 4.5, 'rgba(12, 4, 24, .38)');
+      box(g, -W / 2, -H / 2 + 3.6, W, H, 4.5, 'rgba(10, 2, 22, .48)');
       if (!Sprites.draw(g, 'block-steel', 0, 0, W + 2, H + 2)) box(g, -W / 2, -H / 2, W, H, 4, '#59658a');
       return;
     }
-    // Sombra suave da peça no feltro
-    if (round) G.disc(g, 0, 2.2, 12.6, 'rgba(12, 4, 24, .34)');
-    else box(g, -W / 2, -H / 2 + 2.2, W, H, 5, 'rgba(12, 4, 24, .36)');
+    // Sombra direcional 2.5D da peça sobre o feltro inclinado
+    if (round) G.disc(g, 0, 3.6, 12.8, 'rgba(10, 2, 22, .42)');
+    else box(g, -W / 2, -H / 2 + 3.6, W, H, 5, 'rgba(10, 2, 22, .46)');
     // Sprite principal do material
     const szW = round ? 28 : W + 2.5, szH = round ? 28 : H + 2.5;
     if (!Sprites.draw(g, M.spr, 0, 0, szW, szH)) {

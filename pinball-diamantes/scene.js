@@ -217,10 +217,14 @@ window.Scene = (() => {
     for (const r of [68, 96, 126]) { g.beginPath(); g.arc(200, 238, r, 0, TAU); g.stroke(); }
     g.setLineDash([7, 9]); g.strokeStyle = 'rgba(255, 255, 255, .08)'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(200, 96); g.lineTo(200, 430); g.stroke(); g.setLineDash([]);
-    const vig = g.createLinearGradient(0, 0, 46, 0); vig.addColorStop(0, 'rgba(10, 2, 24, .34)'); vig.addColorStop(1, 'rgba(10, 2, 24, 0)');
-    g.fillStyle = vig; g.fillRect(8, 0, 44, H);
-    const vigR = g.createLinearGradient(W, 0, W - 46, 0); vigR.addColorStop(0, 'rgba(10, 2, 24, .34)'); vigR.addColorStop(1, 'rgba(10, 2, 24, 0)');
-    g.fillStyle = vigR; g.fillRect(W - 52, 0, 44, H);
+    const vig = g.createLinearGradient(0, 0, 48, 0); vig.addColorStop(0, 'rgba(8, 2, 22, .42)'); vig.addColorStop(1, 'rgba(8, 2, 22, 0)');
+    g.fillStyle = vig; g.fillRect(8, 0, 48, H);
+    const vigR = g.createLinearGradient(W, 0, W - 48, 0); vigR.addColorStop(0, 'rgba(8, 2, 22, .42)'); vigR.addColorStop(1, 'rgba(8, 2, 22, 0)');
+    g.fillStyle = vigR; g.fillRect(W - 56, 0, 48, H);
+    const vigT = g.createLinearGradient(0, 8, 0, 66); vigT.addColorStop(0, 'rgba(8, 2, 22, .46)'); vigT.addColorStop(1, 'rgba(8, 2, 22, 0)');
+    g.fillStyle = vigT; g.fillRect(8, 8, W - 16, 58);
+    const warm = g.createRadialGradient(200, 620, 20, 200, 620, 220); warm.addColorStop(0, 'rgba(255, 232, 150, .10)'); warm.addColorStop(1, 'rgba(255, 232, 150, 0)');
+    g.fillStyle = warm; g.fillRect(0, 400, W, 320);
     g.restore();
 
     const L = [[0, 562], [10, 570], [118, 650], [118, H], [0, H]], top = [[0, 0], [82, 0], [82, 12], [32, 40], [12, 82], [0, 82]];
